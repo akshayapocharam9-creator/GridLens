@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { AppError } from '../http/validate.js';
 import { clamp, DEFAULT_PHYSICS_PARAMS, round, stepBatteryState } from './physics.js';
 import { getSettings } from './telemetry.js';
 import { getTouRate } from './storageOptimizer.js';
@@ -43,6 +44,8 @@ export function validateDispatchSchedule(schedule, params, { tolerance = 1e-3 } 
     initialSocPct,
     minSocPct,
     maxSocPct,
+    effectiveMinEnergyKwh = null,
+    reserveEnergyKwh = 0,
     maxChargeKw,
     maxDischargeKw,
     maxGridImportKw,
@@ -54,18 +57,23 @@ export function validateDispatchSchedule(schedule, params, { tolerance = 1e-3 } 
     existingBillingPeakKw = 0,
     terminalTargetEnergyKwh = null,
     enforceHardTerminal = true,
+    enforceGridMutex = true,
     reportedPeakGridKw = null,
   } = params;
 
   const violations = [];
   const minEnergyKwh = (minSocPct / 100) * capacityKwh;
   const maxEnergyKwh = (maxSocPct / 100) * capacityKwh;
+  const effMinE = effectiveMinEnergyKwh !== null
+    ? Number(effectiveMinEnergyKwh)
+    : clamp(minEnergyKwh + Math.max(0, reserveEnergyKwh), minEnergyKwh, maxEnergyKwh);
   const retention = Math.max(0, 1 - selfDischargePerHour * dtHours);
 
   let prevEnergyKwh = (initialSocPct / 100) * capacityKwh;
   let maxPowerBalanceErrorKw = 0;
   let maxEnergyBalanceErrorKwh = 0;
   let maxSimultaneousKw = 0;
+  let maxSimultaneousGridKw = 0;
   let maxObservedImportKw = 0;
 
   if (!Array.isArray(schedule) || schedule.length !== steps.length) {
@@ -75,6 +83,8 @@ export function validateDispatchSchedule(schedule, params, { tolerance = 1e-3 } 
       maxPowerBalanceErrorKw: Infinity,
       maxEnergyBalanceErrorKwh: Infinity,
       maxSimultaneousKw: Infinity,
+      maxSimultaneousGridKw: Infinity,
+      effectiveMinEnergyKwh: round(effMinE, 3),
       terminalTargetMet: false,
       unmetTerminalTargetKwh: Infinity,
     };
@@ -111,9 +121,11 @@ export function validateDispatchSchedule(schedule, params, { tolerance = 1e-3 } 
       violations.push({ hour: t, constraint: 'energy_balance', detail: `residual ${eErr.toFixed(5)} kWh` });
     }
 
-    // 3. SoC bounds
+    // 3. SoC bounds (including reserve-adjusted effective floor)
     if (eEnd < minEnergyKwh - tolerance || eEnd > maxEnergyKwh + tolerance) {
       violations.push({ hour: t, constraint: 'soc_bounds', detail: `E=${eEnd.toFixed(3)} not in [${minEnergyKwh.toFixed(3)}, ${maxEnergyKwh.toFixed(3)}]` });
+    } else if (eEnd < effMinE - tolerance) {
+      violations.push({ hour: t, constraint: 'reserve_floor', detail: `E=${eEnd.toFixed(3)} kWh violates reserve-adjusted floor ${effMinE.toFixed(3)} kWh (base min ${minEnergyKwh.toFixed(3)} kWh)` });
     }
 
     // 4. Power limits
@@ -137,11 +149,18 @@ export function validateDispatchSchedule(schedule, params, { tolerance = 1e-3 } 
       violations.push({ hour: t, constraint: 'curtailment_bounds', detail: `curt=${curt.toFixed(3)} outside [0, ${Math.max(0, s.genKw)}]` });
     }
 
-    // 7. Mutual exclusion (no simultaneous charge & discharge)
+    // 7. Battery mutual exclusion (no simultaneous charge & discharge)
     const simKw = Math.min(Math.max(0, chg), Math.max(0, dis));
     if (simKw > maxSimultaneousKw) maxSimultaneousKw = simKw;
     if (simKw > tolerance) {
       violations.push({ hour: t, constraint: 'simultaneous_charge_discharge', detail: `min(chg,dis)=${simKw.toFixed(4)} kW` });
+    }
+
+    // 7b. Grid mutual exclusion (no simultaneous import & export pass-through arbitrage)
+    const simGridKw = Math.min(Math.max(0, imp), Math.max(0, exp));
+    if (simGridKw > maxSimultaneousGridKw) maxSimultaneousGridKw = simGridKw;
+    if (enforceGridMutex && simGridKw > tolerance) {
+      violations.push({ hour: t, constraint: 'simultaneous_grid_import_export', detail: `min(imp,exp)=${simGridKw.toFixed(4)} kW` });
     }
 
     if (imp > maxObservedImportKw) maxObservedImportKw = imp;
@@ -175,6 +194,8 @@ export function validateDispatchSchedule(schedule, params, { tolerance = 1e-3 } 
     maxPowerBalanceErrorKw: round(maxPowerBalanceErrorKw, 6),
     maxEnergyBalanceErrorKwh: round(maxEnergyBalanceErrorKwh, 6),
     maxSimultaneousKw: round(maxSimultaneousKw, 6),
+    maxSimultaneousGridKw: round(maxSimultaneousGridKw, 6),
+    effectiveMinEnergyKwh: round(effMinE, 3),
     terminalTargetMet,
     unmetTerminalTargetKwh: round(unmetTerminalTargetKwh, 4),
   };
@@ -225,14 +246,41 @@ export async function solveDispatchHorizon({
   const sigma = Math.max(0, selfDischargePerHour);
   const retention = Math.max(0, 1 - sigma * dtHours);
 
+  if (!Number.isFinite(capacityKwh) || capacityKwh <= 0) {
+    throw new AppError(400, 'INVALID_CAPACITY', 'capacityKwh must be positive.');
+  }
+  if (!Number.isFinite(minSocPct) || !Number.isFinite(maxSocPct) || minSocPct < 0 || maxSocPct > 100 || minSocPct >= maxSocPct) {
+    throw new AppError(400, 'INVALID_SOC_BOUNDS', `Invalid SoC bounds [${minSocPct}%, ${maxSocPct}%]; require 0 <= minSocPct < maxSocPct <= 100.`);
+  }
+  if (!Number.isFinite(initialSocPct) || initialSocPct < minSocPct || initialSocPct > maxSocPct) {
+    throw new AppError(
+      400,
+      'INVALID_INITIAL_SOC',
+      `initialSocPct (${initialSocPct}%) must lie within allowed SoC bounds [${minSocPct}%, ${maxSocPct}%].`
+    );
+  }
   const minE = (minSocPct / 100) * capacityKwh;
   const maxE = (maxSocPct / 100) * capacityKwh;
   const initE = (initialSocPct / 100) * capacityKwh;
-  const effMinE = clamp(minE + Math.max(0, reserveEnergyKwh), minE, maxE);
+  if (!Number.isFinite(reserveEnergyKwh) || reserveEnergyKwh < 0 || minE + reserveEnergyKwh > maxE) {
+    throw new AppError(
+      400,
+      'INVALID_RESERVE_ENERGY',
+      `reserveEnergyKwh (${reserveEnergyKwh} kWh) must be >= 0 and <= usable battery span (${round(maxE - minE, 2)} kWh).`
+    );
+  }
+  const effMinE = minE + reserveEnergyKwh;
 
   const targetSocPct = terminalSocTargetPct === null || terminalSocTargetPct === undefined
     ? initialSocPct
     : Number(terminalSocTargetPct);
+  if (!Number.isFinite(targetSocPct) || targetSocPct < minSocPct || targetSocPct > maxSocPct) {
+    throw new AppError(
+      400,
+      'INVALID_TERMINAL_SOC',
+      `terminalSocTargetPct (${targetSocPct}%) must lie within allowed SoC bounds [${minSocPct}%, ${maxSocPct}%].`
+    );
+  }
   const targetE = (targetSocPct / 100) * capacityKwh;
 
   const maxLoad = steps.reduce((mx, s) => Math.max(mx, Math.max(0, Number(s.loadKw || 0))), 0);
@@ -286,10 +334,15 @@ export async function solveDispatchHorizon({
     constraints.push(` pk_${t}: pk - gi_${t} >= 0`);
 
     // Mutual exclusion via binary variable z_t ∈ {0, 1}: pc_t <= Pchg*z_t, pd_t <= Pdis*(1 - z_t)
+    // Grid mutual exclusion via binary variable u_t ∈ {0, 1}: gi_t <= Gimp*u_t, ge_t <= Gexp*(1 - u_t)
+    // Prevents both battery loss-burning AND artificial grid pass-through arbitrage (e.g. exportRate > importRate)
     if (enforceNoSimultaneous) {
       constraints.push(` mxc_${t}: pc_${t} - ${fmtCoeff(maxChargeKw)} z_${t} <= 0`);
       constraints.push(` mxd_${t}: pd_${t} + ${fmtCoeff(maxDischargeKw)} z_${t} <= ${fmtCoeff(maxDischargeKw)}`);
       binaries.push(`z_${t}`);
+      constraints.push(` gxi_${t}: gi_${t} - ${fmtCoeff(gImpMax)} u_${t} <= 0`);
+      constraints.push(` gxe_${t}: ge_${t} + ${fmtCoeff(gExpMax)} u_${t} <= ${fmtCoeff(gExpMax)}`);
+      binaries.push(`u_${t}`);
     }
 
     bounds.push(` 0 <= gi_${t} <= ${fmtCoeff(gImpMax)}`);
@@ -402,6 +455,8 @@ export async function solveDispatchHorizon({
     initialSocPct,
     minSocPct,
     maxSocPct,
+    effectiveMinEnergyKwh: effMinE,
+    reserveEnergyKwh,
     maxChargeKw,
     maxDischargeKw,
     maxGridImportKw: gImpMax,
@@ -413,10 +468,11 @@ export async function solveDispatchHorizon({
     existingBillingPeakKw,
     terminalTargetEnergyKwh: targetE,
     enforceHardTerminal: terminalConstraintMode === 'hard',
+    enforceGridMutex: enforceNoSimultaneous,
     reportedPeakGridKw: peakGridKw,
   });
 
-  // Breakdown of economic cost components
+  // Breakdown of economic cost components (reconciles exactly with HiGHS objectiveValue)
   let importEnergyCost = 0;
   let exportRevenue = 0;
   let degradationCost = 0;
@@ -437,7 +493,17 @@ export async function solveDispatchHorizon({
     totalExportKwh += r.gridExportKw * dtHours;
     totalCurtailmentKwh += r.curtailmentKw * dtHours;
   }
-  const demandCostComponent = Math.max(0, peakGridKw - existingBillingPeakKw) * demCoeff;
+  const basePeakKw = Math.max(0, existingBillingPeakKw);
+  const baselineDemandChargeConstant = basePeakKw * demCoeff;
+  const incrementalDemandCharge = Math.max(0, peakGridKw - basePeakKw) * demCoeff;
+  const totalBillingDemandCharge = peakGridKw * demCoeff;
+  const terminalSlackKwh = terminalConstraintMode === 'soft' ? Math.max(0, val('s_term')) : 0;
+  const terminalSlackPenaltyCost = terminalConstraintMode === 'soft' ? terminalSlackKwh * Math.max(0, terminalPenaltyPerKwh) : 0;
+  const totalOperatingCost = importEnergyCost - exportRevenue + degradationCost + curtailmentCost + incrementalDemandCharge;
+  const objectiveReconciledTotal = totalOperatingCost + baselineDemandChargeConstant + terminalSlackPenaltyCost;
+  const rawObj = Number(solution.ObjectiveValue);
+  const objectiveDiscrepancy = Math.abs(rawObj - objectiveReconciledTotal);
+
   const finalEnergyKwh = schedule[H - 1].energyStoredKwh;
   const unmetTerminalKwh = Math.max(0, targetE - finalEnergyKwh);
 
@@ -445,17 +511,25 @@ export async function solveDispatchHorizon({
     status: solution.Status,
     feasible: true,
     solver: 'highs@1.16.1 (WASM)',
-    formulation: enforceNoSimultaneous ? 'MILP (binary charge/discharge exclusion)' : 'LP (continuous relaxation)',
+    formulation: enforceNoSimultaneous ? 'MILP (binary battery + grid mutual exclusion)' : 'LP (continuous relaxation)',
     solveMs,
-    objectiveValue: round(Number(solution.ObjectiveValue), 4),
+    objectiveValue: round(rawObj, 4),
+    objectiveReconciledTotal: round(objectiveReconciledTotal, 4),
+    objectiveDiscrepancy: round(objectiveDiscrepancy, 6),
     peakGridKw: round(peakGridKw, 4),
+    existingBillingPeakKw: round(basePeakKw, 4),
     costs: {
       importEnergyCost: round(importEnergyCost, 2),
       exportRevenue: round(exportRevenue, 2),
       degradationCost: round(degradationCost, 2),
       curtailmentPenaltyCost: round(curtailmentCost, 2),
-      demandChargeComponent: round(demandCostComponent, 2),
-      totalOperatingCost: round(importEnergyCost - exportRevenue + degradationCost + curtailmentCost + demandCostComponent, 2),
+      demandChargeComponent: round(incrementalDemandCharge, 2),
+      incrementalDemandCharge: round(incrementalDemandCharge, 2),
+      baselineDemandChargeConstant: round(baselineDemandChargeConstant, 2),
+      totalBillingDemandCharge: round(totalBillingDemandCharge, 2),
+      terminalSlackPenaltyCost: round(terminalSlackPenaltyCost, 2),
+      totalOperatingCost: round(totalOperatingCost, 2),
+      objectiveReconciledTotal: round(objectiveReconciledTotal, 2),
     },
     totals: {
       gridImportKwh: round(totalImportKwh, 3),
@@ -522,8 +596,15 @@ export async function runRollingHorizonDispatch({
   reserveEnergyKwh = 0,
 }) {
   const N = realizedSteps.length;
+  if (!Number.isFinite(initialSocPct) || initialSocPct < minSocPct || initialSocPct > maxSocPct) {
+    throw new AppError(
+      400,
+      'INVALID_INITIAL_SOC',
+      `initialSocPct (${initialSocPct}%) must lie within allowed SoC bounds [${minSocPct}%, ${maxSocPct}%].`
+    );
+  }
   const oneWayEff = Math.sqrt(clamp(roundTripEfficiencyPct, 50, 99.9) / 100);
-  let socPct = clamp(initialSocPct, minSocPct, maxSocPct);
+  let socPct = initialSocPct;
   let realizedPeakKw = 0;
 
   let totalImportKwh = 0;
@@ -538,10 +619,13 @@ export async function runRollingHorizonDispatch({
   let solverFailures = 0;
   let totalSolveMs = 0;
   let totalViolations = 0;
+  const realizedGridViolations = [];
+  let emergencyMitigations = 0;
 
   const timeline = [];
   const demandMonthWeight = N / (24 * 30);
-  const effectiveMaxExport = maxGridExportKw === null ? Infinity : maxGridExportKw;
+  const effectiveMaxImport = maxGridImportKw === null || maxGridImportKw === undefined ? Infinity : Number(maxGridImportKw);
+  const effectiveMaxExport = maxGridExportKw === null || maxGridExportKw === undefined ? Infinity : Number(maxGridExportKw);
 
   for (let t = 0; t < N; t += 1) {
     const real = realizedSteps[t];
@@ -586,7 +670,7 @@ export async function runRollingHorizonDispatch({
     }
 
     // Apply ONLY first-step command to realized plant via physics.js `stepBatteryState`
-    const act = stepBatteryState({
+    let act = stepBatteryState({
       socPct,
       energyCapacityKwh: capacityKwh,
       ratedPowerKw: Math.max(maxChargeKw, maxDischargeKw),
@@ -599,12 +683,59 @@ export async function runRollingHorizonDispatch({
       selfDischargePerHour,
     });
 
+    // Safe corrective recourse: if realized net load deviates and breaches maxGridImportKw,
+    // attempt bounded emergency battery discharge within BMS limits before flagging a violation.
+    let netWithBatt = real.loadKw - real.genKw + act.actualPowerKw;
+    let mitigatedEmergency = false;
+    if (Number.isFinite(effectiveMaxImport) && netWithBatt > effectiveMaxImport + 1e-3) {
+      const excessImportKw = netWithBatt - effectiveMaxImport;
+      const emergencyReqKw = clamp(act.actualPowerKw - excessImportKw, -maxDischargeKw, maxChargeKw);
+      const safeAct = stepBatteryState({
+        socPct,
+        energyCapacityKwh: capacityKwh,
+        ratedPowerKw: Math.max(maxChargeKw, maxDischargeKw),
+        requestedNetKw: emergencyReqKw,
+        dtHours: 1,
+        minSocPct,
+        maxSocPct,
+        chargeEfficiency: oneWayEff,
+        dischargeEfficiency: oneWayEff,
+        selfDischargePerHour,
+      });
+      act = safeAct;
+      netWithBatt = real.loadKw - real.genKw + act.actualPowerKw;
+      mitigatedEmergency = true;
+      emergencyMitigations += 1;
+    }
+
     socPct = act.nextSocPct;
-    const netWithBatt = real.loadKw - real.genKw + act.actualPowerKw;
     const imp = Math.max(0, netWithBatt);
     const surplus = Math.max(0, -netWithBatt);
     const exp = Math.min(surplus, effectiveMaxExport);
     const curt = Math.max(0, surplus - exp);
+
+    if (Number.isFinite(effectiveMaxImport) && imp > effectiveMaxImport + 1e-3) {
+      realizedGridViolations.push({
+        hour: t,
+        ts: real.ts,
+        constraint: 'realized_grid_import_limit',
+        observedKw: round(imp, 3),
+        limitKw: round(effectiveMaxImport, 3),
+        excessKw: round(imp - effectiveMaxImport, 3),
+        emergencyDischargeAttempted: mitigatedEmergency,
+      });
+    }
+    if (Number.isFinite(effectiveMaxExport) && exp > effectiveMaxExport + 1e-3) {
+      realizedGridViolations.push({
+        hour: t,
+        ts: real.ts,
+        constraint: 'realized_grid_export_limit',
+        observedKw: round(exp, 3),
+        limitKw: round(effectiveMaxExport, 3),
+        excessKw: round(exp - effectiveMaxExport, 3),
+        emergencyDischargeAttempted: false,
+      });
+    }
 
     if (imp > realizedPeakKw) realizedPeakKw = imp;
     totalImportKwh += imp;
@@ -648,6 +779,10 @@ export async function runRollingHorizonDispatch({
     stepsEvaluated: N,
     solverFailures,
     validationViolations: totalViolations,
+    realizedLimitsRespected: realizedGridViolations.length === 0,
+    realizedGridViolationCount: realizedGridViolations.length,
+    realizedGridViolations,
+    emergencyMitigations,
     totalSolveMs: round(totalSolveMs, 1),
     meanSolveMsPerStep: round(totalSolveMs / Math.max(1, N), 2),
     reserveEnergyKwh,
@@ -693,7 +828,17 @@ export async function runDbStorageOptimization(db, params = {}) {
   const maxPowerKw = clamp(Number(params.maxPowerKw ?? 40), 5, 1000);
   const minSocPct = clamp(Number(params.minSocPct ?? 15), 5, 45);
   const maxSocPct = clamp(Number(params.maxSocPct ?? 95), 55, 100);
-  const initialSocPct = clamp(Number(params.initialSocPct ?? 55), minSocPct, maxSocPct);
+  if (minSocPct >= maxSocPct) {
+    throw new AppError(400, 'INVALID_SOC_BOUNDS', `minSocPct (${minSocPct}%) must be less than maxSocPct (${maxSocPct}%).`);
+  }
+  const initialSocPct = Number(params.initialSocPct ?? 55);
+  if (!Number.isFinite(initialSocPct) || initialSocPct < minSocPct || initialSocPct > maxSocPct) {
+    throw new AppError(
+      400,
+      'INVALID_INITIAL_SOC',
+      `initialSocPct (${initialSocPct}%) must lie within allowed SoC bounds [${minSocPct}%, ${maxSocPct}%].`
+    );
+  }
   const roundTripEfficiencyPct = clamp(Number(params.roundTripEfficiencyPct ?? 90), 70, 98);
   const tariffMode = params.tariffMode === 'flat' ? 'flat' : 'tou';
   const exportTariffPerKwh = clamp(Number(params.exportTariffPerKwh ?? 0), 0, 50);
@@ -701,10 +846,18 @@ export async function runDbStorageOptimization(db, params = {}) {
   const curtailmentPenaltyPerKwh = clamp(Number(params.curtailmentPenaltyPerKwh ?? 0.5), 0, 50);
   const horizonHours = clamp(Number(params.horizonHours ?? 24), 6, 48);
   const enforceNoSimultaneous = params.enforceNoSimultaneous !== undefined ? Boolean(params.enforceNoSimultaneous) : true;
-  const reserveEnergyKwh = clamp(Number(params.reserveEnergyKwh ?? 0), 0, capacityKwh * 0.4);
+  const maxUsableReserve = ((maxSocPct - minSocPct) / 100) * capacityKwh;
+  const reserveEnergyKwh = clamp(Number(params.reserveEnergyKwh ?? 0), 0, maxUsableReserve);
   const terminalSocTargetPct = params.terminalSocTargetPct === undefined || params.terminalSocTargetPct === null || params.terminalSocTargetPct === ''
     ? initialSocPct
-    : clamp(Number(params.terminalSocTargetPct), minSocPct, maxSocPct);
+    : Number(params.terminalSocTargetPct);
+  if (!Number.isFinite(terminalSocTargetPct) || terminalSocTargetPct < minSocPct || terminalSocTargetPct > maxSocPct) {
+    throw new AppError(
+      400,
+      'INVALID_TERMINAL_SOC',
+      `terminalSocTargetPct (${terminalSocTargetPct}%) must lie within allowed SoC bounds [${minSocPct}%, ${maxSocPct}%].`
+    );
+  }
   const maxGridImportKw = params.maxGridImportKw !== undefined && params.maxGridImportKw !== null && params.maxGridImportKw !== ''
     ? clamp(Number(params.maxGridImportKw), 10, 5000)
     : null;

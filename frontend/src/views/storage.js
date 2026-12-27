@@ -1,9 +1,10 @@
 import { api } from '../api.js';
 import { renderLineChart } from '../charts.js';
-import { escapeHtml, fmtCurrency, fmtNum } from '../utils.js';
+import { escapeHtml, fmtCurrency, fmtNum, fmtTimeShort } from '../utils.js';
 
 export async function renderStorage(root) {
-  let params = {
+  let mode = 'simulate'; // 'simulate' | 'milp_rolling' | 'milp_oracle'
+  let simParams = {
     windowHours: 168,
     batteryCapacityKwh: 120,
     maxPowerKw: 40,
@@ -15,10 +16,51 @@ export async function renderStorage(root) {
     peakShaveTargetKw: 42,
     capexPerKwh: 26000,
   };
+  let optParams = {
+    windowHours: 72,
+    horizonHours: 24,
+    batteryCapacityKwh: 120,
+    maxPowerKw: 40,
+    minSocPct: 15,
+    maxSocPct: 95,
+    initialSocPct: 55,
+    terminalSocTargetPct: 55,
+    roundTripEfficiencyPct: 90,
+    tariffMode: 'tou',
+    exportTariffPerKwh: 0,
+    degradationCostPerKwh: 1.0,
+    curtailmentPenaltyPerKwh: 0.5,
+    reserveEnergyKwh: 0,
+    maxGridImportKw: '',
+    maxGridExportKw: '',
+  };
+  let cachedOpt = null;
+  let cachedOptKey = null;
 
-  async function runAndRender() {
+  function renderModeTabs() {
+    return `
+      <div class="inline-controls" role="tablist" aria-label="Battery dispatch optimization mode">
+        <button type="button" role="tab" aria-selected="${mode === 'simulate'}" data-mode="simulate" class="btn ${mode === 'simulate' ? 'btn-primary' : 'btn-secondary'}">Rule-Based Simulation</button>
+        <button type="button" role="tab" aria-selected="${mode === 'milp_rolling'}" data-mode="milp_rolling" class="btn ${mode === 'milp_rolling' ? 'btn-primary' : 'btn-secondary'}">Forecast-Aware Rolling MILP</button>
+        <button type="button" role="tab" aria-selected="${mode === 'milp_oracle'}" data-mode="milp_oracle" class="btn ${mode === 'milp_oracle' ? 'btn-primary' : 'btn-secondary'}">Perfect-Foresight Oracle</button>
+      </div>
+    `;
+  }
+
+  function bindModeTabs() {
+    root.querySelectorAll('[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.getAttribute('data-mode');
+        if (next === mode) return;
+        mode = next;
+        runAndRender();
+      });
+    });
+  }
+
+  async function renderSimulateView() {
     root.innerHTML = `<div class="loading-state">Running physically constrained battery dispatch simulation…</div>`;
-    const sim = await api.simulateStorage(params);
+    const sim = await api.simulateStorage(simParams);
     const sym = sim.config.currencySymbol;
 
     root.innerHTML = `
@@ -26,32 +68,39 @@ export async function renderStorage(root) {
         <div class="card-header">
           <div>
             <h2>Battery BMS &amp; Renewable Distribution Optimizer</h2>
-            <p class="card-desc">Compare Baseline (no storage) vs. Rule-Optimal Dispatch under SoC, C-rate, round-trip efficiency, and tariff constraints</p>
+            <p class="card-desc">Compare Baseline (no storage) vs. Rule-Optimal Dispatch, Causal Rolling MILP, or Perfect-Foresight Oracle Diagnostic</p>
           </div>
+          ${renderModeTabs()}
+        </div>
+        <div class="banner banner-info" style="margin-bottom:12px;">
+          <span>
+            <span class="badge badge-neutral" style="margin-right:6px;">Rule-Based Simulation</span>
+            Hindsight heuristic dispatch over historical simulated telemetry. Switch tabs above to run the <strong>HiGHS WASM 24h Rolling MILP</strong> optimizer. No physical battery control is performed.
+          </span>
         </div>
         <form id="sim-form" class="form-grid">
-          <div class="field"><label for="sim-cap">Battery Capacity (kWh)</label><input id="sim-cap" type="number" min="10" max="2000" step="10" value="${params.batteryCapacityKwh}"></div>
-          <div class="field"><label for="sim-kw">Max Charge/Discharge (kW)</label><input id="sim-kw" type="number" min="5" max="1000" step="5" value="${params.maxPowerKw}"></div>
-          <div class="field"><label for="sim-min-soc">Reserve Floor SoC (%)</label><input id="sim-min-soc" type="number" min="5" max="45" value="${params.minSocPct}"></div>
-          <div class="field"><label for="sim-rte">Round-Trip Efficiency (%)</label><input id="sim-rte" type="number" min="70" max="98" value="${params.roundTripEfficiencyPct}"></div>
-          <div class="field"><label for="sim-peak">Peak-Shave Cap (kW)</label><input id="sim-peak" type="number" min="5" max="500" value="${params.peakShaveTargetKw}"></div>
+          <div class="field"><label for="sim-cap">Battery Capacity (kWh)</label><input id="sim-cap" type="number" min="10" max="2000" step="10" value="${simParams.batteryCapacityKwh}"></div>
+          <div class="field"><label for="sim-kw">Max Charge/Discharge (kW)</label><input id="sim-kw" type="number" min="5" max="1000" step="5" value="${simParams.maxPowerKw}"></div>
+          <div class="field"><label for="sim-min-soc">Reserve Floor SoC (%)</label><input id="sim-min-soc" type="number" min="5" max="45" value="${simParams.minSocPct}"></div>
+          <div class="field"><label for="sim-rte">Round-Trip Efficiency (%)</label><input id="sim-rte" type="number" min="70" max="98" value="${simParams.roundTripEfficiencyPct}"></div>
+          <div class="field"><label for="sim-peak">Peak-Shave Cap (kW)</label><input id="sim-peak" type="number" min="5" max="500" value="${simParams.peakShaveTargetKw}"></div>
           <div class="field">
             <label for="sim-tariff">Tariff Structure</label>
             <select id="sim-tariff">
-              <option value="tou" ${params.tariffMode === 'tou' ? 'selected' : ''}>Time-of-Use (ToU)</option>
-              <option value="flat" ${params.tariffMode === 'flat' ? 'selected' : ''}>Flat Rate</option>
+              <option value="tou" ${simParams.tariffMode === 'tou' ? 'selected' : ''}>Time-of-Use (ToU)</option>
+              <option value="flat" ${simParams.tariffMode === 'flat' ? 'selected' : ''}>Flat Rate</option>
             </select>
           </div>
           <div class="field">
             <label for="sim-win">Simulation Window</label>
             <select id="sim-win">
-              <option value="72" ${params.windowHours === 72 ? 'selected' : ''}>Last 72h</option>
-              <option value="168" ${params.windowHours === 168 ? 'selected' : ''}>Last 7 days</option>
-              <option value="720" ${params.windowHours === 720 ? 'selected' : ''}>Last 30 days</option>
+              <option value="72" ${simParams.windowHours === 72 ? 'selected' : ''}>Last 72h</option>
+              <option value="168" ${simParams.windowHours === 168 ? 'selected' : ''}>Last 7 days</option>
+              <option value="720" ${simParams.windowHours === 720 ? 'selected' : ''}>Last 30 days</option>
             </select>
           </div>
           <div class="checkbox-row">
-            <input id="sim-offpeak" type="checkbox" ${params.enableOffPeakCharge ? 'checked' : ''}>
+            <input id="sim-offpeak" type="checkbox" ${simParams.enableOffPeakCharge ? 'checked' : ''}>
             <label for="sim-offpeak">Pre-charge off-peak</label>
           </div>
           <div class="field" style="justify-content:flex-end;">
@@ -124,10 +173,11 @@ export async function renderStorage(root) {
       </section>
     `;
 
+    bindModeTabs();
     root.querySelector('#sim-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      params = {
-        ...params,
+      simParams = {
+        ...simParams,
         batteryCapacityKwh: Number(root.querySelector('#sim-cap').value),
         maxPowerKw: Number(root.querySelector('#sim-kw').value),
         minSocPct: Number(root.querySelector('#sim-min-soc').value),
@@ -162,6 +212,254 @@ export async function renderStorage(root) {
         { name: 'Simulated SoC', color: '#2563eb', data: sim.timeline.map((t) => t.socPct), fillOpacity: 0.15, width: 2 },
       ],
     });
+  }
+
+  async function renderMilpView() {
+    const isOracle = mode === 'milp_oracle';
+    const key = JSON.stringify(optParams);
+    if (!cachedOpt || cachedOptKey !== key) {
+      root.innerHTML = `<div class="loading-state">Solving 24h rolling-horizon MILP via HiGHS WASM…</div>`;
+      const payload = {
+        ...optParams,
+        maxGridImportKw: optParams.maxGridImportKw === '' ? null : Number(optParams.maxGridImportKw),
+        maxGridExportKw: optParams.maxGridExportKw === '' ? null : Number(optParams.maxGridExportKw),
+      };
+      cachedOpt = await api.optimizeStorage(payload);
+      cachedOptKey = key;
+    }
+
+    const opt = cachedOpt;
+    const sym = opt.config.currencySymbol;
+    const active = isOracle ? opt.perfectForesightOracle : opt.rollingForecastMilp;
+    const series = isOracle ? (active.schedule || []) : (active.timeline || []);
+    const baseline = opt.baselineNoStorage;
+    const costs = active.costs || {};
+    const term = active.terminal || {};
+    const totals = active.totals || {};
+
+    const validOk = isOracle
+      ? Boolean(active.validation?.valid)
+      : (active.validationViolations === 0 && active.solverFailures === 0 && active.realizedLimitsRespected !== false);
+    const valSummary = isOracle
+      ? `Power err ${active.validation?.maxPowerBalanceErrorKw ?? '—'} kW · Energy err ${active.validation?.maxEnergyBalanceErrorKwh ?? '—'} kWh · Sim batt ${active.validation?.maxSimultaneousKw ?? '—'} kW · Sim grid ${active.validation?.maxSimultaneousGridKw ?? '—'} kW`
+      : `Solver failures: ${active.solverFailures} · Plan violations: ${active.validationViolations} · Realized grid breaches: ${active.realizedGridViolationCount ?? 0} · Mean solve: ${active.meanSolveMsPerStep} ms/step`;
+
+    const demandContrib = isOracle ? costs.demandChargeComponent : costs.demandChargeCost;
+    const previewRows = series.slice(-24);
+
+    root.innerHTML = `
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>${isOracle ? 'Perfect-Foresight MILP Diagnostic' : 'Forecast-Aware Rolling-Horizon MILP Optimizer'}</h2>
+            <p class="card-desc">
+              Solver: <code>${escapeHtml(opt.solver)}</code> · Binary battery &amp; grid mutual exclusion · Offline WASM execution (zero physical hardware control)
+            </p>
+          </div>
+          ${renderModeTabs()}
+        </div>
+
+        <div class="banner ${isOracle ? 'banner-warn' : 'banner-info'}" style="margin-bottom:12px;">
+          <span>
+            <span class="badge ${isOracle ? 'badge-warn' : 'badge-ok'}" style="margin-right:6px;">
+              ${isOracle ? 'Oracle Diagnostic — NOT Operational' : 'Causal 24h Seasonal-Naive Forecast'}
+            </span>
+            ${isOracle
+              ? 'Uses future realized renewable generation and site load unavailable at decision time. Displayed strictly as a theoretical lower-cost upper bound.'
+              : 'Uses strictly past telemetry (24h seasonal-naive forecast — NOT live NWP unless explicitly integrated) inside a rolling 24h MILP, executing only the first step on realized telemetry.'}
+          </span>
+        </div>
+
+        <form id="opt-form" class="form-grid">
+          <div class="field"><label for="opt-cap">Battery Capacity (kWh)</label><input id="opt-cap" type="number" min="10" max="2000" step="10" value="${optParams.batteryCapacityKwh}"></div>
+          <div class="field"><label for="opt-kw">Max Power (kW)</label><input id="opt-kw" type="number" min="5" max="1000" step="5" value="${optParams.maxPowerKw}"></div>
+          <div class="field"><label for="opt-init">Initial SoC (%)</label><input id="opt-init" type="number" min="15" max="95" value="${optParams.initialSocPct}"></div>
+          <div class="field"><label for="opt-term">Terminal Target SoC (%)</label><input id="opt-term" type="number" min="15" max="95" value="${optParams.terminalSocTargetPct}"></div>
+          <div class="field"><label for="opt-deg">Degradation (₹/kWh)</label><input id="opt-deg" type="number" min="0" max="50" step="0.5" value="${optParams.degradationCostPerKwh}"></div>
+          <div class="field"><label for="opt-curt">Curtail Penalty (₹/kWh)</label><input id="opt-curt" type="number" min="0" max="50" step="0.5" value="${optParams.curtailmentPenaltyPerKwh}"></div>
+          <div class="field"><label for="opt-exp">Export Tariff (₹/kWh)</label><input id="opt-exp" type="number" min="0" max="50" step="0.5" value="${optParams.exportTariffPerKwh}"></div>
+          <div class="field"><label for="opt-res">Reserve Buffer (kWh)</label><input id="opt-res" type="number" min="0" max="400" step="2" value="${optParams.reserveEnergyKwh}"></div>
+          <div class="field">
+            <label for="opt-win">Evaluation Window</label>
+            <select id="opt-win">
+              <option value="48" ${optParams.windowHours === 48 ? 'selected' : ''}>Last 48h</option>
+              <option value="72" ${optParams.windowHours === 72 ? 'selected' : ''}>Last 72h</option>
+              <option value="168" ${optParams.windowHours === 168 ? 'selected' : ''}>Last 7 days</option>
+            </select>
+          </div>
+          <div class="field" style="justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary">Solve MILP Optimization</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="grid-kpi">
+        <div class="kpi-card ok">
+          <div class="kpi-label">Total Operating Cost</div>
+          <div class="kpi-value">${fmtCurrency(costs.totalOperatingCost, sym)}</div>
+          <div class="kpi-foot">vs Baseline ${fmtCurrency(baseline.totalOperatingCost, sym)} (Δ ${fmtCurrency(-(active.costSavedVsBaseline ?? 0), sym)})</div>
+        </div>
+        <div class="kpi-card battery">
+          <div class="kpi-label">Peak Grid Import</div>
+          <div class="kpi-value">${fmtNum(active.peakGridKw, 2)}<span class="kpi-unit">kW</span></div>
+          <div class="kpi-foot">Baseline: ${fmtNum(baseline.peakGridKw, 2)} kW · Demand: ${fmtCurrency(demandContrib, sym)}</div>
+        </div>
+        <div class="kpi-card solar">
+          <div class="kpi-label">Terminal SoC</div>
+          <div class="kpi-value">${fmtNum(term.endSocPct, 1)}<span class="kpi-unit">%</span></div>
+          <div class="kpi-foot">Target: ${fmtNum(term.targetSocPct, 1)}% · ${term.targetMet ? 'Met' : `Unmet ${fmtNum(term.unmetTargetKwh, 2)} kWh`}</div>
+        </div>
+        <div class="kpi-card ${validOk ? 'ok' : 'crit'}">
+          <div class="kpi-label">Independent Validation</div>
+          <div class="kpi-value" style="font-size:18px;">${validOk ? 'VALID' : 'VIOLATION'}</div>
+          <div class="kpi-foot">${escapeHtml(term.constraintMode || 'rolling')} · EFC ${fmtNum(totals.equivalentFullCycles, 2)}</div>
+        </div>
+      </section>
+
+      <div class="banner ${validOk ? 'banner-ok' : 'banner-warn'}">
+        <span><strong>Physics &amp; Solver Check:</strong> ${escapeHtml(valSummary)}</span>
+      </div>
+
+      <section class="grid-2-1">
+        <div class="card">
+          <div class="card-header"><h2>Grid Import / Export &amp; Generation Trajectory</h2></div>
+          <div class="chart-box" id="opt-grid-chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2>Battery SoC Trajectory</h2></div>
+          <div class="chart-box" id="opt-soc-chart"></div>
+        </div>
+      </section>
+
+      <section class="grid-2">
+        <div class="card">
+          <div class="card-header"><h2>Economic &amp; Energy Cost Breakdown (${opt.config.windowHours}h)</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Component</th><th class="num">Amount</th></tr></thead>
+              <tbody>
+                <tr><td>Grid Import Energy Cost</td><td class="num">${fmtCurrency(costs.importEnergyCost, sym)}</td></tr>
+                <tr><td>Export Revenue</td><td class="num">${fmtCurrency(-(costs.exportRevenue ?? 0), sym)}</td></tr>
+                <tr><td>Battery Degradation Cost</td><td class="num">${fmtCurrency(costs.degradationCost, sym)}</td></tr>
+                <tr><td>Curtailment Penalty Cost (${fmtNum(totals.curtailmentKwh, 1)} kWh)</td><td class="num">${fmtCurrency(costs.curtailmentPenaltyCost, sym)}</td></tr>
+                <tr><td>Demand Charge Contribution</td><td class="num">${fmtCurrency(demandContrib, sym)}</td></tr>
+                ${isOracle && costs.terminalSlackPenaltyCost > 0 ? `<tr><td>Terminal Slack Penalty (non-monetary)</td><td class="num">${fmtCurrency(costs.terminalSlackPenaltyCost, sym)}</td></tr>` : ''}
+                <tr><td><strong>Total Operating Cost</strong></td><td class="num"><strong>${fmtCurrency(costs.totalOperatingCost, sym)}</strong></td></tr>
+                ${isOracle ? `<tr><td>Solver Objective (reconciled)</td><td class="num">${fmtCurrency(active.objectiveValue, sym)} (err ${active.objectiveDiscrepancy})</td></tr>` : ''}
+                <tr><td>Grid Import / Export (kWh)</td><td class="num">${fmtNum(totals.gridImportKwh, 1)} / ${fmtNum(totals.gridExportKwh, 1)}</td></tr>
+                <tr><td>Battery Throughput (kWh)</td><td class="num">${fmtNum(totals.batteryThroughputKwh, 1)} (${fmtNum(totals.equivalentFullCycles, 2)} EFC)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2>Forecast Assumptions &amp; Limitations</h2></div>
+          <ul class="note-list">
+            ${opt.economicAssumptions.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}
+            <li>Operational MILP currently uses a causal 24h seasonal-naive forecast from past telemetry (not live NWP integration).</li>
+            <li>Simulation-only decision support: GridLens does not actuate physical battery inverters or BMS hardware.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Hourly Dispatch Schedule (Last 24 Hours)</h2>
+          <p class="card-desc">Positive charge stores power; discharge supplies site load; curtailment spills excess renewables</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time (UTC)</th>
+                <th class="num">Gen (kW)</th>
+                <th class="num">Load (kW)</th>
+                <th class="num">Charge (kW)</th>
+                <th class="num">Discharge (kW)</th>
+                <th class="num">Grid Imp (kW)</th>
+                <th class="num">Grid Exp (kW)</th>
+                <th class="num">Curtail (kW)</th>
+                <th class="num">SoC (%)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${previewRows.map((r) => {
+                const chg = isOracle ? r.chargeKw : Math.max(0, r.batteryKw);
+                const dis = isOracle ? r.dischargeKw : Math.max(0, -r.batteryKw);
+                return `
+                  <tr>
+                    <td class="mono">${escapeHtml(fmtTimeShort(r.ts))}</td>
+                    <td class="num">${fmtNum(r.genKw, 2)}</td>
+                    <td class="num">${fmtNum(r.loadKw, 2)}</td>
+                    <td class="num">${fmtNum(chg, 2)}</td>
+                    <td class="num">${fmtNum(dis, 2)}</td>
+                    <td class="num">${fmtNum(r.gridImportKw, 2)}</td>
+                    <td class="num">${fmtNum(r.gridExportKw, 2)}</td>
+                    <td class="num">${fmtNum(r.curtailmentKw, 2)}</td>
+                    <td class="num">${fmtNum(r.socPct, 1)}%</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    `;
+
+    bindModeTabs();
+    root.querySelector('#opt-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      optParams = {
+        ...optParams,
+        batteryCapacityKwh: Number(root.querySelector('#opt-cap').value),
+        maxPowerKw: Number(root.querySelector('#opt-kw').value),
+        initialSocPct: Number(root.querySelector('#opt-init').value),
+        terminalSocTargetPct: Number(root.querySelector('#opt-term').value),
+        degradationCostPerKwh: Number(root.querySelector('#opt-deg').value),
+        curtailmentPenaltyPerKwh: Number(root.querySelector('#opt-curt').value),
+        exportTariffPerKwh: Number(root.querySelector('#opt-exp').value),
+        reserveEnergyKwh: Number(root.querySelector('#opt-res').value),
+        windowHours: Number(root.querySelector('#opt-win').value),
+      };
+      cachedOpt = null;
+      runAndRender();
+    });
+
+    const labels = series.map((t) => t.ts);
+    renderLineChart(root.querySelector('#opt-grid-chart'), {
+      labels,
+      unit: 'kW',
+      height: 255,
+      ariaLabel: 'MILP grid import and export trajectory',
+      series: [
+        { name: 'Grid Import', color: '#1d4ed8', data: series.map((t) => t.gridImportKw), fillOpacity: 0.12, width: 2 },
+        { name: 'Grid Export', color: '#d97706', data: series.map((t) => t.gridExportKw), dash: '4 3', width: 1.5 },
+        { name: 'Renewable Gen', color: '#0d9488', data: series.map((t) => t.genKw), width: 1.4 },
+      ],
+    });
+
+    renderLineChart(root.querySelector('#opt-soc-chart'), {
+      labels,
+      unit: '%',
+      height: 255,
+      ariaLabel: 'MILP battery state of charge curve',
+      series: [
+        { name: 'MILP SoC', color: '#2563eb', data: series.map((t) => t.socPct), fillOpacity: 0.15, width: 2 },
+      ],
+    });
+  }
+
+  async function runAndRender() {
+    try {
+      if (mode === 'simulate') {
+        await renderSimulateView();
+      } else {
+        await renderMilpView();
+      }
+    } catch (err) {
+      root.innerHTML = `<section class="card"><div class="banner banner-warn"><span><strong>Optimization error:</strong> ${escapeHtml(err.message)}</span></div><div style="margin-top:12px;">${renderModeTabs()}</div></section>`;
+      bindModeTabs();
+    }
   }
 
   await runAndRender();

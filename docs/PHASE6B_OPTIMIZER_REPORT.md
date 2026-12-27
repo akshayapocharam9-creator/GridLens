@@ -1,121 +1,91 @@
 # GridLens Phase 6B Report — Forecast-Aware Battery Optimization (HiGHS MILP)
 
 - **Project identity preserved:** *Integration of AI and IoT for Smart Renewable Energy Management*
-- **Baseline commit:** `ca4ad7d` (`checkpoint-phase6a`)
-- **Scope:** Mathematically rigorous 24-hour rolling-horizon battery dispatch optimization (LP/MILP), independent physical constraint validation, economic/degradation sensitivity analysis, and additive `POST /api/storage/optimize` endpoint. Existing `POST /api/storage/simulate`, Phase 5/6A benchmarks, and archived original SIP frontend remain preserved unchanged.
+- **Revision:** **Phase 6B-r2** (audit corrections built directly on top of preserved commit `8adb0a9` / `checkpoint-phase6b` and baseline `ca4ad7d` / `checkpoint-phase6a`).
+- **Scope:** Mathematically rigorous 24-hour rolling-horizon battery dispatch optimization (HiGHS WASM LP/MILP), independent physical constraint validation, objective/cost reconciliation, binary battery **and** grid mutual exclusion, fair benchmark comparison with explicit terminal-energy valuation, and Storage & Dispatch UI integration. Existing `/api/storage/simulate`, Phase 5/6A benchmarks, and original SIP archive remain untouched.
 
 ---
 
-## 1. Solver Selection & Verification
+## 1. Audit Corrections Implemented in Phase 6B-r2
 
-| Criterion | `highs@1.16.1` ✅ *Selected* | `javascript-lp-solver@1.2.0` | Custom Pure-JS Simplex |
-|---|---|---|---|
-| License | `MIT` (verified in `node_modules/highs/package.json`) | `Unlicense` | MIT |
-| Runtime dependencies | `0` (`highs.js`, `highs.mjs`, `highs.wasm`) | `0` | `0` |
-| Unpacked size | `4.63 MB` (`7` files) | `4.41 MB` (`74` files) | ~`10–15 KB` |
-| Windows / Node.js 24 | Pure WASM, zero native compilation, offline | Pure JS + optional SIMD WASM | Native ESM |
-| Formulations | LP + **MILP** (binary variables) + convex QP | LP + basic MIP | LP only |
-| Diagnostics & stability | Presolve, exact `Optimal`/`Infeasible` status, single-thread reproducible solves | Limited scaling/presolve; ESM scoping caveats | High risk of cycling/ill-conditioning |
-
-`highs@1.16.1` was installed with `--save-exact` (`npm audit`: `0 vulnerabilities`). Solver options are pinned deterministically (`presolve: 'on'`, `threads: 1`, `mip_rel_gap: 1e-6`, `time_limit: 5`, `output_flag: false`).
+1. **Reserve-aware independent validation (`validateDispatchSchedule`)**: Explicitly passes `effectiveMinEnergyKwh = minE + reserveEnergyKwh` from `solveDispatchHorizon` into the validator and flags `'reserve_floor'` when `minE <= E < effMinE`.
+2. **Exact objective & cost reconciliation**: Reports `incrementalDemandCharge`, `baselineDemandChargeConstant` (`existingBillingPeakKw * demCoeff`), `totalBillingDemandCharge`, `terminalSlackPenaltyCost`, `totalOperatingCost`, `objectiveReconciledTotal`, and `objectiveDiscrepancy` (`< 0.01` verified for nonzero `existingBillingPeakKw` and soft terminal slack!).
+3. **Binary grid import/export mutual exclusion (`u_t ∈ {0, 1}`)**: Enforces `gi_t <= gImpMax * u_t` and `ge_t <= gExpMax * (1 - u_t)` whenever `enforceNoSimultaneous` is true, preventing artificial grid pass-through arbitrage when `exportRate > importRate` (`simultaneous_grid_import_export` independently checked by validator).
+4. **Input & realized-dispatch validation**: Rejects out-of-range `initialSocPct`, `terminalSocTargetPct`, `minSocPct >= maxSocPct`, and excessive `reserveEnergyKwh` with clear HTTP `400` `AppError` codes (`INVALID_INITIAL_SOC`, etc.). In `runRollingHorizonDispatch`, realized forecast deviations that breach `maxGridImportKw` trigger bounded emergency battery discharge within BMS limits; any remaining excess is explicitly recorded in `realizedGridViolations` (`realizedLimitsRespected: false`).
+5. **Fair benchmark comparison (`schemaVersion: 2.0.0`)**: Unifies realized series, battery limits, ToU tariffs, demand weight (`168/720`), degradation (`₹1.0/kWh`), and explicit terminal-energy valuation across all strategies (reporting both raw and terminal-energy-adjusted costs at off-peak `₹5.2/kWh` and flat `₹8.2/kWh` rates).
+6. **Storage & Dispatch UI integration (`frontend/src/views/storage.js`)**: Adds accessible 3-mode tabs preserving `Rule-Based Simulation` as default alongside `Forecast-Aware Rolling MILP` (explicitly labeled causal 24h seasonal-naive — NOT NWP) and `Perfect-Foresight Oracle` (explicitly flagged `Oracle Diagnostic — NOT Operational`), rendering cost breakdown, objective reconciliation, independent validation banner, SVG charts, and 24-hour dispatch schedule table.
 
 ---
 
-## 2. Mathematical Model (`backend/src/services/lpOptimizer.js`)
+## 2. Solver Selection & Verification
 
-For horizon $t \in \{0, \dots, H-1\}$ (default $H = 24\text{ h}$, $\Delta t = 1\text{ h}$):
-
-### Decision Variables
-- $p^{\text{chg}}_t, p^{\text{dis}}_t \ge 0$: battery charge/discharge power (kW)
-- $E_t \ge 0$: stored energy at end of step $t$ (kWh)
-- $g^{\text{imp}}_t, g^{\text{exp}}_t \ge 0$: grid import/export power (kW)
-- $p^{\text{curt}}_t \ge 0$: curtailed renewable generation (kW)
-- $P^{\text{peak}} \ge P^{\text{peak}}_{\text{prev}}$: billing-period peak grid import (kW)
-- $z_t \in \{0, 1\}$ (default `enforceNoSimultaneous: true`): binary mode preventing simultaneous charging & discharging
-
-### Objective
-$$\min \sum_{t=0}^{H-1}\Big[c^{\text{imp}}_t g^{\text{imp}}_t - c^{\text{exp}}_t g^{\text{exp}}_t + c^{\text{deg}}(p^{\text{chg}}_t + p^{\text{dis}}_t) + c^{\text{curt}} p^{\text{curt}}_t\Big]\Delta t + c^{\text{dem}}_{\text{eq}}\,P^{\text{peak}}$$
-
-### Hard Constraints
-1. **Power balance:** $\hat{P}^{\text{gen}}_t - p^{\text{curt}}_t + g^{\text{imp}}_t - g^{\text{exp}}_t + p^{\text{dis}}_t - p^{\text{chg}}_t = \hat{P}^{\text{load}}_t$
-2. **Energy conservation:** $E_t = (1 - \sigma \Delta t)E_{t-1} + \eta_c p^{\text{chg}}_t \Delta t - \frac{p^{\text{dis}}_t}{\eta_d}\Delta t$ (`σ = 0.00015/h`, `η_c = η_d = √RTE`)
-3. **SoC bounds (with optional uncertainty reserve):** $E_{\min} + E_{\text{res}} \le E_t \le E_{\max}$
-4. **C-rate power limits:** $0 \le p^{\text{chg}}_t \le P^{\text{chg}}_{\max},\; 0 \le p^{\text{dis}}_t \le P^{\text{dis}}_{\max}$
-5. **Grid limits & unconditional peak tracking:** $0 \le g^{\text{imp}}_t \le G^{\text{imp}}_{\max},\; 0 \le g^{\text{exp}}_t \le G^{\text{exp}}_{\max},\; P^{\text{peak}} \ge g^{\text{imp}}_t$
-6. **Curtailment bounds:** $0 \le p^{\text{curt}}_t \le \max(0, \hat{P}^{\text{gen}}_t)$
-7. **Binary mutual exclusion (MILP):** $p^{\text{chg}}_t \le P^{\text{chg}}_{\max} z_t,\; p^{\text{dis}}_t \le P^{\text{dis}}_{\max}(1 - z_t)$
-8. **Terminal battery requirement:** Default $E_{H-1} \ge E_{\text{init}}$ (or explicit `terminalSocTargetPct`). Hard mode returns explicit `Infeasible` if unreachable; soft mode reports exact `unmetTargetKwh`.
-
-### Economic Defaults (All Configurable)
-- **Export tariff:** `₹0/kWh` (zero net-metering credit)
-- **Battery degradation cost:** `₹1.0/kWh` throughput (demonstration assumption; swept across `₹0 → ₹6/kWh`)
-- **Curtailment penalty:** `₹0.5/kWh` spilled renewable energy (opportunity/obligation cost)
-- **Import tariff & demand charge:** existing GridLens ToU rates (`₹11.5 / ₹8.0 / ₹5.2 / kWh`) and demand charge (`₹320/kW-month`, amortized by `windowHours / 720`)
-
-### Independent Post-Solve Validator (`validateDispatchSchedule`)
-Re-verifies every hour independently in plain JS arithmetic (`tolerance = 1e-3`): power balance, energy conservation, SoC bounds, charge/discharge limits, grid import/export limits, curtailment bounds, zero simultaneous charge/discharge, peak tracking, and terminal SoC requirement (distinguishing hard failures from soft rolling-step target tracking).
+`highs@1.16.1` (`--save-exact`, **MIT** license verified in `node_modules/highs/package.json`, `0` transitive deps, `4.63 MB` unpacked, pure WASM offline Windows/Node.js 24, `npm audit`: `0 vulnerabilities`). Reproducible solver options: `presolve: 'on'`, `threads: 1`, `mip_rel_gap: 1e-6`, `time_limit: 5`, `output_flag: false`.
 
 ---
 
-## 3. Simultaneous Charge/Discharge Proof (Continuous LP vs. Binary MILP)
+## 3. Mathematical Mutual-Exclusion Proofs
 
-Scenario: Full battery (`95%` SoC), `80 kW` excess solar surplus, `maxGridExport = 0 kW`, `RTE = 81%` (`η_c = η_d = 0.90`), `curtailmentPenalty = ₹5.0/kWh`, **positive** `degradationCost = ₹0.2/kWh`:
+### 3.1 Battery Simultaneous Charge/Discharge (LP vs. Binary MILP)
+Full battery (`95%` SoC), `80 kW` solar surplus, `maxExport = 0`, `RTE = 81%`, `curtailmentPenalty = ₹5/kWh`, positive `degradationCost = ₹0.2/kWh`:
 
 | Formulation | `maxSimultaneousKw` | Validator `valid` | Objective (₹) | Curtailment (kWh) | Throughput (kWh) |
 |---|---:|---|---:|---:|---:|
-| Continuous LP (`enforceNoSimultaneous: false`) | **`32.387 kW`** | **`false`** | `993.02` | `144.774` | `144.790` |
-| **Binary MILP (`enforceNoSimultaneous: true`)** | **`0.000 kW`** | **`true`** | `1025.54` | `155.281` | `44.735` |
+| Continuous LP (`enforceNoSimultaneous: false`) | `32.387 kW` | `false` | `993.02` | `144.774` | `144.790` |
+| **Binary MILP (`enforceNoSimultaneous: true`)** | **`0.000 kW`** | **`true`** | `1,025.54` | `155.281` | `44.735` |
 
-This proves empirically that a positive degradation penalty alone does **not** prevent simultaneous charging and discharging when curtailment penalties incentivize burning surplus energy through conversion losses. Binary MILP eliminates the artifact completely.
+### 3.2 Grid Pass-Through Arbitrage (`exportRate = ₹10 > importRate = ₹5`, zero load/gen)
 
----
+| Formulation | `maxSimultaneousGridKw` | Grid Imp (kW) | Grid Exp (kW) | Objective (₹) | Valid |
+|---|---:|---:|---:|---:|---|
+| Without grid mutex (`enforceNoSimultaneous: false`) | `49.992 kW` | `50.000` | `49.992` | `-249.913` | `false` *(if checked)* |
+| **With binary grid mutex (`enforceNoSimultaneous: true`)** | **`0.000 kW`** | `0.008` | `0.000` | `0.047` | **`true`** |
 
-## 4. 7-Day Synthetic Microgrid Dispatch Benchmark (`seed=20260416`, `168h`)
-
-All strategies evaluated on identical realized telemetry (`120 kWh / 40 kW`, `90% RTE`, `15%–95% SoC`, `E_init = 55%`, `E_target = 55%`, `deg = ₹1.0/kWh`, `export = ₹0/kWh`, `demand = ₹320/kW-month`):
-
-| Strategy | Oracle? | Peak (kW) | Import Cost (₹) | Deg. Cost (₹) | Demand Cost (₹) | Total Cost (₹) | End SoC | Throughput (EFC) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| Baseline (no storage) | No | `46.95` | `20,220.24` | `0.00` | `3,505.23` | `23,725.47` | — | `0.00` |
-| Rule-based heuristic *(post-hoc ₹1/kWh deg)* | No | `46.70` | — | `1,242.30` | — | `20,819.30` | `95.0%` (`+48 kWh`) | `5.18` |
-| Rolling MILP (`24h causal naive`, `res=0`) | No | `49.15` | `16,856.49` | `1,739.32` | `3,669.94` | `22,265.75` | `55.0%` (`0 kWh`) | `7.25` |
-| Rolling MILP (`24h causal naive`, `res=12 kWh`) | No | `49.68` | `17,295.20` | `1,587.35` | `3,709.29` | `22,591.84` | `55.0%` (`0 kWh`) | `6.61` |
-| **Perfect-Foresight Oracle MILP** | **YES** | **`26.49`** | `15,120.71` | `1,400.95` | `1,977.99` | **`18,499.65`** | `55.0%` (`0 kWh`) | `5.84` |
-
-*(Rolling MILP achieved `solverFailures: 0`, `validationViolations: 0`, mean solve time **`15.0–17.4 ms/step`**; Oracle MILP solved the full 168h MILP in `229.85 ms` with `maxPowerBalanceErrorKw: 0`, `maxEnergyBalanceErrorKwh: 0`, `maxSimultaneousKw: 0`.)*
-
-**Honest takeaway:** With imperfect `24h` seasonal-naive forecasts, rolling MILP saved `₹1,459.72` vs. no-storage baseline but incurred higher peak demand (`49.15 kW`) and cost (`₹22,266`) than the rule-based heuristic (`₹20,819`, ending at `95%` SoC) — demonstrating how forecast errors directly erode demand-charge performance compared to the `₹18,500` (`26.49 kW` peak) perfect-foresight oracle upper bound.
+*(The `0.008 kW` import strictly offsets hourly self-discharge `50 × 0.00015 / 0.9487` to hold the 50% terminal SoC target.)*
 
 ---
 
-## 5. Degradation Cost Sensitivity Sweep (168h Oracle MILP)
+## 4. Before vs. After Fair Benchmark Comparison (`seed=20260416`, `168h`)
 
-| `c_deg` (₹/kWh) | Total Cost (₹) | Import Cost (₹) | Deg. Cost (₹) | Demand Cost (₹) | Peak (kW) | Throughput (kWh) | EFC | Valid |
-|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| `0.0` | `16,944.05` | `14,531.08` | `0.00` | `2,412.98` | `32.32` | `1,669.41` | `6.96` | `true` |
-| `0.5` | `17,747.91` | `14,782.23` | `787.00` | `2,178.68` | `29.18` | `1,574.00` | `6.56` | `true` |
-| `1.0` | `18,499.65` | `15,120.71` | `1,400.95` | `1,977.99` | `26.49` | `1,400.95` | `5.84` | `true` |
-| `2.0` | `19,584.81` | `15,582.20` | `2,011.92` | `1,990.69` | `26.66` | `1,005.96` | `4.19` | `true` |
-| `4.0` | `21,292.87` | `16,236.76` | `3,052.45` | `2,003.66` | `26.83` | `763.11` | `3.18` | `true` |
-| `6.0` | `22,552.52` | `18,523.28` | `1,906.14` | `2,123.10` | `28.43` | `317.69` | `1.32` | `true` |
+All strategies evaluated on identical realized telemetry (`120 kWh / 40 kW`, `90% RTE`, `15–95% SoC`, `E_init = 55%`, `deg = ₹1.0/kWh`, `export = ₹0/kWh`, `demand = ₹320/kW-month`, `weight = 168/720`). Note: the rule-based heuristic does not enforce a terminal SoC target and finishes at `95%` SoC (`+48 kWh`), so adjusted costs explicitly credit that stored energy at the stated replacement rate. Historical `8adb0a9` results remain preserved in Git history.
 
-Throughput decreases monotonically as degradation cost rises (`1,669 → 318 kWh`), confirming economically consistent dispatch behavior.
+| Strategy | Peak (kW) | `8adb0a9` Raw Cost (₹) | `6B-r2` Raw Cost (₹) | End SoC (Δ kWh) | Adj. @ Off-Peak ₹5.2 (₹) | Adj. @ Flat ₹8.2 (₹) |
+|---|---:|---:|---:|---|---:|---:|
+| Baseline (no storage) | `46.95` | `23,725.47` | `23,725.47` | — | `23,725.47` | `23,725.47` |
+| Rule-based heuristic | `46.70` | `20,819.30` | `20,819.20` | `95.0%` (`+48.0`) | **`20,569.60`** | **`20,425.60`** |
+| Rolling MILP (`causal 24h naive`, `res=0`) | `49.15` | `22,265.75` | `22,265.56` | `55.0%` (`0.0`) | `22,265.56` | `22,265.56` |
+| Rolling MILP (`causal 24h naive`, `res=12 kWh`) | `49.68` | `22,591.84` | `22,591.84` | `55.0%` (`0.0`) | `22,591.84` | `22,591.84` |
+| Perfect-Foresight Oracle MILP *(NOT operational)* | **`26.49`** | `18,499.65` | `18,499.65` | `55.0%` (`0.0`) | **`18,499.65`** | **`18,499.65`** |
 
----
-
-## 6. Verification & Bug Caught During Testing
-- **Bug caught by independent validator:** Initially, `pk - gi_t >= 0` was omitted when `demandChargePerKwMonth === 0`, causing `peakGridKw` to report `0` on zero-demand-charge problems. Fixed by enforcing `pk - gi_t >= 0` unconditionally.
-- **Automated tests:** **`38 / 38` passed** (`1.72 s`), including 7 new tests in [lp_optimizer.test.js](file:///C:/Users/POCHARAM%20AKSHAYA/OneDrive/Desktop/gridlens/tests/lp_optimizer.test.js) covering closed-form arbitrage, self-discharge retention, continuous LP vs. binary MILP simultaneous charge/discharge, hard infeasibility & soft terminal target reporting, validator tamper detection, degradation monotonicity, and `POST /api/storage/optimize` integration.
-- **Real headless Chrome `159.0.8154.113` regression:** Passed with `consoleErrors: []`, `exceptions: []`, `failedRequests: []`, `cspViolations: []`, `forecastTotalRows: 10`, `parityMismatches: []`, `storageOk: true`.
+*(Tiny `₹0.10–0.19` difference in rule-based and rolling MILP raw costs reflects direct timeline-level recalculation and exact binary grid mutex enforcement. Oracle MILP verified `objectiveDiscrepancy: 0`, `maxPowerBalanceErrorKw: 0`, `maxEnergyBalanceErrorKwh: 0`, `maxSimultaneousKw: 0`, `maxSimultaneousGridKw: 0`, `validationValid: true`.)*
 
 ---
 
-## 7. Files Added / Modified
-- **Added:** `backend/src/services/lpOptimizer.js`, `scripts/run_phase6b_dispatch_benchmark.js`, `data/benchmarks/phase6b_dispatch_results.json`, `tests/lp_optimizer.test.js`, `docs/PHASE6B_OPTIMIZER_REPORT.md`
-- **Modified:** `package.json` & `package-lock.json` (`highs@1.16.1`, MIT, 0 transitive deps), `backend/src/routes/api.js` (additive `POST /api/storage/optimize`)
+## 5. Verification Executed
 
-## 8. Limitations
-- Uses hourly resolution (15-min utility demand meters can record sharper intra-hour spikes).
-- Linearized throughput degradation cost does not capture SoC-dependent calendar aging, C-rate stress, or temperature-accelerated fade.
-- Demonstration scenario uses synthetic microgrid telemetry; live/historical real-site savings depend on actual tariffs, meter peak rules, and forecast accuracy.
-- The `Storage & Dispatch` frontend view (`storage.js`) still defaults to the rule-based `POST /api/storage/simulate` endpoint; integrating an optional MILP toggle in the UI can follow cleanly when approved.
+- **Full Node test suite:** **`42 / 42` passed** (`1.94 s`), including 4 new audit regression tests in [lp_optimizer.test.js](file:///C:/Users/POCHARAM%20AKSHAYA/OneDrive/Desktop/gridlens/tests/lp_optimizer.test.js) covering reserve-floor rejection, nonzero `existingBillingPeakKw` + soft terminal slack reconciliation, binary grid mutex pass-through prevention, invalid `initialSocPct` rejection, and realized grid limit emergency-discharge + violation flagging.
+- **Integrity checks:**
+  - `data/benchmarks/benchmark_results.json` (Phase 5): **UNCHANGED** vs. `8adb0a9`.
+  - `data/benchmarks/nwp_benchmark_results.json` (Phase 6A): **UNCHANGED** vs. `8adb0a9`.
+  - Original SIP archive SHA-256 hashes: exact match (`app.js`: `da9dbf7d6d86cc49…`, `index.html`: `58cd1abe066fc372…`, `style.css`: `c351315e78249af1…`).
+  - `npm ls --depth=0`: clean (`highs@1.16.1`).
+  - `data/raw/`: ignored via `.gitignore:10`.
+- **Real headless Chrome `159.0.8154.113` verification:**
+  - Existing 7-journey regression (`verify_browser.mjs`): `consoleErrors: []`, `exceptions: []`, `failedRequests: []`, `cspViolations: []`, `forecastTotalRows: 10`, `parityMismatches: []`, `storageOk: true`, desktop/tablet/mobile overflow `false`.
+  - Storage MILP 3-tab UI check: `Rule-Based Simulation`, `Forecast-Aware Rolling MILP` (`tables: [8, 24]`, `svgs: 2`, causal 24h seasonal-naive badge, `NOT live NWP` disclaimer, `VALID`), and `Perfect-Foresight Oracle` (`tables: [9, 24]`, `svgs: 2`, `Oracle Diagnostic — NOT Operational` badge, `Solver Objective (reconciled)` row, `VALID`); `errors: []`, `csp: []`, zero overflow at 1440px, 768px, and 390px.
+
+---
+
+## 6. Files Changed in Phase 6B-r2
+- `backend/src/services/lpOptimizer.js`
+- `scripts/run_phase6b_dispatch_benchmark.js`
+- `data/benchmarks/phase6b_dispatch_results.json`
+- `frontend/src/api.js`
+- `frontend/src/views/storage.js`
+- `tests/lp_optimizer.test.js`
+- `docs/PHASE6B_OPTIMIZER_REPORT.md`
+
+## 7. Remaining Limitations
+- Operational rolling MILP currently uses a **causal 24h seasonal-naive forecast** (Phase 6A archived NWP / trained Ridge integration is not yet wired into `POST /api/storage/optimize`).
+- Hourly resolution averages intra-hour spikes; 15-min utility meters may record higher momentary peaks.
+- Linear throughput degradation does not model SoC-dependent calendar aging or thermal stress.
+- Simulation-only decision support: GridLens does not control physical inverters or BMS hardware.

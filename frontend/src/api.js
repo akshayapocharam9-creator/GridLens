@@ -55,6 +55,7 @@ export const api = {
   forecast: ({ assetId, trainRatio = 0.75, lambda = 1.5 }) =>
     request(`/api/forecast?assetId=${encodeURIComponent(assetId)}&trainRatio=${encodeURIComponent(trainRatio)}&lambda=${encodeURIComponent(lambda)}`),
   simulateStorage: (params) => request('/api/storage/simulate', { method: 'POST', body: params }),
+  optimizeStorage: (params) => request('/api/storage/optimize', { method: 'POST', body: params, timeoutMs: 30000 }),
   faults: ({ status = 'all', severity = 'all', assetId = 'all' } = {}) =>
     request(`/api/faults?status=${encodeURIComponent(status)}&severity=${encodeURIComponent(severity)}&assetId=${encodeURIComponent(assetId)}`),
   updateFault: (id, payload) => request(`/api/faults/${encodeURIComponent(id)}`, { method: 'PATCH', body: payload }),

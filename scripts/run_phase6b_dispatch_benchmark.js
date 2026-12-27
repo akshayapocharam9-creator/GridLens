@@ -48,8 +48,21 @@ const BASE_PARAMS = {
   enforceNoSimultaneous: true,
 };
 
+const demWeight = realizedSteps.length / (24 * 30);
+const terminalValOffPeak = settings.touOffPeakRatePerKwh; // ₹5.2/kWh off-peak replacement value
+const terminalValFlat = settings.flatTariffPerKwh;        // ₹8.2/kWh flat reference value
+const round2 = (x) => Math.round(x * 100) / 100;
+
+function adjustForTerminalEnergy(rawCost, energyDeltaKwh, ratePerKwh) {
+  // Positive energyDeltaKwh (extra stored energy left in battery) reduces net economic cost
+  return round2(rawCost - energyDeltaKwh * ratePerKwh);
+}
+
 // 1. Baseline (no storage)
-let baseImportKwh = 0, baseExportKwh = 0, basePeakKw = 0, baseImpCost = 0;
+let baseImportKwh = 0;
+let baseExportKwh = 0;
+let basePeakKw = 0;
+let baseImpCost = 0;
 for (const s of realizedSteps) {
   const net = s.loadKw - s.genKw;
   const imp = Math.max(0, net);
@@ -59,26 +72,40 @@ for (const s of realizedSteps) {
   if (imp > basePeakKw) basePeakKw = imp;
   baseImpCost += imp * s.importRate;
 }
-const demWeight = realizedSteps.length / (24 * 30);
 const baseDemCost = basePeakKw * settings.demandChargePerKwMonth * demWeight;
 const baseTotal = baseImpCost + baseDemCost;
 
-// 2. Existing Rule-Based Heuristic evaluated under identical degradation & demand accounting
+// 2. Existing Rule-Based Heuristic (recomputed on exact same realizedSteps, tariffs, demand weight,
+//    export=₹0, degradation=₹1.0/kWh, curtailment=₹0.5/kWh, and explicit terminal-energy valuation)
 const ruleSim = runStorageSimulation(db, {
   windowHours: 168,
-  batteryCapacityKwh: 120,
-  maxPowerKw: 40,
-  minSocPct: 15,
-  maxSocPct: 95,
-  initialSocPct: 55,
-  roundTripEfficiencyPct: 90,
+  batteryCapacityKwh: BASE_PARAMS.capacityKwh,
+  maxPowerKw: BASE_PARAMS.maxChargeKw,
+  minSocPct: BASE_PARAMS.minSocPct,
+  maxSocPct: BASE_PARAMS.maxSocPct,
+  initialSocPct: BASE_PARAMS.initialSocPct,
+  roundTripEfficiencyPct: BASE_PARAMS.roundTripEfficiencyPct,
   tariffMode: 'tou',
   enableOffPeakCharge: true,
   peakShaveTargetKw: null,
 });
-const ruleThroughput = ruleSim.optimized.batteryThroughputKwh;
+// Verify identical energy/demand/degradation accounting directly from ruleSim timeline
+let ruleImpKwh = 0, ruleExpKwh = 0, rulePeakKw = 0, ruleImpCost = 0, ruleThroughput = 0;
+for (let i = 0; i < ruleSim.timeline.length; i += 1) {
+  const pt = ruleSim.timeline[i];
+  const imp = pt.optimizedGridKw;
+  const net = realizedSteps[i].loadKw - realizedSteps[i].genKw + pt.batteryKw;
+  const exp = Math.max(0, -net);
+  ruleImpKwh += imp;
+  ruleExpKwh += exp;
+  if (imp > rulePeakKw) rulePeakKw = imp;
+  ruleImpCost += imp * realizedSteps[i].importRate;
+  ruleThroughput += Math.abs(pt.batteryKw);
+}
+const ruleDemCost = rulePeakKw * settings.demandChargePerKwMonth * demWeight;
 const ruleDegCost = ruleThroughput * BASE_PARAMS.degradationCostPerKwh;
-const ruleTotalWithDeg = ruleSim.optimized.totalCost + ruleDegCost;
+const ruleRawTotal = ruleImpCost + ruleDemCost + ruleDegCost;
+const ruleTermDeltaKwh = ruleSim.impact.terminalEnergyDeltaKwh;
 
 // 3. Causal 24h Rolling-Horizon MILP (no future leakage)
 const makeCausalProvider = (t, h) => {
@@ -118,7 +145,7 @@ const oracleMilp = await solveDispatchHorizon({
   demandChargeWeight: demWeight,
 });
 
-// 6. Simultaneous Charge/Discharge Proof: Continuous LP vs Binary MILP under excess solar + curtailment penalty
+// 6. Simultaneous Battery Charge/Discharge Proof (LP vs Binary MILP)
 const excessSolarSteps = [
   { ts: '2026-05-01T06:00:00Z', genKw: 100, loadKw: 20, importRate: 8, exportRate: 0 },
   { ts: '2026-05-01T07:00:00Z', genKw: 100, loadKw: 20, importRate: 8, exportRate: 0 },
@@ -126,40 +153,37 @@ const excessSolarSteps = [
 ];
 const lpRelaxed = await solveDispatchHorizon({
   steps: excessSolarSteps,
-  capacityKwh: 100,
-  maxChargeKw: 40,
-  maxDischargeKw: 40,
-  minSocPct: 15,
-  maxSocPct: 95,
-  initialSocPct: 95, // already full -> LP tries to burn excess solar via simultaneous charge+discharge!
-  roundTripEfficiencyPct: 81, // eta_c=eta_d=0.90
-  exportTariffPerKwh: 0,
-  degradationCostPerKwh: 0.2,
-  curtailmentPenaltyPerKwh: 5.0,
-  maxGridExportKw: 0,
-  demandChargePerKwMonth: 0,
-  terminalSocTargetPct: 95,
-  enforceNoSimultaneous: false,
+  capacityKwh: 100, maxChargeKw: 40, maxDischargeKw: 40,
+  minSocPct: 15, maxSocPct: 95, initialSocPct: 95,
+  roundTripEfficiencyPct: 81, exportTariffPerKwh: 0,
+  degradationCostPerKwh: 0.2, curtailmentPenaltyPerKwh: 5.0,
+  maxGridExportKw: 0, demandChargePerKwMonth: 0,
+  terminalSocTargetPct: 95, enforceNoSimultaneous: false,
 });
 const milpStrict = await solveDispatchHorizon({
   steps: excessSolarSteps,
-  capacityKwh: 100,
-  maxChargeKw: 40,
-  maxDischargeKw: 40,
-  minSocPct: 15,
-  maxSocPct: 95,
-  initialSocPct: 95,
-  roundTripEfficiencyPct: 81,
-  exportTariffPerKwh: 0,
-  degradationCostPerKwh: 0.2,
-  curtailmentPenaltyPerKwh: 5.0,
-  maxGridExportKw: 0,
-  demandChargePerKwMonth: 0,
-  terminalSocTargetPct: 95,
-  enforceNoSimultaneous: true,
+  capacityKwh: 100, maxChargeKw: 40, maxDischargeKw: 40,
+  minSocPct: 15, maxSocPct: 95, initialSocPct: 95,
+  roundTripEfficiencyPct: 81, exportTariffPerKwh: 0,
+  degradationCostPerKwh: 0.2, curtailmentPenaltyPerKwh: 5.0,
+  maxGridExportKw: 0, demandChargePerKwMonth: 0,
+  terminalSocTargetPct: 95, enforceNoSimultaneous: true,
 });
 
-// 7. Degradation Cost Sensitivity Sweep (on full 168h Oracle MILP for clean optimality attribution)
+// 7. Grid Import/Export Pass-Through Arbitrage Proof (exportRate > importRate)
+const arbSteps = [{ ts: '2026-05-01T00:00:00Z', genKw: 0, loadKw: 0, importRate: 5, exportRate: 10 }];
+const gridNoMutex = await solveDispatchHorizon({
+  steps: arbSteps, capacityKwh: 100, maxChargeKw: 20, maxDischargeKw: 20,
+  initialSocPct: 50, terminalSocTargetPct: 50, maxGridImportKw: 50, maxGridExportKw: 50,
+  demandChargePerKwMonth: 0, enforceNoSimultaneous: false,
+});
+const gridWithMutex = await solveDispatchHorizon({
+  steps: arbSteps, capacityKwh: 100, maxChargeKw: 20, maxDischargeKw: 20,
+  initialSocPct: 50, terminalSocTargetPct: 50, maxGridImportKw: 50, maxGridExportKw: 50,
+  demandChargePerKwMonth: 0, enforceNoSimultaneous: true,
+});
+
+// 8. Degradation Cost Sensitivity Sweep (168h Oracle MILP)
 const degradationSweep = [];
 for (const degCost of [0.0, 0.5, 1.0, 2.0, 4.0, 6.0]) {
   const sol = await solveDispatchHorizon({
@@ -171,6 +195,8 @@ for (const degCost of [0.0, 0.5, 1.0, 2.0, 4.0, 6.0]) {
   degradationSweep.push({
     degradationCostPerKwh: degCost,
     totalOperatingCost: sol.costs.totalOperatingCost,
+    objectiveReconciledTotal: sol.costs.objectiveReconciledTotal,
+    objectiveDiscrepancy: sol.objectiveDiscrepancy,
     importEnergyCost: sol.costs.importEnergyCost,
     degradationCost: sol.costs.degradationCost,
     demandChargeComponent: sol.costs.demandChargeComponent,
@@ -184,33 +210,25 @@ for (const degCost of [0.0, 0.5, 1.0, 2.0, 4.0, 6.0]) {
   });
 }
 
-// 8. Curtailment Penalty Sensitivity Sweep
-const curtailmentSweep = [];
-for (const curtPen of [0.0, 0.5, 2.0, 5.0]) {
-  const sol = await solveDispatchHorizon({
-    steps: realizedSteps,
-    ...BASE_PARAMS,
-    curtailmentPenaltyPerKwh: curtPen,
-    demandChargeWeight: demWeight,
-  });
-  curtailmentSweep.push({
-    curtailmentPenaltyPerKwh: curtPen,
-    totalOperatingCost: sol.costs.totalOperatingCost,
-    curtailmentKwh: sol.totals.curtailmentKwh,
-    throughputKwh: sol.totals.batteryThroughputKwh,
-    maxSimultaneousKw: sol.validation.maxSimultaneousKw,
-    valid: sol.validation.valid,
-  });
-}
-
 db.close();
 
-const round2 = (x) => Math.round(x * 100) / 100;
 const report = {
-  schemaVersion: '1.0.0',
-  phase: '6B',
+  schemaVersion: '2.0.0',
+  phase: '6B-r2',
+  supersedesCommit: '8adb0a9',
   generatedAt: new Date().toISOString(),
   solver: 'highs@1.16.1 (WASM, MIT, zero transitive deps)',
+  fairnessGuarantees: {
+    identicalRealizedSeries: true,
+    identicalBatteryParameters: true,
+    identicalTariffsAndDemandWeight: true,
+    identicalDegradationRatePerKwh: BASE_PARAMS.degradationCostPerKwh,
+    terminalValuationRatesPerKwh: {
+      offPeakReplacement: terminalValOffPeak,
+      flatReference: terminalValFlat,
+    },
+    note: 'Rule-based heuristic does not accept a hard terminal SoC target, so it ends at 95% SoC (+48 kWh surplus vs. 55% initial). Both raw total cost and terminal-energy-adjusted cost are reported explicitly alongside all MILP strategies.',
+  },
   scenario: {
     provenance: 'Deterministic synthetic 7-day microgrid benchmark (seed=20260416, 168h)',
     windowFrom: realizedSteps[0].ts,
@@ -226,19 +244,26 @@ const report = {
       importEnergyCost: round2(baseImpCost),
       demandChargeCost: round2(baseDemCost),
       totalOperatingCost: round2(baseTotal),
+      terminalAdjustedCostOffPeak: round2(baseTotal),
+      terminalAdjustedCostFlat: round2(baseTotal),
     },
     ruleBasedHeuristic: {
       isOracleDiagnostic: false,
-      peakGridKw: ruleSim.optimized.peakGridKw,
-      gridImportKwh: ruleSim.optimized.gridImportKwh,
-      gridExportKwh: ruleSim.optimized.curtailmentOrExportKwh,
-      throughputKwh: ruleThroughput,
-      equivalentFullCycles: ruleSim.optimized.equivalentFullCycles,
-      degradationCostAdjusted: round2(ruleDegCost),
-      totalOperatingCostWithDegradation: round2(ruleTotalWithDeg),
+      peakGridKw: round2(rulePeakKw),
+      gridImportKwh: round2(ruleImpKwh),
+      gridExportKwh: round2(ruleExpKwh),
+      throughputKwh: round2(ruleThroughput),
+      equivalentFullCycles: round2(ruleThroughput / (2 * BASE_PARAMS.capacityKwh)),
+      importEnergyCost: round2(ruleImpCost),
+      demandChargeCost: round2(ruleDemCost),
+      degradationCost: round2(ruleDegCost),
+      totalOperatingCost: round2(ruleRawTotal),
+      terminalSocStartPct: BASE_PARAMS.initialSocPct,
       terminalSocEndPct: ruleSim.impact.terminalSocEndPct,
-      terminalEnergyDeltaKwh: ruleSim.impact.terminalEnergyDeltaKwh,
-      note: 'Original rule-based heuristic does not model degradation inside dispatch; ₹1.0/kWh applied post-hoc for apples-to-apples comparison.',
+      terminalEnergyDeltaKwh: ruleTermDeltaKwh,
+      terminalAdjustedCostOffPeak: adjustForTerminalEnergy(ruleRawTotal, ruleTermDeltaKwh, terminalValOffPeak),
+      terminalAdjustedCostFlat: adjustForTerminalEnergy(ruleRawTotal, ruleTermDeltaKwh, terminalValFlat),
+      note: 'Heuristic ignores degradation cost inside its dispatch logic, so its throughput is costed identically at ₹1.0/kWh under unified tariff, demand, and terminal-energy valuation.',
     },
     rollingForecastMilp: {
       isOracleDiagnostic: false,
@@ -247,8 +272,11 @@ const report = {
       totals: rollingMilp.totals,
       costs: rollingMilp.costs,
       terminal: rollingMilp.terminal,
+      terminalAdjustedCostOffPeak: adjustForTerminalEnergy(rollingMilp.costs.totalOperatingCost, rollingMilp.terminal.energyDeltaKwh, terminalValOffPeak),
+      terminalAdjustedCostFlat: adjustForTerminalEnergy(rollingMilp.costs.totalOperatingCost, rollingMilp.terminal.energyDeltaKwh, terminalValFlat),
       solverFailures: rollingMilp.solverFailures,
       validationViolations: rollingMilp.validationViolations,
+      realizedLimitsRespected: rollingMilp.realizedLimitsRespected,
       meanSolveMsPerStep: rollingMilp.meanSolveMsPerStep,
       costSavedVsBaseline: round2(baseTotal - rollingMilp.costs.totalOperatingCost),
     },
@@ -259,8 +287,11 @@ const report = {
       totals: rollingMilpReserve.totals,
       costs: rollingMilpReserve.costs,
       terminal: rollingMilpReserve.terminal,
+      terminalAdjustedCostOffPeak: adjustForTerminalEnergy(rollingMilpReserve.costs.totalOperatingCost, rollingMilpReserve.terminal.energyDeltaKwh, terminalValOffPeak),
+      terminalAdjustedCostFlat: adjustForTerminalEnergy(rollingMilpReserve.costs.totalOperatingCost, rollingMilpReserve.terminal.energyDeltaKwh, terminalValFlat),
       solverFailures: rollingMilpReserve.solverFailures,
       validationViolations: rollingMilpReserve.validationViolations,
+      realizedLimitsRespected: rollingMilpReserve.realizedLimitsRespected,
       meanSolveMsPerStep: rollingMilpReserve.meanSolveMsPerStep,
       costSavedVsBaseline: round2(baseTotal - rollingMilpReserve.costs.totalOperatingCost),
     },
@@ -271,10 +302,14 @@ const report = {
       totals: oracleMilp.totals,
       costs: oracleMilp.costs,
       terminal: oracleMilp.terminal,
+      terminalAdjustedCostOffPeak: adjustForTerminalEnergy(oracleMilp.costs.totalOperatingCost, oracleMilp.terminal.energyDeltaKwh, terminalValOffPeak),
+      terminalAdjustedCostFlat: adjustForTerminalEnergy(oracleMilp.costs.totalOperatingCost, oracleMilp.terminal.energyDeltaKwh, terminalValFlat),
+      objectiveDiscrepancy: oracleMilp.objectiveDiscrepancy,
       validationValid: oracleMilp.validation.valid,
       maxPowerBalanceErrorKw: oracleMilp.validation.maxPowerBalanceErrorKw,
       maxEnergyBalanceErrorKwh: oracleMilp.validation.maxEnergyBalanceErrorKwh,
       maxSimultaneousKw: oracleMilp.validation.maxSimultaneousKw,
+      maxSimultaneousGridKw: oracleMilp.validation.maxSimultaneousGridKw,
       solveMs: oracleMilp.solveMs,
       costSavedVsBaseline: round2(baseTotal - oracleMilp.costs.totalOperatingCost),
     },
@@ -298,8 +333,23 @@ const report = {
       throughputKwh: milpStrict.totals.batteryThroughputKwh,
     },
   },
+  gridPassThroughArbitrageProof: {
+    scenario: 'Zero load/gen, importRate=₹5/kWh, exportRate=₹10/kWh, maxImport=maxExport=50 kW',
+    withoutGridMutex: {
+      maxSimultaneousGridKw: gridNoMutex.validation.maxSimultaneousGridKw,
+      gridImportKw: gridNoMutex.schedule[0].gridImportKw,
+      gridExportKw: gridNoMutex.schedule[0].gridExportKw,
+      objectiveValue: gridNoMutex.objectiveValue,
+    },
+    withBinaryGridMutex: {
+      maxSimultaneousGridKw: gridWithMutex.validation.maxSimultaneousGridKw,
+      gridImportKw: gridWithMutex.schedule[0].gridImportKw,
+      gridExportKw: gridWithMutex.schedule[0].gridExportKw,
+      objectiveValue: gridWithMutex.objectiveValue,
+      valid: gridWithMutex.validation.valid,
+    },
+  },
   degradationSensitivitySweep: degradationSweep,
-  curtailmentPenaltySweep: curtailmentSweep,
 };
 
 const outPath = path.resolve('data/benchmarks/phase6b_dispatch_results.json');

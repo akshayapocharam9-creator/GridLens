@@ -238,13 +238,188 @@ test('POST /api/storage/optimize integrates cleanly with DB, enforces constraint
     assert.equal(data.rollingForecastMilp.isOracleDiagnostic, false);
     assert.equal(data.rollingForecastMilp.solverFailures, 0);
     assert.equal(data.rollingForecastMilp.validationViolations, 0);
+    assert.equal(data.rollingForecastMilp.realizedLimitsRespected, true);
     assert.equal(data.perfectForesightOracle.isOracleDiagnostic, true);
     assert.equal(data.perfectForesightOracle.validation.valid, true);
+    assert.ok(data.perfectForesightOracle.objectiveDiscrepancy < 0.05);
     assert.ok(
       data.perfectForesightOracle.costs.totalOperatingCost <= data.rollingForecastMilp.costs.totalOperatingCost + 1.0,
       'Oracle upper bound must be at least as good as causal rolling forecast'
     );
+
+    // Out-of-bounds initial SoC via HTTP returns clean 400 validation error
+    const badSoc = await fetch(`${url}/api/storage/optimize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ minSocPct: 20, maxSocPct: 80, initialSocPct: 10 }),
+    });
+    assert.equal(badSoc.status, 400);
   } finally {
     await app.close();
   }
+});
+
+test('audit fix 1: reserve-aware validator rejects schedules below effective reserve floor even above minSocPct', async () => {
+  const steps = [
+    { ts: '2026-05-01T00:00:00Z', genKw: 0, loadKw: 20, importRate: 15, exportRate: 0 },
+    { ts: '2026-05-01T01:00:00Z', genKw: 0, loadKw: 0, importRate: 4, exportRate: 0 },
+  ];
+  const sol = await solveDispatchHorizon({
+    steps,
+    capacityKwh: 100,
+    maxChargeKw: 50,
+    maxDischargeKw: 50,
+    minSocPct: 15,
+    maxSocPct: 95,
+    initialSocPct: 50,
+    terminalSocTargetPct: 50,
+    reserveEnergyKwh: 20, // effMinE = 35 kWh (> base min 15 kWh)
+    demandChargePerKwMonth: 0,
+  });
+  assert.equal(sol.validation.valid, true);
+  assert.equal(sol.validation.effectiveMinEnergyKwh, 35);
+  assert.ok(sol.schedule[0].energyStoredKwh >= 35 - 1e-3);
+
+  // Tamper schedule to 25 kWh (> minE 15, < effMinE 35): validator MUST catch 'reserve_floor'
+  const eta = Math.sqrt(0.9);
+  const dis = (50 * (1 - 0.00015) - 25) * eta;
+  const tampered = [
+    {
+      chargeKw: 0,
+      dischargeKw: dis,
+      gridImportKw: 20 - dis,
+      gridExportKw: 0,
+      curtailmentKw: 0,
+      energyStoredKwh: 25,
+    },
+  ];
+  const v = validateDispatchSchedule(tampered, {
+    steps: [steps[0]],
+    capacityKwh: 100,
+    initialSocPct: 50,
+    minSocPct: 15,
+    maxSocPct: 95,
+    effectiveMinEnergyKwh: 35,
+    maxChargeKw: 50,
+    maxDischargeKw: 50,
+    maxGridImportKw: 1000,
+    maxGridExportKw: 1000,
+    chargeEfficiency: eta,
+    dischargeEfficiency: eta,
+    selfDischargePerHour: 0.00015,
+    dtHours: 1,
+    terminalTargetEnergyKwh: 20,
+    enforceHardTerminal: false,
+  });
+  assert.equal(v.valid, false);
+  assert.ok(v.violations.some((x) => x.constraint === 'reserve_floor'), `Expected reserve_floor violation, got ${JSON.stringify(v.violations)}`);
+});
+
+test('audit fix 2: objective reconciles exactly with nonzero existingBillingPeakKw and soft terminal slack', async () => {
+  // Case A: nonzero existingBillingPeakKw (30 kW > load 20 kW)
+  const pkSol = await solveDispatchHorizon({
+    steps: [{ ts: '2026-05-01T00:00:00Z', genKw: 0, loadKw: 20, importRate: 8, exportRate: 0 }],
+    capacityKwh: 100,
+    maxChargeKw: 20,
+    maxDischargeKw: 20,
+    initialSocPct: 50,
+    terminalSocTargetPct: 50,
+    demandChargePerKwMonth: 320,
+    demandChargeWeight: 1,
+    existingBillingPeakKw: 30,
+  });
+  assert.equal(pkSol.validation.valid, true);
+  assert.equal(pkSol.costs.incrementalDemandCharge, 0);
+  assert.equal(pkSol.costs.baselineDemandChargeConstant, 9600);
+  assert.equal(pkSol.costs.totalBillingDemandCharge, 9600);
+  assert.ok(pkSol.objectiveDiscrepancy < 0.01, `Expected reconciled objective, diff=${pkSol.objectiveDiscrepancy}`);
+  approxEqual(pkSol.objectiveValue, pkSol.costs.objectiveReconciledTotal, 0.02, 'existingBillingPeakKw reconciled');
+
+  // Case B: soft terminal slack penalty explicitly reported and reconciled
+  const softSol = await solveDispatchHorizon({
+    steps: [{ ts: '2026-05-01T00:00:00Z', genKw: 0, loadKw: 10, importRate: 8, exportRate: 0 }],
+    capacityKwh: 100,
+    maxChargeKw: 10,
+    maxDischargeKw: 10,
+    minSocPct: 15,
+    maxSocPct: 95,
+    initialSocPct: 20,
+    terminalSocTargetPct: 80,
+    terminalConstraintMode: 'soft',
+    terminalPenaltyPerKwh: 500,
+    demandChargePerKwMonth: 0,
+  });
+  assert.ok(softSol.costs.terminalSlackPenaltyCost > 25000);
+  assert.ok(softSol.objectiveDiscrepancy < 0.05, `Expected reconciled soft objective, diff=${softSol.objectiveDiscrepancy}`);
+  approxEqual(
+    softSol.costs.objectiveReconciledTotal,
+    softSol.costs.totalOperatingCost + softSol.costs.terminalSlackPenaltyCost,
+    0.05,
+    'soft slack reconciliation'
+  );
+});
+
+test('audit fix 3: binary grid mutex prevents simultaneous import/export pass-through arbitrage when exportRate > importRate', async () => {
+  const steps = [{ ts: '2026-05-01T00:00:00Z', genKw: 0, loadKw: 0, importRate: 5, exportRate: 10 }];
+  const noMutex = await solveDispatchHorizon({
+    steps,
+    capacityKwh: 100,
+    maxChargeKw: 20,
+    maxDischargeKw: 20,
+    initialSocPct: 50,
+    terminalSocTargetPct: 50,
+    maxGridImportKw: 50,
+    maxGridExportKw: 50,
+    demandChargePerKwMonth: 0,
+    enforceNoSimultaneous: false,
+  });
+  assert.ok(noMutex.validation.maxSimultaneousGridKw > 40, 'Unconstrained LP should exploit pass-through arbitrage');
+
+  const withMutex = await solveDispatchHorizon({
+    steps,
+    capacityKwh: 100,
+    maxChargeKw: 20,
+    maxDischargeKw: 20,
+    initialSocPct: 50,
+    terminalSocTargetPct: 50,
+    maxGridImportKw: 50,
+    maxGridExportKw: 50,
+    demandChargePerKwMonth: 0,
+    enforceNoSimultaneous: true,
+  });
+  assert.equal(withMutex.validation.valid, true);
+  assert.equal(withMutex.validation.maxSimultaneousGridKw, 0);
+  assert.ok(withMutex.schedule[0].gridImportKw === 0 || withMutex.schedule[0].gridExportKw === 0);
+});
+
+test('audit fix 4: invalid initialSocPct throws clear validation error and realized grid breach triggers emergency discharge + flagging', async () => {
+  const steps = [{ ts: '2026-05-01T00:00:00Z', genKw: 0, loadKw: 10, importRate: 8, exportRate: 0 }];
+  await assert.rejects(
+    () => solveDispatchHorizon({ steps, capacityKwh: 100, minSocPct: 20, maxSocPct: 80, initialSocPct: 10 }),
+    /INVALID_INITIAL_SOC|initialSocPct/i
+  );
+
+  // Rolling horizon with huge unexpected load spike exceeding maxGridImportKw + maxDischargeKw
+  const realized = [
+    { ts: '2026-05-01T00:00:00Z', genKw: 0, loadKw: 90, importRate: 10, exportRate: 0 },
+    { ts: '2026-05-01T01:00:00Z', genKw: 0, loadKw: 10, importRate: 8, exportRate: 0 },
+  ];
+  const roll = await runRollingHorizonDispatch({
+    realizedSteps: realized,
+    forecastProvider: (t, h) => realized.slice(t, t + h).map((r) => ({ ...r, loadKw: 10 })), // bad forecast expects 10 kW!
+    horizonHours: 2,
+    capacityKwh: 100,
+    maxChargeKw: 20,
+    maxDischargeKw: 20,
+    minSocPct: 15,
+    maxSocPct: 95,
+    initialSocPct: 50,
+    maxGridImportKw: 30, // 90 - 20 = 70 kW > 30 kW even after emergency discharge!
+  });
+  assert.equal(roll.realizedLimitsRespected, false);
+  assert.equal(roll.emergencyMitigations, 1);
+  assert.equal(roll.realizedGridViolationCount, 1);
+  assert.equal(roll.realizedGridViolations[0].constraint, 'realized_grid_import_limit');
+  assert.equal(roll.realizedGridViolations[0].emergencyDischargeAttempted, true);
+  approxEqual(roll.timeline[0].batteryKw, -20, 1e-2, 'emergency discharge maxed at -20 kW');
 });
