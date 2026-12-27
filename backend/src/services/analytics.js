@@ -13,9 +13,21 @@ export function computeFleetOverview(db, { windowHours = 168 } = {}) {
   const latestMap = getLatestTelemetryByAsset(db);
   const faultSummary = summarizeFaults(db);
 
-  // Determine window based on latest timestamp in DB (so historical datasets always work)
+  // Anchor trailing window to the latest hour with aligned generation+load fleet data
+  // (prevents a single-asset future-dated CSV upload from collapsing the fleet window to 1-3 rows).
+  const alignedRow = db.prepare(`
+    SELECT MAX(hour_ts) AS max_ts FROM (
+      SELECT substr(t.ts, 1, 13) || ':00:00.000Z' AS hour_ts,
+             SUM(CASE WHEN a.type IN ('solar','wind') THEN 1 ELSE 0 END) AS gen_cnt,
+             SUM(CASE WHEN a.type = 'load' THEN 1 ELSE 0 END) AS load_cnt
+      FROM telemetry t
+      INNER JOIN assets a ON a.id = t.asset_id
+      GROUP BY hour_ts
+      HAVING gen_cnt > 0 AND load_cnt > 0
+    )
+  `).get();
   const latestRow = db.prepare('SELECT MAX(ts) AS max_ts, MIN(ts) AS min_ts FROM telemetry').get();
-  const maxTs = latestRow?.max_ts || null;
+  const maxTs = alignedRow?.max_ts || latestRow?.max_ts || null;
   const fromTs = maxTs
     ? new Date(Date.parse(maxTs) - (windowHours - 1) * 3_600_000).toISOString()
     : null;
@@ -122,10 +134,10 @@ export function computeFleetOverview(db, { windowHours = 168 } = {}) {
           MAX(t.source) AS source
         FROM telemetry t
         INNER JOIN assets a ON a.id = t.asset_id
-        WHERE t.ts >= ?
+        WHERE t.ts >= ? AND t.ts <= ?
         GROUP BY hour_ts
         ORDER BY hour_ts ASC
-      `).all(fromTs)
+      `).all(fromTs, maxTs)
     : [];
 
   let totalSolarKwh = 0;

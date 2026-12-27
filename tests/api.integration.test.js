@@ -95,6 +95,16 @@ test('full HTTP API integration: health, overview, forecast, storage, CSV upload
     assert.equal(csvJson.report.rowsDuplicate, 1);
     assert.equal(csvJson.report.rowsImputed, 1);
 
+    // Regression: future-dated single-asset CSV upload must not collapse fleet overview or storage window
+    const ovAfterCsv = await (await fetch(`${url}/api/overview?hours=72`)).json();
+    assert.ok(ovAfterCsv.window.intervals >= 70, `Expected >=70 aligned intervals, got ${ovAfterCsv.window.intervals}`);
+    const simAfterCsv = await (await fetch(`${url}/api/storage/simulate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ windowHours: 72, batteryCapacityKwh: 120, maxPowerKw: 40, tariffMode: 'tou' }),
+    })).json();
+    assert.ok(simAfterCsv.timeline.length >= 70, `Expected >=70 aligned sim intervals, got ${simAfterCsv.timeline.length}`);
+
     // Empty CSV upload returns 400
     const emptyCsv = await fetch(`${url}/api/telemetry/upload-csv`, {
       method: 'POST',

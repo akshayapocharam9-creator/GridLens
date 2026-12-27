@@ -42,8 +42,20 @@ export function runStorageSimulation(db, params = {}) {
   const tariffMode = params.tariffMode === 'flat' ? 'flat' : 'tou';
   const capexPerKwh = clamp(Number(params.capexPerKwh ?? 26000), 5000, 100000);
 
+  // Anchor to latest hour with aligned generation+load data so isolated uploads never collapse simulation window
+  const alignedRow = db.prepare(`
+    SELECT MAX(hour_ts) AS max_ts FROM (
+      SELECT substr(t.ts, 1, 13) || ':00:00.000Z' AS hour_ts,
+             SUM(CASE WHEN a.type IN ('solar','wind') THEN 1 ELSE 0 END) AS gen_cnt,
+             SUM(CASE WHEN a.type = 'load' THEN 1 ELSE 0 END) AS load_cnt
+      FROM telemetry t
+      INNER JOIN assets a ON a.id = t.asset_id
+      GROUP BY hour_ts
+      HAVING gen_cnt > 0 AND load_cnt > 0
+    )
+  `).get();
   const latestRow = db.prepare('SELECT MAX(ts) AS max_ts FROM telemetry').get();
-  const maxTs = latestRow?.max_ts;
+  const maxTs = alignedRow?.max_ts || latestRow?.max_ts;
   const fromTs = maxTs ? new Date(Date.parse(maxTs) - (windowHours - 1) * 3_600_000).toISOString() : null;
 
   const rows = fromTs
@@ -54,10 +66,10 @@ export function runStorageSimulation(db, params = {}) {
           SUM(CASE WHEN a.type = 'load' THEN t.power_kw ELSE 0 END) AS load_kw
         FROM telemetry t
         INNER JOIN assets a ON a.id = t.asset_id
-        WHERE t.ts >= ?
+        WHERE t.ts >= ? AND t.ts <= ?
         GROUP BY hour_ts
         ORDER BY hour_ts ASC
-      `).all(fromTs)
+      `).all(fromTs, maxTs)
     : [];
 
   if (rows.length === 0) {
