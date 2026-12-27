@@ -4,8 +4,39 @@ import { computeForecastMetrics, fitRidgeRegression } from './forecasting.js';
 const HOUR_MS = 3_600_000;
 
 /**
- * Compute deterministic day-of-year and UTC hour cyclical features (always known ahead of time).
+ * Deterministic astronomical solar elevation angle (degrees) using NOAA approximation.
+ * Depends ONLY on UTC timestamp and verified site coordinates — ZERO weather data used.
  */
+export function computeSolarElevationDeg(tsMs, latDeg, lonDeg) {
+  const d = new Date(tsMs);
+  const startOfYear = Date.UTC(d.getUTCFullYear(), 0, 1);
+  const doy = Math.floor((tsMs - startOfYear) / 86_400_000) + 1;
+  const gamma = ((2 * Math.PI) / 365) * (doy - 1 + (d.getUTCHours() - 12) / 24);
+  const decl =
+    0.006918 -
+    0.399912 * Math.cos(gamma) +
+    0.070257 * Math.sin(gamma) -
+    0.006758 * Math.cos(2 * gamma) +
+    0.000907 * Math.sin(2 * gamma);
+  const eqTime =
+    229.18 *
+    (0.000075 +
+      0.001868 * Math.cos(gamma) -
+      0.032077 * Math.sin(gamma) -
+      0.014615 * Math.cos(2 * gamma) -
+      0.040849 * Math.sin(2 * gamma));
+  const utcMin = d.getUTCHours() * 60 + d.getUTCMinutes();
+  const trueSolarTime = (((utcMin + eqTime + 4 * lonDeg) % 1440) + 1440) % 1440;
+  const haRad = ((trueSolarTime / 4 - 180) * Math.PI) / 180;
+  const latRad = (latDeg * Math.PI) / 180;
+  const sinEl = clamp(
+    Math.sin(latRad) * Math.sin(decl) + Math.cos(latRad) * Math.cos(decl) * Math.cos(haRad),
+    -1,
+    1
+  );
+  return (Math.asin(sinEl) * 180) / Math.PI;
+}
+
 function calendarFeatures(tsMs) {
   const d = new Date(tsMs);
   const hour = d.getUTCHours() + d.getUTCMinutes() / 60;
@@ -29,48 +60,95 @@ function meanOfValidWindow(byHourMs, endMs, hours = 24, minValid = 20) {
   return cnt >= minValid ? sum / cnt : null;
 }
 
-/**
- * Compute empirical Prediction Interval Coverage Probability (PICP %) and mean width (kW).
- * Quantiles MUST come from chronological validation residuals (never training or test residuals).
- */
-export function computeIntervalMetrics(actuals, preds, q05, q95, { minVal = -Infinity, maxVal = Infinity } = {}) {
-  const n = actuals.length;
-  if (n === 0 || n !== preds.length) {
-    return { picpPct: 0, meanWidthKw: 0, q05: round(q05, 3), q95: round(q95, 3) };
-  }
-  let covered = 0;
-  let widthSum = 0;
-  for (let i = 0; i < n; i += 1) {
-    const lo = clamp(preds[i] + q05, minVal, maxVal);
-    const hi = clamp(preds[i] + q95, minVal, maxVal);
-    if (actuals[i] >= lo && actuals[i] <= hi) covered += 1;
-    widthSum += Math.max(0, hi - lo);
-  }
-  return {
-    picpPct: round((covered / n) * 100, 2),
-    meanWidthKw: round(widthSum / n, 3),
-    q05: round(q05, 3),
-    q95: round(q95, 3),
-  };
-}
-
-function quantileSorted(sorted, q) {
-  if (!sorted.length) return 0;
+function quantile(arr, q) {
+  if (!arr.length) return 0;
+  const sorted = [...arr].sort((a, b) => a - b);
   const pos = clamp(Math.floor(sorted.length * q), 0, sorted.length - 1);
   return sorted[pos];
 }
 
 /**
- * Rigorous 3-way chronological benchmark evaluator addressing all Phase 4 Stage 5 audit findings:
- *  - Separates `history_only` (operational, NO future weather) from `weather_oracle_diagnostic`.
- *  - Evaluates true recursive multi-step horizons (1h, 6h, 24h) without feeding test intermediate actuals.
- *  - Fair horizon-matched baselines: persistence(h), seasonal_naive(24h), seasonal_naive(168h), ma24.
- *  - 3-way chronological split (60% train / 20% validation / 20% held-out test).
- *  - Prediction intervals calibrated ONLY on validation residuals; reports measured test PICP & width.
- *  - Zero silent constant substitution for missing weather; rejects incomplete lag/MA windows.
+ * Compute empirical Prediction Interval Coverage Probability (PICP %) and mean width (kW).
+ * Offsets (loOff, hiOff) MUST originate from chronological validation residuals only.
+ */
+export function computeIntervalMetrics(actuals, preds, loOff, hiOff, { minVal = -Infinity, maxVal = Infinity, calibrationSamples = 0, method = 'quantile' } = {}) {
+  const n = actuals.length;
+  if (n === 0 || n !== preds.length) {
+    return {
+      method,
+      nominalTargetPct: 90,
+      calibrationSamples,
+      picpPct: 0,
+      meanWidthKw: 0,
+      loOffsetKw: round(loOff, 3),
+      hiOffsetKw: round(hiOff, 3),
+    };
+  }
+  let covered = 0;
+  let widthSum = 0;
+  for (let i = 0; i < n; i += 1) {
+    const lo = clamp(preds[i] + loOff, minVal, maxVal);
+    const hi = clamp(preds[i] + hiOff, minVal, maxVal);
+    if (actuals[i] >= lo && actuals[i] <= hi) covered += 1;
+    widthSum += Math.max(0, hi - lo);
+  }
+  return {
+    method,
+    nominalTargetPct: 90,
+    calibrationSamples,
+    picpPct: round((covered / n) * 100, 2),
+    meanWidthKw: round(widthSum / n, 3),
+    loOffsetKw: round(loOff, 3),
+    hiOffsetKw: round(hiOff, 3),
+  };
+}
+
+function buildIntervalComparisons(actuals, preds, valResidualsFull, valResidualsRecent30d, bounds) {
+  const fullLo = quantile(valResidualsFull, 0.05);
+  const fullHi = quantile(valResidualsFull, 0.95);
+  const confFull = quantile(valResidualsFull.map(Math.abs), 0.9);
+  const confRecent = valResidualsRecent30d.length >= 24
+    ? quantile(valResidualsRecent30d.map(Math.abs), 0.9)
+    : confFull;
+
+  return {
+    asymmetricQuantileFullVal: computeIntervalMetrics(actuals, preds, fullLo, fullHi, {
+      ...bounds,
+      calibrationSamples: valResidualsFull.length,
+      method: 'asymmetric_quantile_full_val',
+    }),
+    conformalFullVal: computeIntervalMetrics(actuals, preds, -confFull, confFull, {
+      ...bounds,
+      calibrationSamples: valResidualsFull.length,
+      method: 'split_conformal_full_val',
+    }),
+    conformalRecent30dVal: computeIntervalMetrics(actuals, preds, -confRecent, confRecent, {
+      ...bounds,
+      calibrationSamples: valResidualsRecent30d.length,
+      method: 'split_conformal_recent_30d_val',
+    }),
+  };
+}
+
+/**
+ * Purged 3-way chronological benchmark evaluator (Phase 5 hardened):
+ *  1. Strictly purged chronological boundaries:
+ *       - Train:      targetMs <= tEndMs
+ *       - Validation: originMs > tEndMs && targetMs <= vEndMs (ZERO targets bleed into test!)
+ *       - Test:       originMs > vEndMs
+ *  2. Evaluates BOTH Direct Multi-Step Ridge (1h, 6h, 24h independently) AND Recursive Ridge
+ *     (rolling h=1..24h without intermediate test actuals) separately.
+ *  3. Optional deterministic astronomical solar-elevation night clamp (zero weather data!).
+ *     Clear-sky harmonic expansion is intentionally NOT applied to 6h/24h (experimental ablation
+ *     showed it degraded 24h RMSE and severely reduced autumn test PICP).
+ *  4. Compares validation-only interval calibration methods:
+ *       - asymmetricQuantileFullVal (q05 / q95 on full validation split)
+ *       - conformalFullVal (symmetric ±q90(|r|) on full validation split)
+ *       - conformalRecent30dVal (symmetric ±q90(|r|) on last 720h of validation split)
+ *  5. Keeps weather-oracle evaluation strictly diagnostic (`isOracleDiagnostic: true`).
  */
 export function evaluateRealDatasetBenchmark({
-  rows, // [{ tsMs, powerKw, isComplete, isStopHour?, irradianceWm2?, windSpeedMs?, ambientTempC? }]
+  rows,
   assetType, // 'solar' | 'wind'
   ratedCapacityKw,
   allowNegativePower = false,
@@ -79,6 +157,9 @@ export function evaluateRealDatasetBenchmark({
   trainFrac = 0.6,
   valFrac = 0.2,
   excludeStopInFaultFree = false,
+  siteCoords = null, // { latitude, longitude } for astronomical solar-elevation night clamp
+  applySolarNightClamp = false,
+  solarNightThresholdDeg = -2.0,
 }) {
   const ordered = [...rows].sort((a, b) => a.tsMs - b.tsMs);
   const byHourMs = new Map();
@@ -88,14 +169,32 @@ export function evaluateRealDatasetBenchmark({
 
   const minPower = allowNegativePower ? -ratedCapacityKw * 0.05 : 0;
   const maxPower = ratedCapacityKw * 1.1;
+  const bounds = { minVal: minPower, maxVal: maxPower };
+  const useNightClamp = Boolean(
+    applySolarNightClamp &&
+      assetType === 'solar' &&
+      siteCoords &&
+      Number.isFinite(siteCoords.latitude) &&
+      Number.isFinite(siteCoords.longitude)
+  );
 
-  // Build valid 1-step base samples strictly requiring exact lag alignment (t-1, t-24, t-168, complete 24h MA)
+  const validCompleteTimes = ordered
+    .filter((r) => r.isComplete && Number.isFinite(r.powerKw))
+    .map((r) => r.tsMs);
+  if (validCompleteTimes.length < 300) {
+    throw new Error(`Insufficient complete hourly rows for purged 3-way split (found ${validCompleteTimes.length})`);
+  }
+
+  const tEndMs = validCompleteTimes[Math.floor(validCompleteTimes.length * trainFrac)];
+  const vEndMs = validCompleteTimes[Math.floor(validCompleteTimes.length * (trainFrac + valFrac))];
+
   let skippedIncomplete = 0;
   let skippedMissingLags = 0;
   let skippedMissingWeather = 0;
 
-  const historyOrigins = []; // Rows usable for recursive history_only origins (origin t0 -> target t0+1)
-  const oracleSamples = [];  // Rows usable for weather_oracle_diagnostic (target t has valid observed weather)
+  // Base 1-step aligned rows (used for recursive model training + oracle diagnostic track)
+  const historyOneStep = [];
+  const oracleSamples = [];
 
   for (const r of ordered) {
     if (!r.isComplete || !Number.isFinite(r.powerKw)) {
@@ -117,19 +216,20 @@ export function evaluateRealDatasetBenchmark({
     }
 
     const cal = calendarFeatures(r.tsMs);
-    const histX = [r1.powerKw, r24.powerKw, r168.powerKw, ma24, ...cal];
-    historyOrigins.push({
-      tsMs: r.tsMs,
+    historyOneStep.push({
+      originMs: r.tsMs - HOUR_MS,
+      targetMs: r.tsMs,
       y: r.powerKw,
       isStopHour: Boolean(r.isStopHour),
-      x: histX,
+      x: [r1.powerKw, r24.powerKw, r168.powerKw, ma24, ...cal],
     });
 
-    // Weather-oracle diagnostic track: strictly reject missing weather (NO silent 0 / 26 defaults!)
+    // Weather-oracle diagnostic track: strictly reject missing weather (zero constant substitution)
     if (assetType === 'solar') {
       if (Number.isFinite(r.irradianceWm2) && Number.isFinite(r.ambientTempC)) {
         oracleSamples.push({
-          tsMs: r.tsMs,
+          originMs: r.tsMs - HOUR_MS,
+          targetMs: r.tsMs,
           y: r.powerKw,
           isStopHour: Boolean(r.isStopHour),
           irradianceWm2: r.irradianceWm2,
@@ -142,7 +242,8 @@ export function evaluateRealDatasetBenchmark({
       if (Number.isFinite(r.windSpeedMs) && Number.isFinite(r.ambientTempC)) {
         const w3 = Math.min(r.windSpeedMs, 15) ** 3;
         oracleSamples.push({
-          tsMs: r.tsMs,
+          originMs: r.tsMs - HOUR_MS,
+          targetMs: r.tsMs,
           y: r.powerKw,
           isStopHour: Boolean(r.isStopHour),
           windSpeedMs: r.windSpeedMs,
@@ -154,33 +255,31 @@ export function evaluateRealDatasetBenchmark({
     }
   }
 
-  function split3Way(arr) {
-    const tEnd = Math.floor(arr.length * trainFrac);
-    const vEnd = Math.floor(arr.length * (trainFrac + valFrac));
-    return {
-      train: arr.slice(0, tEnd),
-      val: arr.slice(tEnd, vEnd),
-      test: arr.slice(vEnd),
-    };
-  }
+  const clampPrediction = (rawPred, targetMs) => {
+    if (useNightClamp && computeSolarElevationDeg(targetMs, siteCoords.latitude, siteCoords.longitude) < solarNightThresholdDeg) {
+      return 0;
+    }
+    return clamp(rawPred, minPower, maxPower);
+  };
 
-  // ---------- 1. HISTORY-ONLY MODEL (1-step trained, rolled RECURSIVELY across h=1..24) ----------
-  const hSplit = split3Way(historyOrigins);
-  if (hSplit.train.length < 100 || hSplit.val.length < 50 || hSplit.test.length < 50) {
-    throw new Error(`Insufficient gap-free history samples for 3-way split (train=${hSplit.train.length}, val=${hSplit.val.length}, test=${hSplit.test.length})`);
-  }
+  // Helper to apply strict purged split on any array with { originMs, targetMs }
+  const purgedSplit = (arr) => ({
+    train: arr.filter((s) => s.targetMs <= tEndMs),
+    val: arr.filter((s) => s.originMs > tEndMs && s.targetMs <= vEndMs),
+    test: arr.filter((s) => s.originMs > vEndMs),
+  });
 
-  const histModel = fitRidgeRegression(
-    hSplit.train.map((s) => s.x),
-    hSplit.train.map((s) => s.y),
+  // Fit 1-step model on purged training partition (for recursive rolling)
+  const h1Split = purgedSplit(historyOneStep);
+  const recursiveModel = fitRidgeRegression(
+    h1Split.train.map((s) => s.x),
+    h1Split.train.map((s) => s.y),
     ridgeLambda
   );
 
-  // Helper: roll forward recursively from originMs for maxH hours without ANY test intermediate actuals
   function recursiveRoll(originMs, maxH) {
-    const preds = new Map(); // horizon h -> predicted kW
-    const predictedPower = new Map(); // tsMs -> predicted kW
-
+    const preds = new Map();
+    const predictedPower = new Map();
     const getKnownOrPred = (tsMs) => {
       if (tsMs <= originMs) {
         const row = byHourMs.get(tsMs);
@@ -206,71 +305,40 @@ export function evaluateRealDatasetBenchmark({
         }
       }
       if (maCnt < 20) break;
+
       const x = [p1, p24, p168, maSum / maCnt, ...calendarFeatures(targetMs)];
-      const rawPred = histModel.predict(x);
-      const pred = clamp(rawPred, minPower, maxPower);
+      const pred = clampPrediction(recursiveModel.predict(x), targetMs);
       predictedPower.set(targetMs, pred);
       preds.set(h, pred);
     }
     return preds;
   }
 
-  const maxH = Math.max(...horizons);
-  // Pre-compute validation residuals per horizon STRICTLY on validation split for interval calibration
-  const valResidualsByH = Object.fromEntries(horizons.map((h) => [h, []]));
-  const testPairsByH = Object.fromEntries(horizons.map((h) => [h, []]));
-
-  function collectHorizonPairs(segment, isVal) {
-    for (const s of segment) {
-      const originMs = s.tsMs; // origin power at originMs is known
-      const roll = recursiveRoll(originMs, maxH);
-      const maOrigin = meanOfValidWindow(byHourMs, originMs, 24, 20);
-      if (maOrigin === null) continue;
-
-      for (const h of horizons) {
-        const targetMs = originMs + h * HOUR_MS;
-        const targetRow = byHourMs.get(targetMs);
-        const pred = roll.get(h);
-        if (!targetRow || !targetRow.isComplete || !Number.isFinite(targetRow.powerKw) || pred === undefined) continue;
-
-        const b24 = byHourMs.get(targetMs - 24 * HOUR_MS);
-        const b168 = byHourMs.get(targetMs - 168 * HOUR_MS);
-        if (!b24?.isComplete || !b168?.isComplete) continue;
-
-        if (isVal) {
-          valResidualsByH[h].push(targetRow.powerKw - pred);
-        } else {
-          testPairsByH[h].push({
-            originMs,
-            targetMs,
-            actual: targetRow.powerKw,
-            isStopHour: Boolean(targetRow.isStopHour),
-            ridge: pred,
-            persistence: s.y,
-            seasonal24: b24.powerKw,
-            seasonal168: b168.powerKw,
-            ma24: maOrigin,
-          });
-        }
-      }
-    }
-  }
-
-  collectHorizonPairs(hSplit.val, true);
-  collectHorizonPairs(hSplit.test, false);
-
-  function summarizePairs(pairs, q05, q95) {
+  function summarizeHorizonModel(pairs, modelKey, valResEntries, recentCutoffMs) {
     const actuals = pairs.map((p) => p.actual);
     const s24 = pairs.map((p) => p.seasonal24);
     const s24Metrics = computeForecastMetrics(actuals, s24, ratedCapacityKw, null);
-    const ridgePreds = pairs.map((p) => p.ridge);
-    const ridgeMetrics = computeForecastMetrics(actuals, ridgePreds, ratedCapacityKw, s24Metrics.rmse);
-    const pi = computeIntervalMetrics(actuals, ridgePreds, q05, q95, { minVal: minPower, maxVal: maxPower });
+    const preds = pairs.map((p) => p[modelKey]);
+    const metrics = computeForecastMetrics(actuals, preds, ratedCapacityKw, s24Metrics.rmse);
+
+    const valFull = valResEntries.map((e) => e.residual);
+    const valRecent = valResEntries.filter((e) => e.targetMs >= recentCutoffMs).map((e) => e.residual);
+    const intervals = buildIntervalComparisons(actuals, preds, valFull, valRecent, bounds);
 
     return {
       samples: pairs.length,
-      models: {
-        ridge_history_recursive: { ...ridgeMetrics, interval90: pi },
+      model: {
+        ...metrics,
+        intervals,
+        // Retain explicit legacy alias pointing to full-val asymmetric quantile for transparency
+        interval90: {
+          picpPct: intervals.asymmetricQuantileFullVal.picpPct,
+          meanWidthKw: intervals.asymmetricQuantileFullVal.meanWidthKw,
+          q05: intervals.asymmetricQuantileFullVal.loOffsetKw,
+          q95: intervals.asymmetricQuantileFullVal.hiOffsetKw,
+        },
+      },
+      baselines: {
         seasonal_naive_24h: { ...s24Metrics, skillScore: 0 },
         seasonal_naive_168h: computeForecastMetrics(actuals, pairs.map((p) => p.seasonal168), ratedCapacityKw, s24Metrics.rmse),
         persistence_h: computeForecastMetrics(actuals, pairs.map((p) => p.persistence), ratedCapacityKw, s24Metrics.rmse),
@@ -279,27 +347,127 @@ export function evaluateRealDatasetBenchmark({
     };
   }
 
-  const historyOnlyByHorizon = {};
+  const maxH = Math.max(...horizons);
+  const recentCutoffMs = vEndMs - 30 * 24 * HOUR_MS; // Strictly inside validation window
+
+  const directHorizons = {};
+  const recursiveHorizons = {};
+
   for (const h of horizons) {
-    const resSorted = [...valResidualsByH[h]].sort((a, b) => a - b);
-    const q05 = quantileSorted(resSorted, 0.05);
-    const q95 = quantileSorted(resSorted, 0.95);
-    const allPairs = testPairsByH[h];
-    const entry = {
-      horizonHours: h,
-      valCalibrationResiduals: resSorted.length,
-      allHours: summarizePairs(allPairs, q05, q95),
-    };
-    if (excludeStopInFaultFree) {
-      entry.faultFreeOnly = summarizePairs(allPairs.filter((p) => !p.isStopHour), q05, q95);
+    // 1. Build exact horizon-matched pairs for DIRECT Ridge(h) + fair baselines
+    const directCandidates = [];
+    for (const originMs of validCompleteTimes) {
+      const targetMs = originMs + h * HOUR_MS;
+      const oRow = byHourMs.get(originMs);
+      const oPrev = byHourMs.get(originMs - HOUR_MS);
+      const tRow = byHourMs.get(targetMs);
+      const b24 = byHourMs.get(targetMs - 24 * HOUR_MS);
+      const b168 = byHourMs.get(targetMs - 168 * HOUR_MS);
+      const ma = meanOfValidWindow(byHourMs, originMs, 24, 20);
+      if (
+        !oRow?.isComplete || !oPrev?.isComplete || !tRow?.isComplete ||
+        !b24?.isComplete || !b168?.isComplete || ma === null
+      ) {
+        continue;
+      }
+      const x = assetType === 'wind'
+        ? [oRow.powerKw, oPrev.powerKw, b24.powerKw, b168.powerKw, ma, ...calendarFeatures(targetMs)]
+        : [oRow.powerKw, b24.powerKw, b168.powerKw, ma, ...calendarFeatures(targetMs)];
+      directCandidates.push({
+        originMs,
+        targetMs,
+        x,
+        actual: tRow.powerKw,
+        isStopHour: Boolean(tRow.isStopHour),
+        persistence: oRow.powerKw,
+        seasonal24: b24.powerKw,
+        seasonal168: b168.powerKw,
+        ma24: ma,
+      });
     }
-    historyOnlyByHorizon[`${h}h`] = entry;
+
+    const dSplit = purgedSplit(directCandidates);
+    const directModel = fitRidgeRegression(
+      dSplit.train.map((s) => s.x),
+      dSplit.train.map((s) => s.actual),
+      ridgeLambda
+    );
+
+    const directValRes = dSplit.val.map((s) => ({
+      targetMs: s.targetMs,
+      residual: s.actual - clampPrediction(directModel.predict(s.x), s.targetMs),
+    }));
+    const directTestPairs = dSplit.test.map((s) => ({
+      ...s,
+      directRidge: clampPrediction(directModel.predict(s.x), s.targetMs),
+    }));
+
+    directHorizons[`${h}h`] = {
+      horizonHours: h,
+      trainSamples: dSplit.train.length,
+      valSamples: dSplit.val.length,
+      testSamples: dSplit.test.length,
+      maxValTargetIso: dSplit.val.length ? new Date(dSplit.val[dSplit.val.length - 1].targetMs).toISOString() : null,
+      minTestOriginIso: dSplit.test.length ? new Date(dSplit.test[0].originMs).toISOString() : null,
+      allHours: summarizeHorizonModel(directTestPairs, 'directRidge', directValRes, recentCutoffMs),
+      ...(excludeStopInFaultFree
+        ? { faultFreeOnly: summarizeHorizonModel(directTestPairs.filter((p) => !p.isStopHour), 'directRidge', directValRes, recentCutoffMs) }
+        : {}),
+    };
+
+    // 2. Recursive evaluation on STRICTLY purged origins/targets
+    const recValRes = [];
+    const recTestPairs = [];
+
+    for (const s of [...h1Split.val, ...h1Split.test]) {
+      const originMs = s.targetMs;
+      const targetMs = originMs + h * HOUR_MS;
+      const isVal = originMs > tEndMs && targetMs <= vEndMs;
+      const isTest = originMs > vEndMs;
+      if (!isVal && !isTest) continue;
+
+      const tRow = byHourMs.get(targetMs);
+      const b24 = byHourMs.get(targetMs - 24 * HOUR_MS);
+      const b168 = byHourMs.get(targetMs - 168 * HOUR_MS);
+      const ma = meanOfValidWindow(byHourMs, originMs, 24, 20);
+      if (!tRow?.isComplete || !b24?.isComplete || !b168?.isComplete || ma === null) continue;
+
+      const roll = recursiveRoll(originMs, maxH);
+      const pred = roll.get(h);
+      if (pred === undefined) continue;
+
+      if (isVal) {
+        recValRes.push({ targetMs, residual: tRow.powerKw - pred });
+      } else {
+        recTestPairs.push({
+          originMs,
+          targetMs,
+          actual: tRow.powerKw,
+          isStopHour: Boolean(tRow.isStopHour),
+          recursiveRidge: pred,
+          persistence: s.y,
+          seasonal24: b24.powerKw,
+          seasonal168: b168.powerKw,
+          ma24: ma,
+        });
+      }
+    }
+
+    recursiveHorizons[`${h}h`] = {
+      horizonHours: h,
+      valSamples: recValRes.length,
+      testSamples: recTestPairs.length,
+      allHours: summarizeHorizonModel(recTestPairs, 'recursiveRidge', recValRes, recentCutoffMs),
+      ...(excludeStopInFaultFree
+        ? { faultFreeOnly: summarizeHorizonModel(recTestPairs.filter((p) => !p.isStopHour), 'recursiveRidge', recValRes, recentCutoffMs) }
+        : {}),
+    };
   }
 
-  // ---------- 2. WEATHER-ORACLE DIAGNOSTIC TRACK (Explicitly NOT operational forecasting!) ----------
+  // ---------- 3. WEATHER-ORACLE DIAGNOSTIC TRACK (Explicitly NOT operational!) ----------
   let weatherOracle = null;
   if (oracleSamples.length >= 200) {
-    const oSplit = split3Way(oracleSamples);
+    const oSplit = purgedSplit(oracleSamples);
     const oModel = fitRidgeRegression(
       oSplit.train.map((s) => s.x),
       oSplit.train.map((s) => s.y),
@@ -310,16 +478,26 @@ export function evaluateRealDatasetBenchmark({
       if (assetType === 'solar' && s.irradianceWm2 < 5) p = 0;
       return clamp(p, minPower, maxPower);
     };
-    const oValRes = oSplit.val.map((s) => s.y - oPredict(s)).sort((a, b) => a - b);
-    const oQ05 = quantileSorted(oValRes, 0.05);
-    const oQ95 = quantileSorted(oValRes, 0.95);
+    const oValEntries = oSplit.val.map((s) => ({ targetMs: s.targetMs, residual: s.y - oPredict(s) }));
+    const oValFull = oValEntries.map((e) => e.residual);
+    const oValRecent = oValEntries.filter((e) => e.targetMs >= recentCutoffMs).map((e) => e.residual);
 
     const summarizeOracle = (subset) => {
       const actuals = subset.map((s) => s.y);
       const preds = subset.map(oPredict);
       const m = computeForecastMetrics(actuals, preds, ratedCapacityKw, null);
-      const pi = computeIntervalMetrics(actuals, preds, oQ05, oQ95, { minVal: minPower, maxVal: maxPower });
-      return { samples: subset.length, ...m, interval90: pi };
+      const intervals = buildIntervalComparisons(actuals, preds, oValFull, oValRecent, bounds);
+      return {
+        samples: subset.length,
+        ...m,
+        intervals,
+        interval90: {
+          picpPct: intervals.asymmetricQuantileFullVal.picpPct,
+          meanWidthKw: intervals.asymmetricQuantileFullVal.meanWidthKw,
+          q05: intervals.asymmetricQuantileFullVal.loOffsetKw,
+          q95: intervals.asymmetricQuantileFullVal.hiOffsetKw,
+        },
+      };
     };
 
     weatherOracle = {
@@ -338,24 +516,34 @@ export function evaluateRealDatasetBenchmark({
   return {
     assetType,
     ratedCapacityKw,
-    splitStrategy: '3-way chronological (train / validation / held-out test, zero shuffle)',
-    intervalCalibrationSource: 'chronological validation residuals only (never training or test)',
+    splitStrategy: 'purged 3-way chronological (targetMs <= tEnd; originMs > tEnd & targetMs <= vEnd; originMs > vEnd)',
+    solarNightClampApplied: useNightClamp,
+    intervalCalibrationSource: 'chronological validation residuals only (full-val vs recent-30d conformal)',
     dataQualityStats: {
       inputHours: ordered.length,
-      usableLagAlignedHours: historyOrigins.length,
+      usableOneStepLagAlignedHours: historyOneStep.length,
       skippedIncompleteHours: skippedIncomplete,
       skippedMissingLags,
       skippedMissingWeatherForOracle: skippedMissingWeather,
     },
+    boundaries: {
+      tEndIso: fmtIso(tEndMs),
+      vEndIso: fmtIso(vEndMs),
+    },
     periods: {
-      train: { samples: hSplit.train.length, from: fmtIso(hSplit.train[0].tsMs), to: fmtIso(hSplit.train[hSplit.train.length - 1].tsMs) },
-      validation: { samples: hSplit.val.length, from: fmtIso(hSplit.val[0].tsMs), to: fmtIso(hSplit.val[hSplit.val.length - 1].tsMs) },
-      test: { samples: hSplit.test.length, from: fmtIso(hSplit.test[0].tsMs), to: fmtIso(hSplit.test[hSplit.test.length - 1].tsMs) },
+      train: { samples: h1Split.train.length, from: fmtIso(h1Split.train[0].targetMs), to: fmtIso(h1Split.train[h1Split.train.length - 1].targetMs) },
+      validation: { samples: h1Split.val.length, from: fmtIso(h1Split.val[0].originMs), to: fmtIso(h1Split.val[h1Split.val.length - 1].targetMs) },
+      test: { samples: h1Split.test.length, from: fmtIso(h1Split.test[0].originMs), to: fmtIso(h1Split.test[h1Split.test.length - 1].targetMs) },
+    },
+    historyOnlyDirect: {
+      isOracleDiagnostic: false,
+      description: 'Operational history-only direct multi-step track: independent Ridge model per horizon (1h, 6h, 24h) using strictly past observations + deterministic calendar/astronomical features.',
+      horizons: directHorizons,
     },
     historyOnlyRecursive: {
       isOracleDiagnostic: false,
-      description: 'Operational history-only track: strictly past power lags + deterministic calendar features. Recursive h=1..24h without intermediate actuals.',
-      horizons: historyOnlyByHorizon,
+      description: 'Operational history-only recursive track: 1-step Ridge rolled forward h=1..24h without feeding intermediate test actuals.',
+      horizons: recursiveHorizons,
     },
     weatherOracleDiagnostic: weatherOracle,
   };

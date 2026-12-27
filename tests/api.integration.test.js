@@ -50,12 +50,26 @@ test('full HTTP API integration: health, overview, forecast, storage, CSV upload
     assert.equal(weather.source, 'climatology_fallback');
     assert.equal(weather.hourly.length, 24);
 
+    // Read-only GET /api/benchmarks endpoint: separate tracks, provenance, no raw rows
+    const benchRes = await fetch(`${url}/api/benchmarks`);
+    assert.equal(benchRes.status, 200);
+    const bench = await benchRes.json();
+    assert.equal(bench.strictlySeparateSites, true);
+    assert.equal(bench.rawDataExposed, false);
+    assert.equal(bench.tracks.wind.doi, '10.5281/zenodo.16807551');
+    assert.equal(bench.tracks.solar.doi, '10.25984/1846021');
+    assert.equal(bench.tracks.wind.weatherOracleDiagnostic.isOracleDiagnostic, true);
+    assert.equal(bench.tracks.solar.weatherOracleDiagnostic.isOracleDiagnostic, true);
+    assert.equal(bench.tracks.wind.historyOnlyDirect.isOracleDiagnostic, false);
+    assert.ok(bench.tracks.solar.historyOnlyDirect.horizons['24h'].allHours.model.intervals.conformalRecent30dVal);
+
     // Forecast evaluation
     const fcRes = await fetch(`${url}/api/forecast?assetId=PV-NORTH-01&trainRatio=0.75`);
     assert.equal(fcRes.status, 200);
     const fc = await fcRes.json();
     assert.equal(fc.leaderboard.length, 4);
     assert.equal(fc.forwardHorizon.length, 24);
+    assert.equal(fc.weatherContext.isActualNwpForecast, false);
 
     // Invalid forecast asset returns 404
     const badFc = await fetch(`${url}/api/forecast?assetId=NO-SUCH`);

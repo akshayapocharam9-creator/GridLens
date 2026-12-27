@@ -51,6 +51,7 @@ export const api = {
   ingestionRuns: () => request('/api/ingestion/runs'),
   simulateTick: () => request('/api/simulator/tick', { method: 'POST' }),
   weather: (hours = 48) => request(`/api/weather?hours=${encodeURIComponent(hours)}`),
+  benchmarks: () => request('/api/benchmarks'),
   forecast: ({ assetId, trainRatio = 0.75, lambda = 1.5 }) =>
     request(`/api/forecast?assetId=${encodeURIComponent(assetId)}&trainRatio=${encodeURIComponent(trainRatio)}&lambda=${encodeURIComponent(lambda)}`),
   simulateStorage: (params) => request('/api/storage/simulate', { method: 'POST', body: params }),

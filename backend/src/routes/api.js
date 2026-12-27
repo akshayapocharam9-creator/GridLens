@@ -10,6 +10,7 @@ import {
   requireString,
 } from '../http/validate.js';
 import { computeFleetOverview, getAssetQualityAudit } from '../services/analytics.js';
+import { loadRealBenchmarksSummary } from '../services/benchmarksApi.js';
 import { evaluateReadingFaults, listFaults, summarizeFaults, updateFaultStatus } from '../services/faults.js';
 import { runForecastEvaluation } from '../services/forecasting.js';
 import { ingestTelemetryBatch, parseCsv } from '../services/ingestion.js';
@@ -181,6 +182,11 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
     sendJson(200, weather);
   });
 
+  // ---------------- REAL-WORLD BENCHMARKS (READ-ONLY) ----------------
+  router.get('/api/benchmarks', ({ sendJson }) => {
+    sendJson(200, loadRealBenchmarksSummary());
+  });
+
   // ---------------- AI FORECASTING ----------------
   router.get('/api/forecast', async ({ query, sendJson }) => {
     const assetId = requireString(query.assetId || 'PV-NORTH-01', 'assetId', { maxLen: 64 });
@@ -202,8 +208,10 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
       ...evaluation,
       weatherContext: {
         source: weather.source,
+        fetchedAt: weather.fetchedAt || null,
         fallbackReason: weather.fallbackReason,
         location: weather.location,
+        isActualNwpForecast: weather.source === 'live_weather_open_meteo',
       },
     });
   });
