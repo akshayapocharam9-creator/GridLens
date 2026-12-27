@@ -8,6 +8,7 @@ import { createRateLimiter, createRouter } from './http/router.js';
 import { createLogger } from './logger.js';
 import { registerApiRoutes } from './routes/api.js';
 import { createAssistantService } from './services/assistant.js';
+import { bootstrapAdminFromEnv } from './services/auth.js';
 import { createWeatherService } from './services/weather.js';
 
 export function createGridLensApp(overrides = {}) {
@@ -21,6 +22,8 @@ export function createGridLensApp(overrides = {}) {
       logger.info('database_seeded', seedResult);
     }
   }
+
+  bootstrapAdminFromEnv(db, config, logger);
 
   const rateLimiter = createRateLimiter(config.rateLimitMaxPerMin);
   const weatherService = createWeatherService({
@@ -52,6 +55,8 @@ export function createGridLensApp(overrides = {}) {
         logger.info('server_started', {
           url,
           dbPath: config.dbPath,
+          authRequired: config.authRequired,
+          trustProxy: config.trustProxy,
           aiMode: config.openaiApiKey ? 'llm_openai' : 'rule_based_offline',
           weatherApiEnabled: config.weatherApiEnabled,
         });
@@ -60,10 +65,27 @@ export function createGridLensApp(overrides = {}) {
     });
   }
 
+  let closed = false;
   async function close() {
+    if (closed) return;
+    closed = true;
     await new Promise((resolve) => {
-      server.close(() => resolve());
+      const timer = setTimeout(() => {
+        server.closeAllConnections?.();
+        resolve();
+      }, 3000);
+      timer.unref?.();
+      server.close(() => {
+        clearTimeout(timer);
+        resolve();
+      });
+      server.closeIdleConnections?.();
     });
+    try {
+      db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+    } catch {
+      // In-memory or read-only DBs may not have a WAL file to truncate
+    }
     db.close();
   }
 
@@ -78,11 +100,25 @@ if (isMain) {
     process.exit(1);
   });
 
+  let shuttingDown = false;
   const shutdown = async (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     instance.logger.info('server_shutting_down', { signal });
-    await instance.close();
+    try {
+      await instance.close();
+    } catch (err) {
+      instance.logger.error('server_shutdown_error', { err: err.message });
+    }
     process.exit(0);
   };
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('unhandledRejection', (reason) => {
+    instance.logger.error('unhandled_rejection', { err: reason instanceof Error ? reason.message : String(reason) });
+  });
+  process.on('uncaughtException', (err) => {
+    instance.logger.error('uncaught_exception', { err: err.message, stack: err.stack });
+    shutdown('uncaughtException');
+  });
 }

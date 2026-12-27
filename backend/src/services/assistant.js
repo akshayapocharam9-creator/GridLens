@@ -59,7 +59,7 @@ function generateRuleBasedReply(message, ctx) {
 }
 
 export function createAssistantService({ config, logger, fetchImpl = globalThis.fetch }) {
-  async function ask({ db, message }) {
+  async function ask({ db, message, userId = null }) {
     const overview = computeFleetOverview(db, { windowHours: 168 });
     const faults = listFaults(db, { status: 'open', limit: 10 });
     let solarForecast = null;
@@ -74,9 +74,9 @@ export function createAssistantService({ config, logger, fetchImpl = globalThis.
     const now = new Date().toISOString();
 
     db.prepare(`
-      INSERT INTO assistant_messages (role, content, mode, context_summary, created_at)
-      VALUES ('user', ?, NULL, ?, ?)
-    `).run(message, contextSummary, now);
+      INSERT INTO assistant_messages (role, content, mode, context_summary, user_id, created_at)
+      VALUES ('user', ?, NULL, ?, ?, ?)
+    `).run(message, contextSummary, userId, now);
 
     let reply;
     let mode = 'rule_based_offline';
@@ -141,17 +141,24 @@ export function createAssistantService({ config, logger, fetchImpl = globalThis.
     }
 
     db.prepare(`
-      INSERT INTO assistant_messages (role, content, mode, context_summary, created_at)
-      VALUES ('assistant', ?, ?, ?, ?)
-    `).run(reply, mode, contextSummary, new Date().toISOString());
+      INSERT INTO assistant_messages (role, content, mode, context_summary, user_id, created_at)
+      VALUES ('assistant', ?, ?, ?, ?, ?)
+    `).run(reply, mode, contextSummary, userId, new Date().toISOString());
 
     return { reply, mode, providerNote, contextSummary };
   }
 
-  function history(db, limit = 40) {
+  function history(db, limit = 40, userId = null) {
+    if (userId) {
+      return db.prepare(`
+        SELECT id, role, content, mode, created_at FROM (
+          SELECT * FROM assistant_messages WHERE user_id = ? ORDER BY id DESC LIMIT ?
+        ) sub ORDER BY id ASC
+      `).all(userId, limit);
+    }
     return db.prepare(`
       SELECT id, role, content, mode, created_at FROM (
-        SELECT * FROM assistant_messages ORDER BY id DESC LIMIT ?
+        SELECT * FROM assistant_messages WHERE user_id IS NULL ORDER BY id DESC LIMIT ?
       ) sub ORDER BY id ASC
     `).all(limit);
   }

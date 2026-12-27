@@ -6,7 +6,7 @@ async function request(path, { method = 'GET', body = undefined, timeoutMs = 120
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const headers = { Accept: 'application/json' };
-  const init = { method, headers, signal: controller.signal };
+  const init = { method, headers, credentials: 'same-origin', signal: controller.signal };
 
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
@@ -41,6 +41,10 @@ async function request(path, { method = 'GET', body = undefined, timeoutMs = 120
 
 export const api = {
   health: () => request('/api/health'),
+  authMe: () => request('/api/auth/me'),
+  authRegister: (payload) => request('/api/auth/register', { method: 'POST', body: payload }),
+  authLogin: (payload) => request('/api/auth/login', { method: 'POST', body: payload }),
+  authLogout: () => request('/api/auth/logout', { method: 'POST' }),
   overview: (hours = 168) => request(`/api/overview?hours=${encodeURIComponent(hours)}`),
   assets: () => request('/api/assets'),
   assetDetail: (id) => request(`/api/assets/${encodeURIComponent(id)}`),

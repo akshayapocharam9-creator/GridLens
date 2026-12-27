@@ -199,7 +199,47 @@ export function applySchema(db) {
     );
 
     CREATE INDEX IF NOT EXISTS idx_ser_asset_created ON shadow_eval_runs(asset_id, created_at DESC);
+
+    -- Production hardening additive migration (v4): multi-user auth, hashed sessions, and audit log
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      email TEXT NOT NULL UNIQUE,
+      display_name TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'viewer' CHECK (role IN ('viewer', 'operator', 'admin')),
+      created_at TEXT NOT NULL,
+      last_login_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+    CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
+
+    CREATE TABLE IF NOT EXISTS audit_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT,
+      action TEXT NOT NULL,
+      target TEXT,
+      details_json TEXT NOT NULL DEFAULT '{}',
+      ip_address TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at DESC);
   `);
+
+  // Safe idempotent column addition for per-user assistant message isolation
+  const assistantCols = db.prepare('PRAGMA table_info(assistant_messages)').all().map((c) => c.name);
+  if (!assistantCols.includes('user_id')) {
+    db.exec('ALTER TABLE assistant_messages ADD COLUMN user_id TEXT;');
+    db.exec('CREATE INDEX IF NOT EXISTS idx_assistant_user_created ON assistant_messages(user_id, id DESC);');
+  }
 
   db.prepare(
     `INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)`
@@ -207,4 +247,7 @@ export function applySchema(db) {
   db.prepare(
     `INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)`
   ).run(3, 'phase6d_2g_reliability_shadow', new Date().toISOString());
+  db.prepare(
+    `INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)`
+  ).run(4, 'prod_auth_and_isolation', new Date().toISOString());
 }

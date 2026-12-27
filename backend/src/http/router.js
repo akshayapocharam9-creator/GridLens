@@ -229,7 +229,10 @@ export function createRouter({ config, logger, rateLimiter }) {
       }
 
       if (matched.options.rateLimit) {
-        const ip = req.socket?.remoteAddress || 'unknown';
+        const rawXff = config.trustProxy ? req.headers['x-forwarded-for'] : null;
+        const ip = (typeof rawXff === 'string' && rawXff.trim())
+          ? rawXff.split(',')[0].trim()
+          : (req.socket?.remoteAddress || 'unknown');
         if (!rateLimiter.check(`${ip}:${matched.pattern}`)) {
           throw new AppError(429, 'RATE_LIMITED', 'Too many requests. Please wait a minute and retry.');
         }

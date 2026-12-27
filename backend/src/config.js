@@ -77,6 +77,11 @@ export function loadConfig(overrides = {}) {
     openaiApiKey: (env.OPENAI_API_KEY || '').trim(),
     openaiModel: (env.OPENAI_MODEL || 'gpt-4o-mini').trim(),
     rateLimitMaxPerMin: parseNumber(env.RATE_LIMIT_MAX_PER_MIN, 60, { min: 5, max: 1000 }),
+    authRequired: parseBool(env.AUTH_REQUIRED, (env.NODE_ENV || 'development') === 'production'),
+    trustProxy: parseBool(env.TRUST_PROXY, (env.NODE_ENV || 'development') === 'production'),
+    sessionTtlDays: parseNumber(env.SESSION_TTL_DAYS, 7, { min: 1, max: 30 }),
+    adminEmail: (env.ADMIN_EMAIL || '').trim().toLowerCase(),
+    adminPassword: env.ADMIN_PASSWORD || '',
     logLevel: (env.LOG_LEVEL || 'info').toLowerCase(),
     frontendDir: path.join(REPO_ROOT, 'frontend'),
   });

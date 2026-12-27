@@ -10,6 +10,21 @@ import {
   requireString,
 } from '../http/validate.js';
 import { computeFleetOverview, getAssetQualityAudit } from '../services/analytics.js';
+import {
+  SESSION_COOKIE_NAME,
+  authenticateUser,
+  buildSessionCookie,
+  createSession,
+  destroySession,
+  enforceMutationAccess,
+  getClientIp,
+  isHttpsRequest,
+  logAudit,
+  parseCookies,
+  registerUser,
+  resolveSession,
+  validateCsrfOrigin,
+} from '../services/auth.js';
 import { loadRealBenchmarksSummary } from '../services/benchmarksApi.js';
 import {
   buildDecisionExplanation,
@@ -46,6 +61,8 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
       service: 'gridlens-backend',
       version: '1.0.0',
       timestamp: new Date().toISOString(),
+      uptimeSeconds: Math.floor(process.uptime()),
+      authRequired: config.authRequired,
       database: { status: 'connected', assets: dbCheck.assets, telemetryRows: telCount.rows },
       aiAssistant: {
         mode: config.openaiApiKey ? 'llm_openai' : 'rule_based_offline',
@@ -55,6 +72,118 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
       weatherApi: { enabled: config.weatherApiEnabled, provider: 'open-meteo' },
       openFaults: faultSummary.open,
     });
+  });
+
+  router.get('/api/health/ready', ({ sendJson }) => {
+    try {
+      const ok = db.prepare('SELECT 1 AS ready').get();
+      if (ok?.ready !== 1) throw new Error('DB probe returned unexpected result');
+      sendJson(200, {
+        status: 'ready',
+        timestamp: new Date().toISOString(),
+        uptimeSeconds: Math.floor(process.uptime()),
+      });
+    } catch {
+      sendJson(503, { status: 'not_ready', timestamp: new Date().toISOString() });
+    }
+  });
+
+  // ---------------- AUTHENTICATION & ACCOUNTS ----------------
+  router.get('/api/auth/me', ({ req, sendJson }) => {
+    const user = resolveSession(db, req);
+    sendJson(200, {
+      authenticated: Boolean(user),
+      user: user ? { id: user.id, email: user.email, displayName: user.displayName, role: user.role } : null,
+      authRequired: config.authRequired,
+      demoMode: !user,
+    });
+  });
+
+  router.post(
+    '/api/auth/register',
+    ({ req, body, sendJson }) => {
+      if (parseCookies(req.headers.cookie)[SESSION_COOKIE_NAME]) {
+        validateCsrfOrigin(req);
+      }
+      const p = requireObject(body);
+      const user = registerUser(db, {
+        email: p.email,
+        password: p.password,
+        displayName: p.displayName,
+      });
+      const session = createSession(db, user.id, config.sessionTtlDays);
+      const cookie = buildSessionCookie(session.rawToken, {
+        secure: isHttpsRequest(req, config),
+        maxAgeSec: session.maxAgeSec,
+      });
+      logAudit(db, {
+        userId: user.id,
+        action: 'user_register',
+        target: user.id,
+        details: { role: user.role },
+        ipAddress: getClientIp(req, config),
+      });
+      sendJson(201, { user }, { 'Set-Cookie': cookie });
+    },
+    { rateLimit: true }
+  );
+
+  router.post(
+    '/api/auth/login',
+    ({ req, body, sendJson }) => {
+      if (parseCookies(req.headers.cookie)[SESSION_COOKIE_NAME]) {
+        validateCsrfOrigin(req);
+      }
+      const p = requireObject(body);
+      const user = authenticateUser(db, { email: p.email, password: p.password });
+      const session = createSession(db, user.id, config.sessionTtlDays);
+      const cookie = buildSessionCookie(session.rawToken, {
+        secure: isHttpsRequest(req, config),
+        maxAgeSec: session.maxAgeSec,
+      });
+      logAudit(db, {
+        userId: user.id,
+        action: 'user_login',
+        target: user.id,
+        details: { role: user.role },
+        ipAddress: getClientIp(req, config),
+      });
+      sendJson(200, { user }, { 'Set-Cookie': cookie });
+    },
+    { rateLimit: true }
+  );
+
+  router.post('/api/auth/logout', ({ req, sendJson }) => {
+    if (parseCookies(req.headers.cookie)[SESSION_COOKIE_NAME]) {
+      validateCsrfOrigin(req);
+    }
+    const user = resolveSession(db, req);
+    destroySession(db, req);
+    if (user) {
+      logAudit(db, {
+        userId: user.id,
+        action: 'user_logout',
+        target: user.id,
+        ipAddress: getClientIp(req, config),
+      });
+    }
+    const cookie = buildSessionCookie('', {
+      secure: isHttpsRequest(req, config),
+      maxAgeSec: 0,
+    });
+    sendJson(200, { ok: true }, { 'Set-Cookie': cookie });
+  });
+
+  router.get('/api/auth/audit', ({ req, query, sendJson }) => {
+    const user = resolveSession(db, req);
+    if (!user) throw new AppError(401, 'AUTH_REQUIRED', 'Authentication required');
+    if (user.role !== 'admin') throw new AppError(403, 'FORBIDDEN', 'Admin role required');
+    const limit = parseSafeInt(query.limit, 50, { min: 1, max: 200 });
+    const entries = db.prepare(`
+      SELECT id, user_id, action, target, details_json, ip_address, created_at
+      FROM audit_log ORDER BY id DESC LIMIT ?
+    `).all(limit);
+    sendJson(200, { entries });
   });
 
   // ---------------- FLEET OVERVIEW ----------------
@@ -102,7 +231,8 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
   // Live IoT Ingestion (single reading or batch JSON from MQTT gateway / edge node)
   router.post(
     '/api/telemetry/ingest',
-    ({ body, sendJson }) => {
+    ({ req, body, sendJson }) => {
+      const actor = enforceMutationAccess(db, req, config, ['operator', 'admin']);
       const payload = requireObject(body, 'body');
       const assetId = requireString(payload.assetId, 'assetId', { maxLen: 64 });
       const asset = getAssetById(db, assetId);
@@ -124,6 +254,13 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
       if (latest) {
         faultsTriggered = evaluateReadingFaults(db, asset, latest, getSettings(db).alerts);
       }
+      logAudit(db, {
+        userId: actor?.id || null,
+        action: 'telemetry_ingest',
+        target: asset.id,
+        details: { source, inserted: report.rowsInserted, duplicates: report.rowsDuplicate, faultsTriggered },
+        ipAddress: getClientIp(req, config),
+      });
       sendJson(201, { report, faultsTriggered });
     },
     { rateLimit: true, maxBodyBytes: 4 * 1024 * 1024 }
@@ -132,7 +269,8 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
   // CSV Telemetry Upload (raw CSV body or JSON { assetId, csv, filename })
   router.post(
     '/api/telemetry/upload-csv',
-    ({ body, rawBody, query, sendJson }) => {
+    ({ req, body, rawBody, query, sendJson }) => {
+      const actor = enforceMutationAccess(db, req, config, ['operator', 'admin']);
       let assetId;
       let csvText;
       let filename = null;
@@ -151,6 +289,13 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
 
       const records = parseCsv(csvText);
       const report = ingestTelemetryBatch(db, asset, records, { source: 'user_upload', filename });
+      logAudit(db, {
+        userId: actor?.id || null,
+        action: 'telemetry_upload_csv',
+        target: asset.id,
+        details: { filename, inserted: report.rowsInserted, rejected: report.rowsRejected },
+        ipAddress: getClientIp(req, config),
+      });
       sendJson(201, { report });
     },
     { rateLimit: true, maxBodyBytes: 5 * 1024 * 1024 }
@@ -164,13 +309,21 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
   // Trigger a single physics-continuous IoT simulator tick on demand
   router.post(
     '/api/simulator/tick',
-    ({ sendJson }) => {
+    ({ req, sendJson }) => {
+      const actor = enforceMutationAccess(db, req, config, ['operator', 'admin']);
       const latestRow = db.prepare('SELECT MAX(ts) AS max_ts FROM telemetry').get();
       const baseMs = latestRow?.max_ts ? Date.parse(latestRow.max_ts) + 300_000 : Date.now();
       const generated = runSimulationTick(db, {
         timestampMs: baseMs,
         dtHours: 1 / 12,
         evaluateFaults: evaluateReadingFaults,
+      });
+      logAudit(db, {
+        userId: actor?.id || null,
+        action: 'simulator_tick',
+        target: 'fleet',
+        details: { assetsUpdated: generated.length, timestamp: new Date(baseMs).toISOString() },
+        ipAddress: getClientIp(req, config),
       });
       sendJson(201, {
         timestamp: new Date(baseMs).toISOString(),
@@ -209,7 +362,7 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
     sendJson(200, getReliabilityOverview(db));
   });
 
-  router.get('/api/reliability/drift', ({ query, sendJson }) => {
+  router.get('/api/reliability/drift', ({ req, query, sendJson }) => {
     const assetId = requireString(query.assetId || 'PV-NORTH-01', 'assetId', { maxLen: 64 });
     const normalization = optionalEnum(
       query.normalization,
@@ -220,6 +373,16 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
     const windowHours = parseSafeInt(query.windowHours, 72, { min: 24, max: 720 });
     const baselineHours = parseSafeInt(query.baselineHours, 96, { min: 24, max: 720 });
     const persist = query.persist === 'true' || query.persist === '1';
+    if (persist) {
+      const actor = enforceMutationAccess(db, req, config, ['operator', 'admin']);
+      logAudit(db, {
+        userId: actor?.id || null,
+        action: 'reliability_drift_persist',
+        target: assetId,
+        details: { normalization },
+        ipAddress: getClientIp(req, config),
+      });
+    }
     sendJson(200, runAssetDriftMonitor(db, { assetId, normalization, windowHours, baselineHours, persist }));
   });
 
@@ -232,10 +395,20 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
     sendJson(200, listDriftHistory(db, { assetId, limit }));
   });
 
-  router.get('/api/reliability/shadow', ({ query, sendJson }) => {
+  router.get('/api/reliability/shadow', ({ req, query, sendJson }) => {
     const assetId = requireString(query.assetId || 'PV-NORTH-01', 'assetId', { maxLen: 64 });
     const targetCoverage = optionalNumber(query.targetCoverage, 'targetCoverage', { min: 0.5, max: 0.99, fallback: 0.90 });
     const persist = query.persist === 'true' || query.persist === '1';
+    if (persist) {
+      const actor = enforceMutationAccess(db, req, config, ['operator', 'admin']);
+      logAudit(db, {
+        userId: actor?.id || null,
+        action: 'reliability_shadow_persist',
+        target: assetId,
+        details: { targetCoverage },
+        ipAddress: getClientIp(req, config),
+      });
+    }
     sendJson(200, getShadowForecastReliability(db, { assetId, targetCoverage, persist }));
   });
 
@@ -361,7 +534,8 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
     });
   });
 
-  router.patch('/api/faults/:id', ({ params, body, sendJson }) => {
+  router.patch('/api/faults/:id', ({ req, params, body, sendJson }) => {
+    const actor = enforceMutationAccess(db, req, config, ['operator', 'admin']);
     const id = Number.parseInt(params.id, 10);
     if (!Number.isInteger(id) || id <= 0) {
       throw new AppError(400, 'INVALID_ID', 'Fault ID must be a positive integer');
@@ -371,21 +545,34 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
     const note = optionalString(p.note, 'note', { maxLen: 500 });
     const updated = updateFaultStatus(db, id, { status, note });
     if (!updated) throw new AppError(404, 'FAULT_NOT_FOUND', `Fault ${id} not found`);
+    logAudit(db, {
+      userId: actor?.id || null,
+      action: 'fault_update',
+      target: String(id),
+      details: { status },
+      ipAddress: getClientIp(req, config),
+    });
     sendJson(200, { fault: updated, summary: summarizeFaults(db) });
   });
 
   // ---------------- GROUNDED AI ASSISTANT ----------------
-  router.get('/api/assistant/history', ({ sendJson }) => {
+  router.get('/api/assistant/history', ({ req, sendJson }) => {
+    const user = resolveSession(db, req);
     sendJson(200, {
       mode: config.openaiApiKey ? 'llm_openai' : 'rule_based_offline',
-      messages: assistantService.history(db, 40),
+      scoped: user ? 'user' : 'guest',
+      messages: assistantService.history(db, 40, user?.id || null),
     });
   });
 
-  async function handleAssistantAsk({ body, sendJson }) {
+  async function handleAssistantAsk({ req, body, sendJson }) {
+    if (parseCookies(req.headers.cookie)[SESSION_COOKIE_NAME]) {
+      validateCsrfOrigin(req);
+    }
+    const user = resolveSession(db, req);
     const p = requireObject(body);
     const message = requireString(p.message, 'message', { minLen: 1, maxLen: 1000 });
-    const result = await assistantService.ask({ db, message });
+    const result = await assistantService.ask({ db, message, userId: user?.id || null });
     sendJson(200, result);
   }
 
@@ -398,7 +585,8 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
     sendJson(200, { settings: getSettings(db) });
   });
 
-  router.patch('/api/settings', ({ body, sendJson }) => {
+  router.patch('/api/settings', ({ req, body, sendJson }) => {
+    const actor = enforceMutationAccess(db, req, config, ['operator', 'admin']);
     const p = requireObject(body);
     const patch = {};
     if (p.flatTariffPerKwh !== undefined) patch.flatTariffPerKwh = requireNumber(p.flatTariffPerKwh, 'flatTariffPerKwh', { min: 0.1, max: 100 });
@@ -428,6 +616,13 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
     }
 
     const updated = saveSettings(db, patch);
+    logAudit(db, {
+      userId: actor?.id || null,
+      action: 'settings_update',
+      target: 'site_settings',
+      details: { keys: Object.keys(patch) },
+      ipAddress: getClientIp(req, config),
+    });
     sendJson(200, { settings: updated });
   });
 

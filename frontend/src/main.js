@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { initAuth } from './auth.js';
 import { initPwa } from './pwa.js';
 import { state } from './state.js';
 import { escapeHtml, provenanceLabel, showToast } from './utils.js';
@@ -144,6 +145,13 @@ window.addEventListener('hashchange', () => {
 // Initial boot
 pollHealth();
 setInterval(pollHealth, 30_000);
+initAuth({
+  onAuthChange: () => {
+    if (['assistant', 'settings', 'faults', 'assets'].includes(state.route)) {
+      navigate(state.route);
+    }
+  },
+});
 navigate(window.location.hash.replace(/^#/, '') || 'overview');
 initPwa({
   onReconnect: () => {
