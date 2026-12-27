@@ -1,0 +1,56 @@
+{
+  "id": "/?source=pwa",
+  "name": "GridLens",
+  "short_name": "GridLens",
+  "description": "AI-powered Renewable Energy Intelligence and Management Platform.",
+  "start_url": "/#overview",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0f172a",
+  "background_color": "#0f172a",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Overview",
+      "short_name": "Overview",
+      "description": "View renewable microgrid KPIs and balance",
+      "url": "/#overview",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Storage & Dispatch",
+      "short_name": "Storage",
+      "description": "Run battery dispatch simulation or MILP",
+      "url": "/#storage",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Reliability & Shadow",
+      "short_name": "Reliability",
+      "description": "Inspect scale-invariant drift and calibration",
+      "url": "/#reliability",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

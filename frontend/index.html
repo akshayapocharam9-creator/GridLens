@@ -2,10 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="GridLens — Integration of AI and IoT for Smart Renewable Energy Management">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="AI-powered Renewable Energy Intelligence and Management Platform.">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GridLens">
+  <meta name="application-name" content="GridLens">
   <title>GridLens — Smart Renewable Energy Management</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d9488'/%3E%3Cpath d='M17 6L9 18h6l-1 8 9-12h-6l1-8z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="/styles/main.css">
 </head>
 <body>
@@ -87,6 +96,9 @@
         </div>
         <div class="topbar-right">
           <span class="provenance-pill" id="provenance-pill" title="Active data source provenance">Source: loading…</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-install-app" hidden title="Install GridLens as a standalone app">
+            Install GridLens
+          </button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-sim-tick" title="Advance physics-based IoT simulation by one 5-minute interval">
             Simulate IoT Tick
           </button>
@@ -94,8 +106,20 @@
         </div>
       </header>
 
+      <div class="pwa-status-banner offline" id="offline-banner" role="alert" hidden>
+        <span><strong>Offline mode:</strong> Live monitoring, forecasting, fault detection, and battery optimization require an active server connection. Cached pages never show stale data as live.</span>
+      </div>
+      <div class="pwa-status-banner update" id="pwa-update-banner" role="status" hidden>
+        <span><strong>Update ready:</strong> A newer version of GridLens is available.</span>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-pwa-reload">Reload App</button>
+      </div>
+
       <main class="main-view" id="main-view" tabindex="-1">
-        <div class="loading-state">Loading GridLens workspace…</div>
+        <div class="splash-loader" role="status" aria-live="polite">
+          <img src="/icons/icon-192.png" alt="" width="56" height="56" class="splash-icon">
+          <div class="splash-title">GridLens</div>
+          <div class="splash-sub">Loading renewable energy workspace…</div>
+        </div>
       </main>
     </div>
   </div>

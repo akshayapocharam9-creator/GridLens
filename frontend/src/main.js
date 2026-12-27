@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { initPwa } from './pwa.js';
 import { state } from './state.js';
 import { escapeHtml, provenanceLabel, showToast } from './utils.js';
 import { renderAssets } from './views/assets.js';
@@ -144,3 +145,9 @@ window.addEventListener('hashchange', () => {
 pollHealth();
 setInterval(pollHealth, 30_000);
 navigate(window.location.hash.replace(/^#/, '') || 'overview');
+initPwa({
+  onReconnect: () => {
+    pollHealth();
+    navigate(state.route);
+  },
+});

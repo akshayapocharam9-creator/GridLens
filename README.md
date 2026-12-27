@@ -135,6 +135,19 @@ Open **http://127.0.0.1:5000** in your browser.
 
 ---
 
+## Install GridLens as an App (Cross-Platform PWA)
+
+GridLens is an installable Progressive Web App with a standalone display shell, custom `192 px` / `512 px` / maskable / iOS icons, safe static-only Service Worker (`gridlens-shell-v1`), update notifications, and honest offline messaging (**live telemetry, forecasting, and optimization are never cached or faked offline**).
+
+- **Android (Chrome):** Open the live URL → tap **Install GridLens** (or Chrome menu `⋮` → *Install app* / *Add to Home screen*).
+- **iPhone / iPad (Safari):** Open in Safari → tap **Share** → **Add to Home Screen** → **Add**.
+- **Windows (Chrome / Edge):** Click **Install GridLens** in the top bar (or the install icon in the address bar; in Edge: *Apps → Install this site as an app*).
+- **macOS (Safari / Chrome):** In Safari: *File → Add to Dock…*. In Chrome: click the install icon in the address bar.
+
+*(GridLens is distributed as a browser-installable PWA — it is not published to the Apple App Store or Google Play Store.)*
+
+---
+
 ## Known Limitations
 - Default seeded fleet telemetry is `simulated_iot` demonstration data (not live field hardware).
 - The public Railway deployment runs on a **free Trial tier** (`30 days` / `$5.00` credit allocation, `1` replica in EU West with a `/data` SQLite persistent volume). Availability ends if the trial expires or credit is depleted without upgrading.

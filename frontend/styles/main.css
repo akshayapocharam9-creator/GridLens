@@ -781,3 +781,139 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------------- PWA SPLASH, BANNERS, INSTALL MODAL & TOUCH POLISH ---------------- */
+.splash-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 280px;
+  text-align: center;
+}
+.splash-icon {
+  border-radius: 14px;
+  box-shadow: var(--shadow-md);
+}
+.splash-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+.splash-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.pwa-status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 24px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+.pwa-status-banner[hidden] { display: none; }
+.pwa-status-banner.offline {
+  background: var(--crit-soft);
+  color: #991b1b;
+  border-bottom-color: #fca5a5;
+}
+.pwa-status-banner.update {
+  background: var(--wind-soft);
+  color: #115e59;
+  border-bottom-color: #5eead4;
+}
+
+.pwa-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(15, 23, 42, 0.58);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.pwa-modal-card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 24px;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.25);
+}
+.pwa-modal-card h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.pwa-modal-intro {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.pwa-modal-steps {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.pwa-modal-note {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.pwa-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Safe-area inset support for notched devices & standalone installed mode */
+.pwa-standalone .topbar {
+  padding-top: max(14px, env(safe-area-inset-top));
+}
+.pwa-standalone .sidebar {
+  padding-top: max(18px, env(safe-area-inset-top));
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+.pwa-standalone .main-view {
+  padding-bottom: max(28px, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 820px) {
+  .topbar {
+    padding-top: max(12px, env(safe-area-inset-top));
+  }
+  .topbar-right {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .nav-link, .btn, .chip {
+    min-height: 40px;
+  }
+  input, select, textarea {
+    font-size: 16px; /* prevents iOS Safari auto-zoom on focus */
+    min-height: 40px;
+  }
+  .pwa-status-banner {
+    padding: 10px 14px;
+  }
+  .chart-box svg {
+    width: 100%;
+    height: auto;
+  }
+  .grid-2, .grid-2-1, .grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
