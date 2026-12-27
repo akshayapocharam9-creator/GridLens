@@ -154,6 +154,12 @@ GridLens is an installable Progressive Web App with a standalone display shell, 
 - Live headless Chromium verification for the Stage 2G `#reliability` view was not run locally because Playwright is not installed in `node_modules/` (all 8 views were subsequently verified live on Railway).
 - Physical IoT battery control is intentionally disabled (`physicalControlEnabled: false`).
 
+## Author
+
+**Author:** Laxmi Pocharam
+
+Original Student Internship Program (SIP) project: **Integration of AI and IoT for Smart Renewable Energy Management.**
+
 ## License
 
 MIT License — see [LICENSE](LICENSE).
