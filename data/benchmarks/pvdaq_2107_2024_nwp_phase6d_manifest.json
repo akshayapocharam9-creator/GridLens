@@ -1,0 +1,177 @@
+{
+  "benchmarkId": "pvdaq_2107_2024_nwp_phase6d_instant",
+  "phase": "6D-Stage2B",
+  "siteId": "pvdaq_2107",
+  "coordinates": {
+    "latitude": 38.996306,
+    "longitude": -122.134111,
+    "location": "Arbuckle, CA, USA"
+  },
+  "planeOfArrayGeometry": {
+    "tiltDeg": 25,
+    "openMeteoAzimuthDeg": 0,
+    "openMeteoAzimuthConvention": "0\u00b0 = South, -90\u00b0 = East, +90\u00b0 = West",
+    "standardAzimuthDeg": 180,
+    "standardAzimuthConvention": "0\u00b0 = North, 90\u00b0 = East, 180\u00b0 = South, 270\u00b0 = West"
+  },
+  "retrievedAtUtc": "2026-12-27T13:59:31Z",
+  "sourceApi": "https://previous-runs-api.open-meteo.com/v1/forecast",
+  "timestampConvention": "All three variables use `*_instant_previous_day1`: instantaneous irradiance valid exactly at `valid_at` UTC from nominal 24h-prior run (`issued_at = valid_at - 24h`). Zero silent shifting or substitution of hourly means.",
+  "gtiRole": "global_tilted_irradiance_instant_previous_day1 is strictly an independent cross-check against solarPhysics.js transposed POA \u2014 never fed as input to calculate the same POA estimate.",
+  "phase6aRawFilesModified": false,
+  "licensingAndAttribution": {
+    "weatherDataLicense": "CC-BY-4.0",
+    "weatherDataAttribution": "Weather data by Open-Meteo.com (https://open-meteo.com/), aggregating NOAA NCEP GFS, DWD ICON, and ECMWF IFS.",
+    "apiServiceTerms": "Non-commercial free tier; commercial use requires paid Open-Meteo subscription or AGPLv3 self-host."
+  },
+  "models": {
+    "gfs_seamless": {
+      "upstreamCenter": "NOAA NCEP GFS Seamless",
+      "fetchMode": "fetched_https",
+      "requestUrl": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=38.996306&longitude=-122.134111&start_date=2024-01-01&end_date=2024-11-02&hourly=direct_normal_irradiance_instant_previous_day1%2Cdiffuse_radiation_instant_previous_day1%2Cglobal_tilted_irradiance_instant_previous_day1&models=gfs_seamless&tilt=25&azimuth=0&timezone=UTC",
+      "rawFile": "data/raw/nwp_open_meteo/phase6d/pvdaq_2107_gfs_seamless_instant_previous_day1_2024.json",
+      "rawBytes": 248867,
+      "rawSha256": "6b47a42db3816275a83c86eedf42ecd68b713899fcb2a02ee5712f3791bc84e3",
+      "gridLatitude": 38.99907,
+      "gridLongitude": -122.133705,
+      "gridElevationM": 110.0,
+      "hourlyUnits": {
+        "time": "iso8601",
+        "direct_normal_irradiance_instant_previous_day1": "W/m\u00b2",
+        "diffuse_radiation_instant_previous_day1": "W/m\u00b2",
+        "global_tilted_irradiance_instant_previous_day1": "W/m\u00b2"
+      },
+      "totalReturnedHours": 7368,
+      "variableCoverage": {
+        "direct_normal_irradiance_instant_previous_day1": {
+          "nonNull": 6924,
+          "missing": 444,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "diffuse_radiation_instant_previous_day1": {
+          "nonNull": 6924,
+          "missing": 444,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "global_tilted_irradiance_instant_previous_day1": {
+          "nonNull": 6924,
+          "missing": 444,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        }
+      }
+    },
+    "icon_seamless": {
+      "upstreamCenter": "DWD ICON Seamless",
+      "fetchMode": "fetched_https",
+      "requestUrl": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=38.996306&longitude=-122.134111&start_date=2024-01-01&end_date=2024-11-02&hourly=direct_normal_irradiance_instant_previous_day1%2Cdiffuse_radiation_instant_previous_day1%2Cglobal_tilted_irradiance_instant_previous_day1&models=icon_seamless&tilt=25&azimuth=0&timezone=UTC",
+      "rawFile": "data/raw/nwp_open_meteo/phase6d/pvdaq_2107_icon_seamless_instant_previous_day1_2024.json",
+      "rawBytes": 248135,
+      "rawSha256": "8867bab4a442b5c51576e99f194ddef1720a36b701f73d7363f6cdcc9f5a10b6",
+      "gridLatitude": 39.011097,
+      "gridLongitude": -122.20646,
+      "gridElevationM": 110.0,
+      "hourlyUnits": {
+        "time": "iso8601",
+        "direct_normal_irradiance_instant_previous_day1": "W/m\u00b2",
+        "diffuse_radiation_instant_previous_day1": "W/m\u00b2",
+        "global_tilted_irradiance_instant_previous_day1": "W/m\u00b2"
+      },
+      "totalReturnedHours": 7368,
+      "variableCoverage": {
+        "direct_normal_irradiance_instant_previous_day1": {
+          "nonNull": 6924,
+          "missing": 444,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "diffuse_radiation_instant_previous_day1": {
+          "nonNull": 6924,
+          "missing": 444,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "global_tilted_irradiance_instant_previous_day1": {
+          "nonNull": 6924,
+          "missing": 444,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        }
+      }
+    },
+    "ecmwf_ifs025": {
+      "upstreamCenter": "ECMWF IFS 0.25\u00b0",
+      "fetchMode": "fetched_https",
+      "requestUrl": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=38.996306&longitude=-122.134111&start_date=2024-01-01&end_date=2024-11-02&hourly=direct_normal_irradiance_instant_previous_day1%2Cdiffuse_radiation_instant_previous_day1%2Cglobal_tilted_irradiance_instant_previous_day1&models=ecmwf_ifs025&tilt=25&azimuth=0&timezone=UTC",
+      "rawFile": "data/raw/nwp_open_meteo/phase6d/pvdaq_2107_ecmwf_ifs025_instant_previous_day1_2024.json",
+      "rawBytes": 251079,
+      "rawSha256": "2456591b977f7ae59520c346cdbbac118229e78eabceb91df2a4587d31333962",
+      "gridLatitude": 39.0,
+      "gridLongitude": -122.25,
+      "gridElevationM": 110.0,
+      "hourlyUnits": {
+        "time": "iso8601",
+        "direct_normal_irradiance_instant_previous_day1": "W/m\u00b2",
+        "diffuse_radiation_instant_previous_day1": "W/m\u00b2",
+        "global_tilted_irradiance_instant_previous_day1": "W/m\u00b2"
+      },
+      "totalReturnedHours": 7368,
+      "variableCoverage": {
+        "direct_normal_irradiance_instant_previous_day1": {
+          "nonNull": 5792,
+          "missing": 1576,
+          "total": 7368,
+          "coveragePct": 78.61,
+          "firstValidAt": "2024-03-06T16:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "diffuse_radiation_instant_previous_day1": {
+          "nonNull": 5792,
+          "missing": 1576,
+          "total": 7368,
+          "coveragePct": 78.61,
+          "firstValidAt": "2024-03-06T16:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "global_tilted_irradiance_instant_previous_day1": {
+          "nonNull": 5792,
+          "missing": 1576,
+          "total": 7368,
+          "coveragePct": 78.61,
+          "firstValidAt": "2024-03-06T16:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        }
+      }
+    }
+  },
+  "derivedFile": {
+    "path": "data/benchmarks/pvdaq_2107_2024_nwp_phase6d_instant.csv",
+    "bytes": 2790852,
+    "sha256": "08c533737f143b7afebb3605b77b9da375285e4dc19c66fca630be9a1c794b45",
+    "totalNonNullRows": 19640,
+    "rowsByModel": {
+      "gfs_seamless": 6924,
+      "icon_seamless": 6924,
+      "ecmwf_ifs025": 5792
+    },
+    "allThreeVarsCompleteRowsByModel": {
+      "gfs_seamless": 6924,
+      "icon_seamless": 6924,
+      "ecmwf_ifs025": 5792
+    }
+  }
+}

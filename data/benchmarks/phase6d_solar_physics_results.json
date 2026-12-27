@@ -1,0 +1,5373 @@
+{
+  "schemaVersion": "1.0.0",
+  "phase": "6D-Stage2B",
+  "generatedAt": "2026-12-27T14:12:40.720Z",
+  "projectIdentity": "Integration of AI and IoT for Smart Renewable Energy Management",
+  "site": {
+    "datasetName": "NREL PVDAQ 2023 Solar Data Prize (System 2107, 2024 Slice)",
+    "doi": "10.25984/1846021",
+    "license": "CC-BY-4.0",
+    "siteId": "pvdaq_2107",
+    "latitude": 38.996306,
+    "longitude": -122.134111,
+    "tiltDeg": 25,
+    "surfaceAzimuthDeg": 180,
+    "openMeteoAzimuthDeg": 0,
+    "albedo": 0.2,
+    "dcCapacityKw": 893,
+    "listedNominalAcKw": 662.4,
+    "empiricalSensitivityAcKw": 705,
+    "inverterMetadataNote": "2107_system_metadata.json lists 24 x ABB TRIO-27.6-TL-OUTD-S1B string inverters (662.4 kW nominal AC). Per-inverter CSVs are NOT present in data/raw/pvdaq_2107/; only aggregate 15-min revenue meter readings are available."
+  },
+  "weatherProvenance": {
+    "phase6aSource": "data/benchmarks/pvdaq_2107_2024_nwp_hourly.csv (untouched; ghi_instant_wm2, temp, cloud, wind, and hour-ending dni/dhi)",
+    "phase6dInstantSource": "data/benchmarks/pvdaq_2107_2024_nwp_phase6d_instant.csv (Open-Meteo Previous Runs *_instant_previous_day1, tilt=25, azimuth=0=South)",
+    "gtiCrossCheckRole": "Independent cross-check ONLY — never fed into transposeToPoa() or any AC forecasting model.",
+    "license": "CC-BY-4.0 (Open-Meteo free tier is non-commercial)"
+  },
+  "timelineAndSplits": {
+    "commonStartUtc": "2024-03-07T00:00:00.000Z",
+    "trainCutoffUtc": "2024-07-29T03:00:00.000Z",
+    "validationFromUtc": "2024-07-30T04:00:00.000Z",
+    "validationToUtc": "2024-09-15T04:00:00.000Z",
+    "testFromUtc": "2024-09-15T05:00:00.000Z",
+    "testToUtc": "2024-11-02T06:00:00.000Z",
+    "testHours": 1154,
+    "gapCount": 0,
+    "auxPoaPresentInTest": 1041,
+    "auxPoaMissingInTestPreserved": 113,
+    "historyRidgeTrainSamples": 3460,
+    "oracleRidgeTrainSamples": 3312,
+    "phase6cParityCheck": {
+      "phase6cNaiveNetUsd": 12934.03,
+      "phase6dNaiveNetUsd": 12934.03,
+      "naiveDiffUsd": 0,
+      "phase6cOracleNetUsd": 13086.29,
+      "phase6dOracleNetUsd": 13086.29,
+      "oracleDiffUsd": 0
+    }
+  },
+  "acCeilingScenarios": {
+    "A_listed_nominal_662_4kw": {
+      "id": "A_listed_nominal_662_4kw",
+      "label": "Listed nominal inverter capacity (24 × 27.6 kW)",
+      "classification": "manufacturer_metadata_nominal",
+      "acCeilingKw": 662.4
+    },
+    "B_train_calibrated_ceiling": {
+      "id": "B_train_calibrated_ceiling",
+      "label": "Training-calibrated effective AC ceiling (max of train hours <= 2024-07-29)",
+      "classification": "training_period_calibrated_only",
+      "acCeilingKw": 704.8,
+      "trainStats": {
+        "samples": 3460,
+        "maxKw": 704.8,
+        "p999Kw": 703.68,
+        "p995Kw": 696.32,
+        "p99Kw": 691.68,
+        "hoursAboveListedNominal": 165,
+        "hoursAbove700Kw": 10
+      }
+    },
+    "C_empirical_sensitivity_705kw": {
+      "id": "C_empirical_sensitivity_705kw",
+      "label": "Empirical sensitivity assumption (705 kW)",
+      "classification": "empirical_sensitivity_assumption_not_verified_rating",
+      "acCeilingKw": 705
+    }
+  },
+  "evaluationA_irradianceTransposition": {
+    "gfs_seamless": {
+      "fullCommonWindow": {
+        "windowLabel": "full_common_2024_03_07_to_2024_11_02",
+        "from": "2024-03-07T00:00:00.000Z",
+        "to": "2024-11-02T06:00:00.000Z",
+        "coverage": {
+          "totalClockHours": 5767,
+          "obsPoaMissingHours": 303,
+          "nightHoursExcluded": 2307,
+          "excludedIncompleteNwpHours": 0,
+          "excludedReasons": {},
+          "evaluatedDaylightHours": 3157,
+          "missingRatePct": 5.25
+        },
+        "metricsVsMeasuredPoa": {
+          "rawGhiInstant": {
+            "samples": 3157,
+            "mae": 91.52,
+            "rmse": 121.83,
+            "bias": 10.06
+          },
+          "poaIsotropicInstant": {
+            "samples": 3157,
+            "mae": 68.99,
+            "rmse": 101.82,
+            "bias": 35.57
+          },
+          "poaHayDaviesInstant": {
+            "samples": 3157,
+            "mae": 70.53,
+            "rmse": 103.66,
+            "bias": 41.51
+          },
+          "poaHayDaviesPhase6aMeanSensitivity": {
+            "samples": 3157,
+            "mae": 91.72,
+            "rmse": 125.01,
+            "bias": 41.72
+          },
+          "openMeteoGtiInstantCrossCheck": {
+            "samples": 3157,
+            "mae": 69.47,
+            "rmse": 101.95,
+            "bias": 36.87
+          }
+        },
+        "independentCheckHayDaviesVsOpenMeteoGti": {
+          "samples": 3157,
+          "mae": 10.37,
+          "rmse": 14.75,
+          "bias": 4.64
+        },
+        "monthlyBiasWm2": {
+          "2024-03": {
+            "samples": 301,
+            "rawGhiBias": -56.33,
+            "isotropicBias": 2.51,
+            "hayDaviesBias": 15.2,
+            "openMeteoGtiBias": 5,
+            "hayDaviesRmse": 158.08,
+            "rawGhiRmse": 169.52
+          },
+          "2024-04": {
+            "samples": 386,
+            "rawGhiBias": -3.92,
+            "isotropicBias": 24.16,
+            "hayDaviesBias": 31.72,
+            "openMeteoGtiBias": 24.85,
+            "hayDaviesRmse": 114.16,
+            "rawGhiRmse": 120.51
+          },
+          "2024-05": {
+            "samples": 446,
+            "rawGhiBias": 47.49,
+            "isotropicBias": 41.02,
+            "hayDaviesBias": 42.08,
+            "openMeteoGtiBias": 42.14,
+            "hayDaviesRmse": 93.42,
+            "rawGhiRmse": 102.87
+          },
+          "2024-06": {
+            "samples": 450,
+            "rawGhiBias": 81.52,
+            "isotropicBias": 55.78,
+            "hayDaviesBias": 54.37,
+            "openMeteoGtiBias": 56.44,
+            "hayDaviesRmse": 83.31,
+            "rawGhiRmse": 109.63
+          },
+          "2024-07": {
+            "samples": 446,
+            "rawGhiBias": 80.64,
+            "isotropicBias": 64.54,
+            "hayDaviesBias": 64.18,
+            "openMeteoGtiBias": 66.24,
+            "hayDaviesRmse": 87.84,
+            "rawGhiRmse": 102.2
+          },
+          "2024-08": {
+            "samples": 417,
+            "rawGhiBias": 42.06,
+            "isotropicBias": 65.9,
+            "hayDaviesBias": 70.23,
+            "openMeteoGtiBias": 67.72,
+            "hayDaviesRmse": 103.99,
+            "rawGhiRmse": 95.78
+          },
+          "2024-09": {
+            "samples": 374,
+            "rawGhiBias": -56.26,
+            "isotropicBias": 21.71,
+            "hayDaviesBias": 33.18,
+            "openMeteoGtiBias": 22.08,
+            "hayDaviesRmse": 75.85,
+            "rawGhiRmse": 100.47
+          },
+          "2024-10": {
+            "samples": 324,
+            "rawGhiBias": -123.47,
+            "isotropicBias": -18.48,
+            "hayDaviesBias": 0.21,
+            "openMeteoGtiBias": -16.51,
+            "hayDaviesRmse": 112.16,
+            "rawGhiRmse": 176.76
+          },
+          "2024-11": {
+            "samples": 13,
+            "rawGhiBias": -7.35,
+            "isotropicBias": 32.68,
+            "hayDaviesBias": 47.31,
+            "openMeteoGtiBias": 32.64,
+            "hayDaviesRmse": 117.47,
+            "rawGhiRmse": 85.13
+          }
+        },
+        "elevationBinBiasWm2": {
+          "0_15": {
+            "samples": 665,
+            "rawGhiBias": 32.22,
+            "isotropicBias": 12.72,
+            "hayDaviesBias": 10.49,
+            "openMeteoGtiBias": 19.24,
+            "hayDaviesRmse": 36.53,
+            "rawGhiRmse": 61.44
+          },
+          "15_30": {
+            "samples": 645,
+            "rawGhiBias": 47,
+            "isotropicBias": 46.29,
+            "hayDaviesBias": 47.97,
+            "openMeteoGtiBias": 46.27,
+            "hayDaviesRmse": 92.63,
+            "rawGhiRmse": 126.58
+          },
+          "30_45": {
+            "samples": 711,
+            "rawGhiBias": -19.1,
+            "isotropicBias": 33.99,
+            "hayDaviesBias": 44.68,
+            "openMeteoGtiBias": 33.88,
+            "hayDaviesRmse": 122.4,
+            "rawGhiRmse": 153.08
+          },
+          "45_plus": {
+            "samples": 1136,
+            "rawGhiBias": -5.64,
+            "isotropicBias": 43.86,
+            "hayDaviesBias": 54.02,
+            "openMeteoGtiBias": 43.74,
+            "hayDaviesRmse": 121.8,
+            "rawGhiRmse": 123.6
+          }
+        }
+      },
+      "heldOutTestWindow": {
+        "windowLabel": "held_out_test_2024_09_15_to_2024_11_02",
+        "from": "2024-09-15T05:00:00.000Z",
+        "to": "2024-11-02T06:00:00.000Z",
+        "coverage": {
+          "totalClockHours": 1154,
+          "obsPoaMissingHours": 113,
+          "nightHoursExcluded": 515,
+          "excludedIncompleteNwpHours": 0,
+          "excludedReasons": {},
+          "evaluatedDaylightHours": 526,
+          "missingRatePct": 9.79
+        },
+        "metricsVsMeasuredPoa": {
+          "rawGhiInstant": {
+            "samples": 526,
+            "mae": 121.57,
+            "rmse": 155.03,
+            "bias": -98.64
+          },
+          "poaIsotropicInstant": {
+            "samples": 526,
+            "mae": 69.26,
+            "rmse": 104.54,
+            "bias": -1.95
+          },
+          "poaHayDaviesInstant": {
+            "samples": 526,
+            "mae": 71.08,
+            "rmse": 105.86,
+            "bias": 14.76
+          },
+          "poaHayDaviesPhase6aMeanSensitivity": {
+            "samples": 526,
+            "mae": 105.64,
+            "rmse": 136.43,
+            "bias": 12.22
+          },
+          "openMeteoGtiInstantCrossCheck": {
+            "samples": 526,
+            "mae": 68.48,
+            "rmse": 104.43,
+            "bias": -0.35
+          }
+        },
+        "independentCheckHayDaviesVsOpenMeteoGti": {
+          "samples": 526,
+          "mae": 18.09,
+          "rmse": 21.4,
+          "bias": 15.11
+        },
+        "monthlyBiasWm2": {
+          "2024-09": {
+            "samples": 189,
+            "rawGhiBias": -62.35,
+            "isotropicBias": 24,
+            "hayDaviesBias": 37.46,
+            "openMeteoGtiBias": 25.1,
+            "hayDaviesRmse": 93.15,
+            "rawGhiRmse": 113.25
+          },
+          "2024-10": {
+            "samples": 324,
+            "rawGhiBias": -123.47,
+            "isotropicBias": -18.48,
+            "hayDaviesBias": 0.21,
+            "openMeteoGtiBias": -16.51,
+            "hayDaviesRmse": 112.16,
+            "rawGhiRmse": 176.76
+          },
+          "2024-11": {
+            "samples": 13,
+            "rawGhiBias": -7.35,
+            "isotropicBias": 32.68,
+            "hayDaviesBias": 47.31,
+            "openMeteoGtiBias": 32.64,
+            "hayDaviesRmse": 117.47,
+            "rawGhiRmse": 85.13
+          }
+        },
+        "elevationBinBiasWm2": {
+          "0_15": {
+            "samples": 127,
+            "rawGhiBias": -6.31,
+            "isotropicBias": 4.68,
+            "hayDaviesBias": 9.13,
+            "openMeteoGtiBias": 12.55,
+            "hayDaviesRmse": 50.35,
+            "rawGhiRmse": 50.35
+          },
+          "15_30": {
+            "samples": 133,
+            "rawGhiBias": -76.86,
+            "isotropicBias": 4.62,
+            "hayDaviesBias": 20.63,
+            "openMeteoGtiBias": 4.34,
+            "hayDaviesRmse": 107.56,
+            "rawGhiRmse": 140.56
+          },
+          "30_45": {
+            "samples": 207,
+            "rawGhiBias": -155.16,
+            "isotropicBias": -11.26,
+            "hayDaviesBias": 12.28,
+            "openMeteoGtiBias": -11.64,
+            "hayDaviesRmse": 125.39,
+            "rawGhiRmse": 197.2
+          },
+          "45_plus": {
+            "samples": 59,
+            "rawGhiBias": -148.17,
+            "isotropicBias": 1.62,
+            "hayDaviesBias": 22.35,
+            "openMeteoGtiBias": 0.94,
+            "hayDaviesRmse": 114.96,
+            "rawGhiRmse": 166.84
+          }
+        }
+      }
+    },
+    "icon_seamless": {
+      "fullCommonWindow": {
+        "windowLabel": "full_common_2024_03_07_to_2024_11_02",
+        "from": "2024-03-07T00:00:00.000Z",
+        "to": "2024-11-02T06:00:00.000Z",
+        "coverage": {
+          "totalClockHours": 5767,
+          "obsPoaMissingHours": 303,
+          "nightHoursExcluded": 2307,
+          "excludedIncompleteNwpHours": 0,
+          "excludedReasons": {},
+          "evaluatedDaylightHours": 3157,
+          "missingRatePct": 5.25
+        },
+        "metricsVsMeasuredPoa": {
+          "rawGhiInstant": {
+            "samples": 3157,
+            "mae": 88.17,
+            "rmse": 119.13,
+            "bias": -1.92
+          },
+          "poaIsotropicInstant": {
+            "samples": 3157,
+            "mae": 64.87,
+            "rmse": 94.8,
+            "bias": 27.9
+          },
+          "poaHayDaviesInstant": {
+            "samples": 3157,
+            "mae": 65.96,
+            "rmse": 95.73,
+            "bias": 32.87
+          },
+          "poaHayDaviesPhase6aMeanSensitivity": {
+            "samples": 3157,
+            "mae": 84.96,
+            "rmse": 113.57,
+            "bias": 30.24
+          },
+          "openMeteoGtiInstantCrossCheck": {
+            "samples": 3157,
+            "mae": 64.73,
+            "rmse": 94.71,
+            "bias": 28.63
+          }
+        },
+        "independentCheckHayDaviesVsOpenMeteoGti": {
+          "samples": 3157,
+          "mae": 8.61,
+          "rmse": 11.49,
+          "bias": 4.24
+        },
+        "monthlyBiasWm2": {
+          "2024-03": {
+            "samples": 301,
+            "rawGhiBias": -71.08,
+            "isotropicBias": -2.78,
+            "hayDaviesBias": 8.39,
+            "openMeteoGtiBias": -0.94,
+            "hayDaviesRmse": 119.55,
+            "rawGhiRmse": 152.23
+          },
+          "2024-04": {
+            "samples": 386,
+            "rawGhiBias": -13.78,
+            "isotropicBias": 19.47,
+            "hayDaviesBias": 25.34,
+            "openMeteoGtiBias": 20.23,
+            "hayDaviesRmse": 109.02,
+            "rawGhiRmse": 117.64
+          },
+          "2024-05": {
+            "samples": 446,
+            "rawGhiBias": 34.89,
+            "isotropicBias": 28.58,
+            "hayDaviesBias": 28.78,
+            "openMeteoGtiBias": 29.34,
+            "hayDaviesRmse": 87.87,
+            "rawGhiRmse": 101.94
+          },
+          "2024-06": {
+            "samples": 450,
+            "rawGhiBias": 61.16,
+            "isotropicBias": 36,
+            "hayDaviesBias": 34.47,
+            "openMeteoGtiBias": 36.36,
+            "hayDaviesRmse": 67.93,
+            "rawGhiRmse": 95.51
+          },
+          "2024-07": {
+            "samples": 446,
+            "rawGhiBias": 70.47,
+            "isotropicBias": 53.92,
+            "hayDaviesBias": 52.94,
+            "openMeteoGtiBias": 54.51,
+            "hayDaviesRmse": 83.46,
+            "rawGhiRmse": 101.12
+          },
+          "2024-08": {
+            "samples": 417,
+            "rawGhiBias": 20.65,
+            "isotropicBias": 45.73,
+            "hayDaviesBias": 49.12,
+            "openMeteoGtiBias": 46.24,
+            "hayDaviesRmse": 101.57,
+            "rawGhiRmse": 100.15
+          },
+          "2024-09": {
+            "samples": 374,
+            "rawGhiBias": -62.59,
+            "isotropicBias": 20.05,
+            "hayDaviesBias": 29.85,
+            "openMeteoGtiBias": 20.3,
+            "hayDaviesRmse": 88.96,
+            "rawGhiRmse": 114.06
+          },
+          "2024-10": {
+            "samples": 324,
+            "rawGhiBias": -118.69,
+            "isotropicBias": 5.26,
+            "hayDaviesBias": 23.48,
+            "openMeteoGtiBias": 6.51,
+            "hayDaviesRmse": 107.59,
+            "rawGhiRmse": 174
+          },
+          "2024-11": {
+            "samples": 13,
+            "rawGhiBias": -45.81,
+            "isotropicBias": 9.01,
+            "hayDaviesBias": 20.47,
+            "openMeteoGtiBias": 9.36,
+            "hayDaviesRmse": 176.11,
+            "rawGhiRmse": 158.87
+          }
+        },
+        "elevationBinBiasWm2": {
+          "0_15": {
+            "samples": 665,
+            "rawGhiBias": 31.41,
+            "isotropicBias": 14.24,
+            "hayDaviesBias": 12.15,
+            "openMeteoGtiBias": 18.07,
+            "hayDaviesRmse": 42.37,
+            "rawGhiRmse": 61.09
+          },
+          "15_30": {
+            "samples": 645,
+            "rawGhiBias": 44.75,
+            "isotropicBias": 46.78,
+            "hayDaviesBias": 48.68,
+            "openMeteoGtiBias": 46.77,
+            "hayDaviesRmse": 94.64,
+            "rawGhiRmse": 125.3
+          },
+          "30_45": {
+            "samples": 711,
+            "rawGhiBias": -34.23,
+            "isotropicBias": 25.09,
+            "hayDaviesBias": 34.46,
+            "openMeteoGtiBias": 24.98,
+            "hayDaviesRmse": 109.37,
+            "rawGhiRmse": 148.91
+          },
+          "45_plus": {
+            "samples": 1136,
+            "rawGhiBias": -27.7,
+            "isotropicBias": 26.93,
+            "hayDaviesBias": 35.04,
+            "openMeteoGtiBias": 26.81,
+            "hayDaviesRmse": 108.84,
+            "rawGhiRmse": 120.26
+          }
+        }
+      },
+      "heldOutTestWindow": {
+        "windowLabel": "held_out_test_2024_09_15_to_2024_11_02",
+        "from": "2024-09-15T05:00:00.000Z",
+        "to": "2024-11-02T06:00:00.000Z",
+        "coverage": {
+          "totalClockHours": 1154,
+          "obsPoaMissingHours": 113,
+          "nightHoursExcluded": 515,
+          "excludedIncompleteNwpHours": 0,
+          "excludedReasons": {},
+          "evaluatedDaylightHours": 526,
+          "missingRatePct": 9.79
+        },
+        "metricsVsMeasuredPoa": {
+          "rawGhiInstant": {
+            "samples": 526,
+            "mae": 125.77,
+            "rmse": 159.33,
+            "bias": -100.83
+          },
+          "poaIsotropicInstant": {
+            "samples": 526,
+            "mae": 77.82,
+            "rmse": 108.24,
+            "bias": 10.66
+          },
+          "poaHayDaviesInstant": {
+            "samples": 526,
+            "mae": 79.68,
+            "rmse": 110.48,
+            "bias": 26.3
+          },
+          "poaHayDaviesPhase6aMeanSensitivity": {
+            "samples": 526,
+            "mae": 111.64,
+            "rmse": 140.23,
+            "bias": 20.09
+          },
+          "openMeteoGtiInstantCrossCheck": {
+            "samples": 526,
+            "mae": 77.04,
+            "rmse": 108.08,
+            "bias": 11.66
+          }
+        },
+        "independentCheckHayDaviesVsOpenMeteoGti": {
+          "samples": 526,
+          "mae": 16.38,
+          "rmse": 18.66,
+          "bias": 14.63
+        },
+        "monthlyBiasWm2": {
+          "2024-09": {
+            "samples": 189,
+            "rawGhiBias": -74,
+            "isotropicBias": 20.05,
+            "hayDaviesBias": 31.52,
+            "openMeteoGtiBias": 20.65,
+            "hayDaviesRmse": 109.5,
+            "rawGhiRmse": 130.45
+          },
+          "2024-10": {
+            "samples": 324,
+            "rawGhiBias": -118.69,
+            "isotropicBias": 5.26,
+            "hayDaviesBias": 23.48,
+            "openMeteoGtiBias": 6.51,
+            "hayDaviesRmse": 107.59,
+            "rawGhiRmse": 174
+          },
+          "2024-11": {
+            "samples": 13,
+            "rawGhiBias": -45.81,
+            "isotropicBias": 9.01,
+            "hayDaviesBias": 20.47,
+            "openMeteoGtiBias": 9.36,
+            "hayDaviesRmse": 176.11,
+            "rawGhiRmse": 158.87
+          }
+        },
+        "elevationBinBiasWm2": {
+          "0_15": {
+            "samples": 127,
+            "rawGhiBias": -3.65,
+            "isotropicBias": 18.98,
+            "hayDaviesBias": 24.73,
+            "openMeteoGtiBias": 24.39,
+            "hayDaviesRmse": 64.53,
+            "rawGhiRmse": 53.78
+          },
+          "15_30": {
+            "samples": 133,
+            "rawGhiBias": -68.53,
+            "isotropicBias": 30.61,
+            "hayDaviesBias": 46.19,
+            "openMeteoGtiBias": 30.33,
+            "hayDaviesRmse": 119.37,
+            "rawGhiRmse": 136.51
+          },
+          "30_45": {
+            "samples": 207,
+            "rawGhiBias": -164.34,
+            "isotropicBias": -5.86,
+            "hayDaviesBias": 15.32,
+            "openMeteoGtiBias": -6.25,
+            "hayDaviesRmse": 120.94,
+            "rawGhiRmse": 202.41
+          },
+          "45_plus": {
+            "samples": 59,
+            "rawGhiBias": -160,
+            "isotropicBias": 5.77,
+            "hayDaviesBias": 23.31,
+            "openMeteoGtiBias": 5.02,
+            "hayDaviesRmse": 128.11,
+            "rawGhiRmse": 185.34
+          }
+        }
+      }
+    },
+    "ecmwf_ifs025": {
+      "fullCommonWindow": {
+        "windowLabel": "full_common_2024_03_07_to_2024_11_02",
+        "from": "2024-03-07T00:00:00.000Z",
+        "to": "2024-11-02T06:00:00.000Z",
+        "coverage": {
+          "totalClockHours": 5767,
+          "obsPoaMissingHours": 303,
+          "nightHoursExcluded": 2307,
+          "excludedIncompleteNwpHours": 0,
+          "excludedReasons": {},
+          "evaluatedDaylightHours": 3157,
+          "missingRatePct": 5.25
+        },
+        "metricsVsMeasuredPoa": {
+          "rawGhiInstant": {
+            "samples": 3157,
+            "mae": 89.73,
+            "rmse": 119.03,
+            "bias": -1.11
+          },
+          "poaIsotropicInstant": {
+            "samples": 3157,
+            "mae": 65.65,
+            "rmse": 90.53,
+            "bias": 23.64
+          },
+          "poaHayDaviesInstant": {
+            "samples": 3157,
+            "mae": 65.1,
+            "rmse": 90.38,
+            "bias": 31.83
+          },
+          "poaHayDaviesPhase6aMeanSensitivity": {
+            "samples": 3157,
+            "mae": 88.53,
+            "rmse": 111.87,
+            "bias": 29.51
+          },
+          "openMeteoGtiInstantCrossCheck": {
+            "samples": 3157,
+            "mae": 66.02,
+            "rmse": 90.89,
+            "bias": 23.57
+          }
+        },
+        "independentCheckHayDaviesVsOpenMeteoGti": {
+          "samples": 3157,
+          "mae": 11.89,
+          "rmse": 15.57,
+          "bias": 8.26
+        },
+        "monthlyBiasWm2": {
+          "2024-03": {
+            "samples": 301,
+            "rawGhiBias": -66.59,
+            "isotropicBias": -7,
+            "hayDaviesBias": 8.78,
+            "openMeteoGtiBias": -6.54,
+            "hayDaviesRmse": 117.78,
+            "rawGhiRmse": 152.91
+          },
+          "2024-04": {
+            "samples": 386,
+            "rawGhiBias": -20.43,
+            "isotropicBias": 7.15,
+            "hayDaviesBias": 16.05,
+            "openMeteoGtiBias": 7.19,
+            "hayDaviesRmse": 104.07,
+            "rawGhiRmse": 119.73
+          },
+          "2024-05": {
+            "samples": 446,
+            "rawGhiBias": 34.58,
+            "isotropicBias": 29.28,
+            "hayDaviesBias": 31.18,
+            "openMeteoGtiBias": 29.28,
+            "hayDaviesRmse": 75.21,
+            "rawGhiRmse": 91.86
+          },
+          "2024-06": {
+            "samples": 450,
+            "rawGhiBias": 62.03,
+            "isotropicBias": 39.49,
+            "hayDaviesBias": 38.12,
+            "openMeteoGtiBias": 39.45,
+            "hayDaviesRmse": 75.84,
+            "rawGhiRmse": 102.62
+          },
+          "2024-07": {
+            "samples": 446,
+            "rawGhiBias": 69.86,
+            "isotropicBias": 55.63,
+            "hayDaviesBias": 55.76,
+            "openMeteoGtiBias": 55.63,
+            "hayDaviesRmse": 85.09,
+            "rawGhiRmse": 103.91
+          },
+          "2024-08": {
+            "samples": 417,
+            "rawGhiBias": 31.62,
+            "isotropicBias": 53.06,
+            "hayDaviesBias": 59.95,
+            "openMeteoGtiBias": 52.79,
+            "hayDaviesRmse": 90.55,
+            "rawGhiRmse": 91.22
+          },
+          "2024-09": {
+            "samples": 374,
+            "rawGhiBias": -63.62,
+            "isotropicBias": 4.68,
+            "hayDaviesBias": 20.98,
+            "openMeteoGtiBias": 4.15,
+            "hayDaviesRmse": 75.07,
+            "rawGhiRmse": 114.79
+          },
+          "2024-10": {
+            "samples": 324,
+            "rawGhiBias": -122.65,
+            "isotropicBias": -21.12,
+            "hayDaviesBias": 4,
+            "openMeteoGtiBias": -21.27,
+            "hayDaviesRmse": 99.77,
+            "rawGhiRmse": 178.36
+          },
+          "2024-11": {
+            "samples": 13,
+            "rawGhiBias": 21.48,
+            "isotropicBias": 99.85,
+            "hayDaviesBias": 120.53,
+            "openMeteoGtiBias": 99.73,
+            "hayDaviesRmse": 161.69,
+            "rawGhiRmse": 101.06
+          }
+        },
+        "elevationBinBiasWm2": {
+          "0_15": {
+            "samples": 665,
+            "rawGhiBias": 26.99,
+            "isotropicBias": 18.23,
+            "hayDaviesBias": 16.4,
+            "openMeteoGtiBias": 18.19,
+            "hayDaviesRmse": 47.63,
+            "rawGhiRmse": 63.57
+          },
+          "15_30": {
+            "samples": 645,
+            "rawGhiBias": 49.79,
+            "isotropicBias": 49.01,
+            "hayDaviesBias": 51.6,
+            "openMeteoGtiBias": 49.05,
+            "hayDaviesRmse": 100.59,
+            "rawGhiRmse": 132.71
+          },
+          "30_45": {
+            "samples": 711,
+            "rawGhiBias": -34.17,
+            "isotropicBias": 14.76,
+            "hayDaviesBias": 28.52,
+            "openMeteoGtiBias": 14.63,
+            "hayDaviesRmse": 106.77,
+            "rawGhiRmse": 152.56
+          },
+          "45_plus": {
+            "samples": 1136,
+            "rawGhiBias": -25.76,
+            "isotropicBias": 17.95,
+            "hayDaviesBias": 31.7,
+            "openMeteoGtiBias": 17.84,
+            "hayDaviesRmse": 92.15,
+            "rawGhiRmse": 111.54
+          }
+        }
+      },
+      "heldOutTestWindow": {
+        "windowLabel": "held_out_test_2024_09_15_to_2024_11_02",
+        "from": "2024-09-15T05:00:00.000Z",
+        "to": "2024-11-02T06:00:00.000Z",
+        "coverage": {
+          "totalClockHours": 1154,
+          "obsPoaMissingHours": 113,
+          "nightHoursExcluded": 515,
+          "excludedIncompleteNwpHours": 0,
+          "excludedReasons": {},
+          "evaluatedDaylightHours": 526,
+          "missingRatePct": 9.79
+        },
+        "metricsVsMeasuredPoa": {
+          "rawGhiInstant": {
+            "samples": 526,
+            "mae": 130.04,
+            "rmse": 160.33,
+            "bias": -102.32
+          },
+          "poaIsotropicInstant": {
+            "samples": 526,
+            "mae": 76.63,
+            "rmse": 98.38,
+            "bias": -9.98
+          },
+          "poaHayDaviesInstant": {
+            "samples": 526,
+            "mae": 74.05,
+            "rmse": 97.38,
+            "bias": 12.73
+          },
+          "poaHayDaviesPhase6aMeanSensitivity": {
+            "samples": 526,
+            "mae": 109.26,
+            "rmse": 129.93,
+            "bias": 9.97
+          },
+          "openMeteoGtiInstantCrossCheck": {
+            "samples": 526,
+            "mae": 77.22,
+            "rmse": 98.82,
+            "bias": -10.25
+          }
+        },
+        "independentCheckHayDaviesVsOpenMeteoGti": {
+          "samples": 526,
+          "mae": 22.99,
+          "rmse": 26.22,
+          "bias": 22.98
+        },
+        "monthlyBiasWm2": {
+          "2024-09": {
+            "samples": 189,
+            "rawGhiBias": -75.99,
+            "isotropicBias": 1.56,
+            "hayDaviesBias": 20.27,
+            "openMeteoGtiBias": 1.07,
+            "hayDaviesRmse": 86.75,
+            "rawGhiRmse": 127.68
+          },
+          "2024-10": {
+            "samples": 324,
+            "rawGhiBias": -122.65,
+            "isotropicBias": -21.12,
+            "hayDaviesBias": 4,
+            "openMeteoGtiBias": -21.27,
+            "hayDaviesRmse": 99.77,
+            "rawGhiRmse": 178.36
+          },
+          "2024-11": {
+            "samples": 13,
+            "rawGhiBias": 21.48,
+            "isotropicBias": 99.85,
+            "hayDaviesBias": 120.53,
+            "openMeteoGtiBias": 99.73,
+            "hayDaviesRmse": 161.69,
+            "rawGhiRmse": 101.06
+          }
+        },
+        "elevationBinBiasWm2": {
+          "0_15": {
+            "samples": 127,
+            "rawGhiBias": -7.57,
+            "isotropicBias": 9.31,
+            "hayDaviesBias": 15.52,
+            "openMeteoGtiBias": 9.31,
+            "hayDaviesRmse": 69.28,
+            "rawGhiRmse": 64.05
+          },
+          "15_30": {
+            "samples": 133,
+            "rawGhiBias": -66.35,
+            "isotropicBias": 10.45,
+            "hayDaviesBias": 32.71,
+            "openMeteoGtiBias": 10.23,
+            "hayDaviesRmse": 111.5,
+            "rawGhiRmse": 138.1
+          },
+          "30_45": {
+            "samples": 207,
+            "rawGhiBias": -166.91,
+            "isotropicBias": -32.16,
+            "hayDaviesBias": -1.21,
+            "openMeteoGtiBias": -32.51,
+            "hayDaviesRmse": 106.09,
+            "rawGhiRmse": 204.37
+          },
+          "45_plus": {
+            "samples": 59,
+            "rawGhiBias": -160.79,
+            "isotropicBias": -19.79,
+            "hayDaviesBias": 10.56,
+            "openMeteoGtiBias": -20.45,
+            "hayDaviesRmse": 81.81,
+            "rawGhiRmse": 175.55
+          }
+        }
+      }
+    }
+  },
+  "evaluationB_pvAcForecasting": {
+    "baselines": {
+      "seasonal_naive_24h": {
+        "samples": 1154,
+        "count": 1154,
+        "mae": 30.628,
+        "rmse": 85.374,
+        "nmaePct": 3.43,
+        "mapePct": 23.59,
+        "r2": 0.8384,
+        "bias": 1.727,
+        "skillScore": null,
+        "monthlyBiasKw": {
+          "2024-09": {
+            "samples": 379,
+            "mae": 15.41,
+            "rmse": 43.08,
+            "bias": 0.48
+          },
+          "2024-10": {
+            "samples": 744,
+            "mae": 38.35,
+            "rmse": 100.72,
+            "bias": 1.53
+          },
+          "2024-11": {
+            "samples": 31,
+            "mae": 31.33,
+            "rmse": 71.91,
+            "bias": 21.66
+          }
+        },
+        "clipping500Kw": {
+          "thresholdKw": 500,
+          "actualCount": 140,
+          "predictedCount": 143,
+          "tp": 110,
+          "fp": 33,
+          "fn": 30,
+          "precision": 0.7692,
+          "recall": 0.7857,
+          "f1": 0.7774,
+          "biasOnActualEventHoursKw": -44.69
+        },
+        "clipping600Kw": {
+          "thresholdKw": 600,
+          "actualCount": 21,
+          "predictedCount": 21,
+          "tp": 10,
+          "fp": 11,
+          "fn": 11,
+          "precision": 0.4762,
+          "recall": 0.4762,
+          "f1": 0.4762,
+          "biasOnActualEventHoursKw": -96.99
+        }
+      },
+      "history_only_ridge_24h": {
+        "samples": 1154,
+        "count": 1154,
+        "mae": 31.993,
+        "rmse": 73.881,
+        "nmaePct": 3.58,
+        "mapePct": 23.29,
+        "r2": 0.879,
+        "bias": 5.56,
+        "skillScore": 0.1346,
+        "monthlyBiasKw": {
+          "2024-09": {
+            "samples": 379,
+            "mae": 19.16,
+            "rmse": 39.44,
+            "bias": 4.81
+          },
+          "2024-10": {
+            "samples": 744,
+            "mae": 38.23,
+            "rmse": 86.33,
+            "bias": 4.68
+          },
+          "2024-11": {
+            "samples": 31,
+            "mae": 39.07,
+            "rmse": 72.8,
+            "bias": 35.83
+          }
+        },
+        "clipping500Kw": {
+          "thresholdKw": 500,
+          "actualCount": 140,
+          "predictedCount": 124,
+          "tp": 94,
+          "fp": 30,
+          "fn": 46,
+          "precision": 0.7581,
+          "recall": 0.6714,
+          "f1": 0.7121,
+          "biasOnActualEventHoursKw": -59.44
+        },
+        "clipping600Kw": {
+          "thresholdKw": 600,
+          "actualCount": 21,
+          "predictedCount": 3,
+          "tp": 0,
+          "fp": 3,
+          "fn": 21,
+          "precision": 0,
+          "recall": 0,
+          "f1": null,
+          "biasOnActualEventHoursKw": -150.94
+        }
+      }
+    },
+    "acCeilingSensitivity": {
+      "A_listed_nominal_662_4kw": {
+        "id": "A_listed_nominal_662_4kw",
+        "label": "Listed nominal inverter capacity (24 × 27.6 kW)",
+        "classification": "manufacturer_metadata_nominal",
+        "acCeilingKw": 662.4,
+        "models": {
+          "gfs_seamless": {
+            "trainingCalibrated": {
+              "derateHayDaviesFaiman": {
+                "systemDerate": 0.8348,
+                "trainSamples": 1554
+              },
+              "derateIsotropicFaiman": {
+                "systemDerate": 0.8408,
+                "trainSamples": 1567
+              },
+              "derateHayDaviesNoct": {
+                "systemDerate": 0.8574,
+                "trainSamples": 1554
+              },
+              "rawGhiRidgeTrainSamples": 3460,
+              "physicsPoaRidgeTrainSamples": 3460
+            },
+            "strategies": {
+              "raw_ghi_nwp_ridge_24h": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 28.698,
+                "rmse": 65.76,
+                "nmaePct": 3.21,
+                "mapePct": 17.14,
+                "r2": 0.9042,
+                "bias": -9.378,
+                "skillScore": 0.2297,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 15.54,
+                    "rmse": 32.75,
+                    "bias": -5.81
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 35.85,
+                    "rmse": 78.07,
+                    "bias": -11.83
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 18.03,
+                    "rmse": 39.79,
+                    "bias": 6.01
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 74,
+                  "tp": 64,
+                  "fp": 10,
+                  "fn": 76,
+                  "precision": 0.8649,
+                  "recall": 0.4571,
+                  "f1": 0.5981,
+                  "biasOnActualEventHoursKw": -81.05
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -193.93
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_hay_davies": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 34.95,
+                "rmse": 73.67,
+                "nmaePct": 3.91,
+                "mapePct": 24.53,
+                "r2": 0.8797,
+                "bias": 3.364,
+                "skillScore": 0.1371,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 28.01,
+                    "rmse": 47.21,
+                    "bias": 8.73
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 39.1,
+                    "rmse": 84.87,
+                    "bias": 0.74
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 20.35,
+                    "rmse": 43.81,
+                    "bias": 0.71
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 141,
+                  "tp": 105,
+                  "fp": 36,
+                  "fn": 35,
+                  "precision": 0.7447,
+                  "recall": 0.75,
+                  "f1": 0.7473,
+                  "biasOnActualEventHoursKw": -35.16
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 13,
+                  "tp": 1,
+                  "fp": 12,
+                  "fn": 20,
+                  "precision": 0.0769,
+                  "recall": 0.0476,
+                  "f1": 0.0588,
+                  "biasOnActualEventHoursKw": -134.4
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_isotropic_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 34.99,
+                "rmse": 73.608,
+                "nmaePct": 3.92,
+                "mapePct": 24.3,
+                "r2": 0.8799,
+                "bias": -0.175,
+                "skillScore": 0.1378,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 27.26,
+                    "rmse": 45.98,
+                    "bias": 6.14
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 39.52,
+                    "rmse": 85.12,
+                    "bias": -3.29
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 20.88,
+                    "rmse": 44.1,
+                    "bias": -2.51
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 131,
+                  "tp": 101,
+                  "fp": 30,
+                  "fn": 39,
+                  "precision": 0.771,
+                  "recall": 0.7214,
+                  "f1": 0.7454,
+                  "biasOnActualEventHoursKw": -45.74
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 7,
+                  "tp": 0,
+                  "fp": 7,
+                  "fn": 21,
+                  "precision": 0,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -148.99
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_noct_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 34.774,
+                "rmse": 72.89,
+                "nmaePct": 3.89,
+                "mapePct": 24.68,
+                "r2": 0.8822,
+                "bias": 4.61,
+                "skillScore": 0.1462,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 28.27,
+                    "rmse": 48.06,
+                    "bias": 10.08
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 38.65,
+                    "rmse": 83.52,
+                    "bias": 1.92
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 21.3,
+                    "rmse": 46.01,
+                    "bias": 2.27
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 152,
+                  "tp": 110,
+                  "fp": 42,
+                  "fn": 30,
+                  "precision": 0.7237,
+                  "recall": 0.7857,
+                  "f1": 0.7534,
+                  "biasOnActualEventHoursKw": -33.92
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 8,
+                  "tp": 0,
+                  "fp": 8,
+                  "fn": 21,
+                  "precision": 0,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -132.73
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "noct_estimated"
+              },
+              "physics_poa_ridge_bias_corrected": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 26.887,
+                "rmse": 65.229,
+                "nmaePct": 3.01,
+                "mapePct": 18.03,
+                "r2": 0.9057,
+                "bias": 1.296,
+                "skillScore": 0.236,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 17.27,
+                    "rmse": 33.48,
+                    "bias": 4.52
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 32,
+                    "rmse": 77.08,
+                    "bias": -0.51
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 21.72,
+                    "rmse": 45.83,
+                    "bias": 5.18
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 135,
+                  "tp": 105,
+                  "fp": 30,
+                  "fn": 35,
+                  "precision": 0.7778,
+                  "recall": 0.75,
+                  "f1": 0.7636,
+                  "biasOnActualEventHoursKw": -35.54
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -138.99
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_trailing_pr": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 35.4,
+                "rmse": 75.667,
+                "nmaePct": 3.96,
+                "mapePct": 24.21,
+                "r2": 0.8731,
+                "bias": -5.58,
+                "skillScore": 0.1137,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 25.85,
+                    "rmse": 44.9,
+                    "bias": -1.33
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 40.9,
+                    "rmse": 88.18,
+                    "bias": -7.98
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 20.16,
+                    "rmse": 43.35,
+                    "bias": 0.03
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 105,
+                  "tp": 86,
+                  "fp": 19,
+                  "fn": 54,
+                  "precision": 0.819,
+                  "recall": 0.6143,
+                  "f1": 0.702,
+                  "biasOnActualEventHoursKw": -66.25
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 3,
+                  "tp": 0,
+                  "fp": 3,
+                  "fn": 21,
+                  "precision": 0,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -171.93
+                },
+                "insufficientHistoryFallbackHours": 0,
+                "trailingPrWindowHours": 336,
+                "trailingPrMinSamples": 20,
+                "trailingPrBounds": [
+                  0.5,
+                  1.3
+                ],
+                "meanPrUsed": 0.9425,
+                "minPrUsed": 0.8589,
+                "maxPrUsed": 0.9996
+              },
+              "oracle_perfect_weather_diagnostic": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 17.314,
+                "rmse": 46.94,
+                "nmaePct": 1.94,
+                "mapePct": 10.66,
+                "r2": 0.9512,
+                "bias": 10.207,
+                "skillScore": 0.4502,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 13.68,
+                    "rmse": 23.59,
+                    "bias": 11.52
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 19.7,
+                    "rmse": 55.95,
+                    "bias": 10.11
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 4.5,
+                    "rmse": 9.36,
+                    "bias": -3.56
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 160,
+                  "tp": 134,
+                  "fp": 26,
+                  "fn": 6,
+                  "precision": 0.8375,
+                  "recall": 0.9571,
+                  "f1": 0.8933,
+                  "biasOnActualEventHoursKw": 19.56
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 55,
+                  "tp": 12,
+                  "fp": 43,
+                  "fn": 9,
+                  "precision": 0.2182,
+                  "recall": 0.5714,
+                  "f1": 0.3158,
+                  "biasOnActualEventHoursKw": -44.12
+                },
+                "isOracleDiagnostic": true,
+                "warning": "NON-OPERATIONAL ORACLE DIAGNOSTIC — uses observed target-hour POA and ambient temperature.",
+                "obsPoaMissingHoursInTest": 116
+              }
+            }
+          },
+          "icon_seamless": {
+            "trainingCalibrated": {
+              "derateHayDaviesFaiman": {
+                "systemDerate": 0.8645,
+                "trainSamples": 1537
+              },
+              "derateIsotropicFaiman": {
+                "systemDerate": 0.8696,
+                "trainSamples": 1556
+              },
+              "derateHayDaviesNoct": {
+                "systemDerate": 0.8789,
+                "trainSamples": 1537
+              },
+              "rawGhiRidgeTrainSamples": 3460,
+              "physicsPoaRidgeTrainSamples": 3460
+            },
+            "strategies": {
+              "raw_ghi_nwp_ridge_24h": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 26.896,
+                "rmse": 63.384,
+                "nmaePct": 3.01,
+                "mapePct": 15.66,
+                "r2": 0.911,
+                "bias": -8.897,
+                "skillScore": 0.2576,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 14.21,
+                    "rmse": 32.74,
+                    "bias": -6.82
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 33.26,
+                    "rmse": 74.35,
+                    "bias": -10.1
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 29.11,
+                    "rmse": 61.52,
+                    "bias": -5.48
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 80,
+                  "tp": 75,
+                  "fp": 5,
+                  "fn": 65,
+                  "precision": 0.9375,
+                  "recall": 0.5357,
+                  "f1": 0.6818,
+                  "biasOnActualEventHoursKw": -73.81
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -185.04
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_hay_davies": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 38.711,
+                "rmse": 78.791,
+                "nmaePct": 4.33,
+                "mapePct": 27.84,
+                "r2": 0.8624,
+                "bias": 11.897,
+                "skillScore": 0.0771,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 32.96,
+                    "rmse": 57.02,
+                    "bias": 11.87
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 41.56,
+                    "rmse": 87.8,
+                    "bias": 12.51
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 40.67,
+                    "rmse": 79.49,
+                    "bias": -2.48
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 161,
+                  "tp": 116,
+                  "fp": 45,
+                  "fn": 24,
+                  "precision": 0.7205,
+                  "recall": 0.8286,
+                  "f1": 0.7708,
+                  "biasOnActualEventHoursKw": -17.17
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 34,
+                  "tp": 4,
+                  "fp": 30,
+                  "fn": 17,
+                  "precision": 0.1176,
+                  "recall": 0.1905,
+                  "f1": 0.1455,
+                  "biasOnActualEventHoursKw": -120.45
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_isotropic_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 38.316,
+                "rmse": 77.833,
+                "nmaePct": 4.29,
+                "mapePct": 27.32,
+                "r2": 0.8657,
+                "bias": 8.36,
+                "skillScore": 0.0883,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 32.36,
+                    "rmse": 55.87,
+                    "bias": 9.55
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 41.3,
+                    "rmse": 86.87,
+                    "bias": 8.32
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 39.41,
+                    "rmse": 79.01,
+                    "bias": -5.27
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 155,
+                  "tp": 112,
+                  "fp": 43,
+                  "fn": 28,
+                  "precision": 0.7226,
+                  "recall": 0.8,
+                  "f1": 0.7593,
+                  "biasOnActualEventHoursKw": -26.75
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 26,
+                  "tp": 4,
+                  "fp": 22,
+                  "fn": 17,
+                  "precision": 0.1538,
+                  "recall": 0.1905,
+                  "f1": 0.1702,
+                  "biasOnActualEventHoursKw": -134.73
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_noct_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 38.459,
+                "rmse": 77.606,
+                "nmaePct": 4.31,
+                "mapePct": 27.86,
+                "r2": 0.8665,
+                "bias": 12.456,
+                "skillScore": 0.091,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 32.96,
+                    "rmse": 57.34,
+                    "bias": 13.17
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 41.16,
+                    "rmse": 86.03,
+                    "bias": 12.69
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 40.97,
+                    "rmse": 79.85,
+                    "bias": -1.99
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 165,
+                  "tp": 115,
+                  "fp": 50,
+                  "fn": 25,
+                  "precision": 0.697,
+                  "recall": 0.8214,
+                  "f1": 0.7541,
+                  "biasOnActualEventHoursKw": -17.75
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 25,
+                  "tp": 1,
+                  "fp": 24,
+                  "fn": 20,
+                  "precision": 0.04,
+                  "recall": 0.0476,
+                  "f1": 0.0435,
+                  "biasOnActualEventHoursKw": -124.29
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "noct_estimated"
+              },
+              "physics_poa_ridge_bias_corrected": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 28.473,
+                "rmse": 65.714,
+                "nmaePct": 3.19,
+                "mapePct": 19.61,
+                "r2": 0.9043,
+                "bias": 8.721,
+                "skillScore": 0.2303,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 21.25,
+                    "rmse": 39.21,
+                    "bias": 8.33
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 31.97,
+                    "rmse": 75.7,
+                    "bias": 9.25
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 32.91,
+                    "rmse": 66.51,
+                    "bias": 0.78
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 143,
+                  "tp": 111,
+                  "fp": 32,
+                  "fn": 29,
+                  "precision": 0.7762,
+                  "recall": 0.7929,
+                  "f1": 0.7845,
+                  "biasOnActualEventHoursKw": -18.37
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 23,
+                  "tp": 4,
+                  "fp": 19,
+                  "fn": 17,
+                  "precision": 0.1739,
+                  "recall": 0.1905,
+                  "f1": 0.1818,
+                  "biasOnActualEventHoursKw": -115.62
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_trailing_pr": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 38.77,
+                "rmse": 78.069,
+                "nmaePct": 4.34,
+                "mapePct": 26.53,
+                "r2": 0.8649,
+                "bias": -4.574,
+                "skillScore": 0.0856,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 29.75,
+                    "rmse": 53.01,
+                    "bias": -0.81
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 43.37,
+                    "rmse": 88.05,
+                    "bias": -6.32
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 38.75,
+                    "rmse": 80.25,
+                    "bias": -8.63
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 93,
+                  "tp": 79,
+                  "fp": 14,
+                  "fn": 61,
+                  "precision": 0.8495,
+                  "recall": 0.5643,
+                  "f1": 0.6781,
+                  "biasOnActualEventHoursKw": -71.56
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -189.78
+                },
+                "insufficientHistoryFallbackHours": 0,
+                "trailingPrWindowHours": 336,
+                "trailingPrMinSamples": 20,
+                "trailingPrBounds": [
+                  0.5,
+                  1.3
+                ],
+                "meanPrUsed": 0.8972,
+                "minPrUsed": 0.794,
+                "maxPrUsed": 0.9451
+              },
+              "oracle_perfect_weather_diagnostic": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 17.314,
+                "rmse": 46.94,
+                "nmaePct": 1.94,
+                "mapePct": 10.66,
+                "r2": 0.9512,
+                "bias": 10.207,
+                "skillScore": 0.4502,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 13.68,
+                    "rmse": 23.59,
+                    "bias": 11.52
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 19.7,
+                    "rmse": 55.95,
+                    "bias": 10.11
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 4.5,
+                    "rmse": 9.36,
+                    "bias": -3.56
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 160,
+                  "tp": 134,
+                  "fp": 26,
+                  "fn": 6,
+                  "precision": 0.8375,
+                  "recall": 0.9571,
+                  "f1": 0.8933,
+                  "biasOnActualEventHoursKw": 19.56
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 55,
+                  "tp": 12,
+                  "fp": 43,
+                  "fn": 9,
+                  "precision": 0.2182,
+                  "recall": 0.5714,
+                  "f1": 0.3158,
+                  "biasOnActualEventHoursKw": -44.12
+                },
+                "isOracleDiagnostic": true,
+                "warning": "NON-OPERATIONAL ORACLE DIAGNOSTIC — uses observed target-hour POA and ambient temperature.",
+                "obsPoaMissingHoursInTest": 116
+              }
+            }
+          },
+          "ecmwf_ifs025": {
+            "trainingCalibrated": {
+              "derateHayDaviesFaiman": {
+                "systemDerate": 0.8723,
+                "trainSamples": 1581
+              },
+              "derateIsotropicFaiman": {
+                "systemDerate": 0.8795,
+                "trainSamples": 1581
+              },
+              "derateHayDaviesNoct": {
+                "systemDerate": 0.8857,
+                "trainSamples": 1581
+              },
+              "rawGhiRidgeTrainSamples": 3460,
+              "physicsPoaRidgeTrainSamples": 3460
+            },
+            "strategies": {
+              "raw_ghi_nwp_ridge_24h": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 26.455,
+                "rmse": 62.556,
+                "nmaePct": 2.96,
+                "mapePct": 16.01,
+                "r2": 0.9133,
+                "bias": -8.31,
+                "skillScore": 0.2673,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 12.57,
+                    "rmse": 26.52,
+                    "bias": -6.21
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 33.76,
+                    "rmse": 75.07,
+                    "bias": -10.18
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 20.77,
+                    "rmse": 42.83,
+                    "bias": 10.89
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 69,
+                  "tp": 66,
+                  "fp": 3,
+                  "fn": 74,
+                  "precision": 0.9565,
+                  "recall": 0.4714,
+                  "f1": 0.6316,
+                  "biasOnActualEventHoursKw": -77.17
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -183.41
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_hay_davies": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 37.234,
+                "rmse": 74.703,
+                "nmaePct": 4.17,
+                "mapePct": 28.05,
+                "r2": 0.8763,
+                "bias": 7.716,
+                "skillScore": 0.125,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 30.5,
+                    "rmse": 50.92,
+                    "bias": 9.27
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 40.73,
+                    "rmse": 84.64,
+                    "bias": 6.17
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 35.7,
+                    "rmse": 63.92,
+                    "bias": 25.74
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 146,
+                  "tp": 106,
+                  "fp": 40,
+                  "fn": 34,
+                  "precision": 0.726,
+                  "recall": 0.7571,
+                  "f1": 0.7413,
+                  "biasOnActualEventHoursKw": -36.59
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 9,
+                  "tp": 1,
+                  "fp": 8,
+                  "fn": 20,
+                  "precision": 0.1111,
+                  "recall": 0.0476,
+                  "f1": 0.0667,
+                  "biasOnActualEventHoursKw": -139.91
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_isotropic_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 36.928,
+                "rmse": 73.699,
+                "nmaePct": 4.14,
+                "mapePct": 27.28,
+                "r2": 0.8796,
+                "bias": 2.517,
+                "skillScore": 0.1368,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 29.7,
+                    "rmse": 49.18,
+                    "bias": 5.21
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 40.8,
+                    "rmse": 83.98,
+                    "bias": 0.38
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 32.23,
+                    "rmse": 58.07,
+                    "bias": 20.84
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 121,
+                  "tp": 99,
+                  "fp": 22,
+                  "fn": 41,
+                  "precision": 0.8182,
+                  "recall": 0.7071,
+                  "f1": 0.7586,
+                  "biasOnActualEventHoursKw": -51.89
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -159.78
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_noct_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 37.144,
+                "rmse": 74.072,
+                "nmaePct": 4.16,
+                "mapePct": 28.16,
+                "r2": 0.8784,
+                "bias": 8.485,
+                "skillScore": 0.1324,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 30.32,
+                    "rmse": 51,
+                    "bias": 9.83
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 40.68,
+                    "rmse": 83.75,
+                    "bias": 7.09
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 35.75,
+                    "rmse": 64,
+                    "bias": 25.48
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 149,
+                  "tp": 110,
+                  "fp": 39,
+                  "fn": 30,
+                  "precision": 0.7383,
+                  "recall": 0.7857,
+                  "f1": 0.7612,
+                  "biasOnActualEventHoursKw": -35.85
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 1,
+                  "tp": 0,
+                  "fp": 1,
+                  "fn": 21,
+                  "precision": 0,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -139.14
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "noct_estimated"
+              },
+              "physics_poa_ridge_bias_corrected": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 26.476,
+                "rmse": 62.754,
+                "nmaePct": 2.96,
+                "mapePct": 19.14,
+                "r2": 0.9127,
+                "bias": 4.437,
+                "skillScore": 0.265,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 17.36,
+                    "rmse": 31.13,
+                    "bias": 4.31
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 31.05,
+                    "rmse": 73.99,
+                    "bias": 3.84
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 28.1,
+                    "rmse": 57.99,
+                    "bias": 20.27
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 142,
+                  "tp": 113,
+                  "fp": 29,
+                  "fn": 27,
+                  "precision": 0.7958,
+                  "recall": 0.8071,
+                  "f1": 0.8014,
+                  "biasOnActualEventHoursKw": -31.11
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 3,
+                  "tp": 1,
+                  "fp": 2,
+                  "fn": 20,
+                  "precision": 0.3333,
+                  "recall": 0.0476,
+                  "f1": 0.0833,
+                  "biasOnActualEventHoursKw": -126.6
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_trailing_pr": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 38.317,
+                "rmse": 75.681,
+                "nmaePct": 4.29,
+                "mapePct": 27.37,
+                "r2": 0.873,
+                "bias": -4.894,
+                "skillScore": 0.1135,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 29.52,
+                    "rmse": 48.72,
+                    "bias": -2.11
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 43.01,
+                    "rmse": 86.76,
+                    "bias": -7.44
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 33.3,
+                    "rmse": 59.55,
+                    "bias": 22.11
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 74,
+                  "tp": 64,
+                  "fp": 10,
+                  "fn": 76,
+                  "precision": 0.8649,
+                  "recall": 0.4571,
+                  "f1": 0.5981,
+                  "biasOnActualEventHoursKw": -78.82
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -193.46
+                },
+                "insufficientHistoryFallbackHours": 0,
+                "trailingPrWindowHours": 336,
+                "trailingPrMinSamples": 20,
+                "trailingPrBounds": [
+                  0.5,
+                  1.3
+                ],
+                "meanPrUsed": 0.92,
+                "minPrUsed": 0.8369,
+                "maxPrUsed": 0.9677
+              },
+              "oracle_perfect_weather_diagnostic": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 17.314,
+                "rmse": 46.94,
+                "nmaePct": 1.94,
+                "mapePct": 10.66,
+                "r2": 0.9512,
+                "bias": 10.207,
+                "skillScore": 0.4502,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 13.68,
+                    "rmse": 23.59,
+                    "bias": 11.52
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 19.7,
+                    "rmse": 55.95,
+                    "bias": 10.11
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 4.5,
+                    "rmse": 9.36,
+                    "bias": -3.56
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 160,
+                  "tp": 134,
+                  "fp": 26,
+                  "fn": 6,
+                  "precision": 0.8375,
+                  "recall": 0.9571,
+                  "f1": 0.8933,
+                  "biasOnActualEventHoursKw": 19.56
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 55,
+                  "tp": 12,
+                  "fp": 43,
+                  "fn": 9,
+                  "precision": 0.2182,
+                  "recall": 0.5714,
+                  "f1": 0.3158,
+                  "biasOnActualEventHoursKw": -44.12
+                },
+                "isOracleDiagnostic": true,
+                "warning": "NON-OPERATIONAL ORACLE DIAGNOSTIC — uses observed target-hour POA and ambient temperature.",
+                "obsPoaMissingHoursInTest": 116
+              }
+            }
+          }
+        }
+      },
+      "B_train_calibrated_ceiling": {
+        "id": "B_train_calibrated_ceiling",
+        "label": "Training-calibrated effective AC ceiling (max of train hours <= 2024-07-29)",
+        "classification": "training_period_calibrated_only",
+        "acCeilingKw": 704.8,
+        "trainStats": {
+          "samples": 3460,
+          "maxKw": 704.8,
+          "p999Kw": 703.68,
+          "p995Kw": 696.32,
+          "p99Kw": 691.68,
+          "hoursAboveListedNominal": 165,
+          "hoursAbove700Kw": 10
+        },
+        "models": {
+          "gfs_seamless": {
+            "trainingCalibrated": {
+              "derateHayDaviesFaiman": {
+                "systemDerate": 0.8475,
+                "trainSamples": 1698
+              },
+              "derateIsotropicFaiman": {
+                "systemDerate": 0.8542,
+                "trainSamples": 1711
+              },
+              "derateHayDaviesNoct": {
+                "systemDerate": 0.8715,
+                "trainSamples": 1698
+              },
+              "rawGhiRidgeTrainSamples": 3460,
+              "physicsPoaRidgeTrainSamples": 3460
+            },
+            "strategies": {
+              "raw_ghi_nwp_ridge_24h": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 28.698,
+                "rmse": 65.76,
+                "nmaePct": 3.21,
+                "mapePct": 17.14,
+                "r2": 0.9042,
+                "bias": -9.378,
+                "skillScore": 0.2297,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 15.54,
+                    "rmse": 32.75,
+                    "bias": -5.81
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 35.85,
+                    "rmse": 78.07,
+                    "bias": -11.83
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 18.03,
+                    "rmse": 39.79,
+                    "bias": 6.01
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 74,
+                  "tp": 64,
+                  "fp": 10,
+                  "fn": 76,
+                  "precision": 0.8649,
+                  "recall": 0.4571,
+                  "f1": 0.5981,
+                  "biasOnActualEventHoursKw": -81.05
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -193.93
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_hay_davies": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 35.398,
+                "rmse": 74.308,
+                "nmaePct": 3.96,
+                "mapePct": 24.92,
+                "r2": 0.8776,
+                "bias": 5.714,
+                "skillScore": 0.1296,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 29.12,
+                    "rmse": 48.78,
+                    "bias": 11.39
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 39.21,
+                    "rmse": 85.27,
+                    "bias": 2.98
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 20.55,
+                    "rmse": 44.21,
+                    "bias": 1.89
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 150,
+                  "tp": 107,
+                  "fp": 43,
+                  "fn": 33,
+                  "precision": 0.7133,
+                  "recall": 0.7643,
+                  "f1": 0.7379,
+                  "biasOnActualEventHoursKw": -27.12
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 25,
+                  "tp": 2,
+                  "fp": 23,
+                  "fn": 19,
+                  "precision": 0.08,
+                  "recall": 0.0952,
+                  "f1": 0.087,
+                  "biasOnActualEventHoursKw": -126.57
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_isotropic_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 35.283,
+                "rmse": 73.968,
+                "nmaePct": 3.95,
+                "mapePct": 24.59,
+                "r2": 0.8787,
+                "bias": 2.23,
+                "skillScore": 0.1336,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 28.26,
+                    "rmse": 47.27,
+                    "bias": 8.87
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 39.47,
+                    "rmse": 85.25,
+                    "bias": -1.01
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 20.73,
+                    "rmse": 44.05,
+                    "bias": -1.33
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 138,
+                  "tp": 103,
+                  "fp": 35,
+                  "fn": 37,
+                  "precision": 0.7464,
+                  "recall": 0.7357,
+                  "f1": 0.741,
+                  "biasOnActualEventHoursKw": -37.49
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 15,
+                  "tp": 1,
+                  "fp": 14,
+                  "fn": 20,
+                  "precision": 0.0667,
+                  "recall": 0.0476,
+                  "f1": 0.0556,
+                  "biasOnActualEventHoursKw": -141.02
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_noct_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 35.297,
+                "rmse": 73.668,
+                "nmaePct": 3.95,
+                "mapePct": 25.13,
+                "r2": 0.8797,
+                "bias": 7.17,
+                "skillScore": 0.1371,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 29.4,
+                    "rmse": 49.91,
+                    "bias": 12.97
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 38.87,
+                    "rmse": 84.01,
+                    "bias": 4.36
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 21.49,
+                    "rmse": 46.66,
+                    "bias": 3.57
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 155,
+                  "tp": 110,
+                  "fp": 45,
+                  "fn": 30,
+                  "precision": 0.7097,
+                  "recall": 0.7857,
+                  "f1": 0.7458,
+                  "biasOnActualEventHoursKw": -25.21
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 18,
+                  "tp": 0,
+                  "fp": 18,
+                  "fn": 21,
+                  "precision": 0,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -124.23
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "noct_estimated"
+              },
+              "physics_poa_ridge_bias_corrected": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 26.886,
+                "rmse": 65.171,
+                "nmaePct": 3.01,
+                "mapePct": 18.04,
+                "r2": 0.9059,
+                "bias": 1.279,
+                "skillScore": 0.2366,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 17.25,
+                    "rmse": 33.47,
+                    "bias": 4.49
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 32.01,
+                    "rmse": 77,
+                    "bias": -0.52
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 21.71,
+                    "rmse": 45.83,
+                    "bias": 5.19
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 135,
+                  "tp": 105,
+                  "fp": 30,
+                  "fn": 35,
+                  "precision": 0.7778,
+                  "recall": 0.75,
+                  "f1": 0.7636,
+                  "biasOnActualEventHoursKw": -35.84
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -139.5
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_trailing_pr": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 35.402,
+                "rmse": 75.661,
+                "nmaePct": 3.96,
+                "mapePct": 24.22,
+                "r2": 0.8731,
+                "bias": -5.512,
+                "skillScore": 0.1138,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 25.85,
+                    "rmse": 44.87,
+                    "bias": -1.12
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 40.9,
+                    "rmse": 88.18,
+                    "bias": -7.98
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 20.16,
+                    "rmse": 43.35,
+                    "bias": 0.03
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 106,
+                  "tp": 86,
+                  "fp": 20,
+                  "fn": 54,
+                  "precision": 0.8113,
+                  "recall": 0.6143,
+                  "f1": 0.6992,
+                  "biasOnActualEventHoursKw": -66.03
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 3,
+                  "tp": 0,
+                  "fp": 3,
+                  "fn": 21,
+                  "precision": 0,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -171.93
+                },
+                "insufficientHistoryFallbackHours": 0,
+                "trailingPrWindowHours": 336,
+                "trailingPrMinSamples": 20,
+                "trailingPrBounds": [
+                  0.5,
+                  1.3
+                ],
+                "meanPrUsed": 0.9288,
+                "minPrUsed": 0.8461,
+                "maxPrUsed": 0.9846
+              },
+              "oracle_perfect_weather_diagnostic": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 17.314,
+                "rmse": 46.94,
+                "nmaePct": 1.94,
+                "mapePct": 10.66,
+                "r2": 0.9512,
+                "bias": 10.207,
+                "skillScore": 0.4502,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 13.68,
+                    "rmse": 23.59,
+                    "bias": 11.52
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 19.7,
+                    "rmse": 55.95,
+                    "bias": 10.11
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 4.5,
+                    "rmse": 9.36,
+                    "bias": -3.56
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 160,
+                  "tp": 134,
+                  "fp": 26,
+                  "fn": 6,
+                  "precision": 0.8375,
+                  "recall": 0.9571,
+                  "f1": 0.8933,
+                  "biasOnActualEventHoursKw": 19.56
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 55,
+                  "tp": 12,
+                  "fp": 43,
+                  "fn": 9,
+                  "precision": 0.2182,
+                  "recall": 0.5714,
+                  "f1": 0.3158,
+                  "biasOnActualEventHoursKw": -44.12
+                },
+                "isOracleDiagnostic": true,
+                "warning": "NON-OPERATIONAL ORACLE DIAGNOSTIC — uses observed target-hour POA and ambient temperature.",
+                "obsPoaMissingHoursInTest": 116
+              }
+            }
+          },
+          "icon_seamless": {
+            "trainingCalibrated": {
+              "derateHayDaviesFaiman": {
+                "systemDerate": 0.8765,
+                "trainSamples": 1681
+              },
+              "derateIsotropicFaiman": {
+                "systemDerate": 0.882,
+                "trainSamples": 1700
+              },
+              "derateHayDaviesNoct": {
+                "systemDerate": 0.8925,
+                "trainSamples": 1681
+              },
+              "rawGhiRidgeTrainSamples": 3460,
+              "physicsPoaRidgeTrainSamples": 3460
+            },
+            "strategies": {
+              "raw_ghi_nwp_ridge_24h": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 26.896,
+                "rmse": 63.384,
+                "nmaePct": 3.01,
+                "mapePct": 15.66,
+                "r2": 0.911,
+                "bias": -8.897,
+                "skillScore": 0.2576,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 14.21,
+                    "rmse": 32.74,
+                    "bias": -6.82
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 33.26,
+                    "rmse": 74.35,
+                    "bias": -10.1
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 29.11,
+                    "rmse": 61.52,
+                    "bias": -5.48
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 80,
+                  "tp": 75,
+                  "fp": 5,
+                  "fn": 65,
+                  "precision": 0.9375,
+                  "recall": 0.5357,
+                  "f1": 0.6818,
+                  "biasOnActualEventHoursKw": -73.81
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -185.04
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_hay_davies": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 39.441,
+                "rmse": 79.939,
+                "nmaePct": 4.42,
+                "mapePct": 28.39,
+                "r2": 0.8584,
+                "bias": 14.159,
+                "skillScore": 0.0637,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 34.11,
+                    "rmse": 58.73,
+                    "bias": 14.33
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 42.09,
+                    "rmse": 88.83,
+                    "bias": 14.72
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 40.99,
+                    "rmse": 79.57,
+                    "bias": -1.45
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 170,
+                  "tp": 116,
+                  "fp": 54,
+                  "fn": 24,
+                  "precision": 0.6824,
+                  "recall": 0.8286,
+                  "f1": 0.7484,
+                  "biasOnActualEventHoursKw": -9.58
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 42,
+                  "tp": 5,
+                  "fp": 37,
+                  "fn": 16,
+                  "precision": 0.119,
+                  "recall": 0.2381,
+                  "f1": 0.1587,
+                  "biasOnActualEventHoursKw": -113.11
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_isotropic_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 38.897,
+                "rmse": 78.751,
+                "nmaePct": 4.36,
+                "mapePct": 27.8,
+                "r2": 0.8625,
+                "bias": 10.633,
+                "skillScore": 0.0776,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 33.44,
+                    "rmse": 57.4,
+                    "bias": 12.05
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 41.64,
+                    "rmse": 87.64,
+                    "bias": 10.53
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 39.73,
+                    "rmse": 78.93,
+                    "bias": -4.25
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 160,
+                  "tp": 116,
+                  "fp": 44,
+                  "fn": 24,
+                  "precision": 0.725,
+                  "recall": 0.8286,
+                  "f1": 0.7733,
+                  "biasOnActualEventHoursKw": -19.09
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 35,
+                  "tp": 4,
+                  "fp": 31,
+                  "fn": 17,
+                  "precision": 0.1143,
+                  "recall": 0.1905,
+                  "f1": 0.1429,
+                  "biasOnActualEventHoursKw": -127.39
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_noct_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 39.308,
+                "rmse": 78.916,
+                "nmaePct": 4.4,
+                "mapePct": 28.49,
+                "r2": 0.862,
+                "bias": 14.987,
+                "skillScore": 0.0756,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 34.32,
+                    "rmse": 59.38,
+                    "bias": 15.94
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 41.76,
+                    "rmse": 87.16,
+                    "bias": 15.16
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 41.34,
+                    "rmse": 79.97,
+                    "bias": -0.83
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 169,
+                  "tp": 117,
+                  "fp": 52,
+                  "fn": 23,
+                  "precision": 0.6923,
+                  "recall": 0.8357,
+                  "f1": 0.7573,
+                  "biasOnActualEventHoursKw": -9.3
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 42,
+                  "tp": 3,
+                  "fp": 39,
+                  "fn": 18,
+                  "precision": 0.0714,
+                  "recall": 0.1429,
+                  "f1": 0.0952,
+                  "biasOnActualEventHoursKw": -116.17
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "noct_estimated"
+              },
+              "physics_poa_ridge_bias_corrected": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 28.421,
+                "rmse": 65.534,
+                "nmaePct": 3.18,
+                "mapePct": 19.58,
+                "r2": 0.9048,
+                "bias": 8.496,
+                "skillScore": 0.2324,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 21.12,
+                    "rmse": 39.08,
+                    "bias": 8.14
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 31.95,
+                    "rmse": 75.5,
+                    "bias": 9
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 32.82,
+                    "rmse": 66.35,
+                    "bias": 0.63
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 143,
+                  "tp": 111,
+                  "fp": 32,
+                  "fn": 29,
+                  "precision": 0.7762,
+                  "recall": 0.7929,
+                  "f1": 0.7845,
+                  "biasOnActualEventHoursKw": -19.33
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 21,
+                  "tp": 4,
+                  "fp": 17,
+                  "fn": 17,
+                  "precision": 0.1905,
+                  "recall": 0.1905,
+                  "f1": 0.1905,
+                  "biasOnActualEventHoursKw": -116.97
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_trailing_pr": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 38.767,
+                "rmse": 78.061,
+                "nmaePct": 4.34,
+                "mapePct": 26.53,
+                "r2": 0.8649,
+                "bias": -4.554,
+                "skillScore": 0.0857,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 29.74,
+                    "rmse": 52.98,
+                    "bias": -0.75
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 43.37,
+                    "rmse": 88.05,
+                    "bias": -6.32
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 38.75,
+                    "rmse": 80.25,
+                    "bias": -8.63
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 93,
+                  "tp": 79,
+                  "fp": 14,
+                  "fn": 61,
+                  "precision": 0.8495,
+                  "recall": 0.5643,
+                  "f1": 0.6781,
+                  "biasOnActualEventHoursKw": -71.5
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -189.78
+                },
+                "insufficientHistoryFallbackHours": 0,
+                "trailingPrWindowHours": 336,
+                "trailingPrMinSamples": 20,
+                "trailingPrBounds": [
+                  0.5,
+                  1.3
+                ],
+                "meanPrUsed": 0.8851,
+                "minPrUsed": 0.7832,
+                "maxPrUsed": 0.9325
+              },
+              "oracle_perfect_weather_diagnostic": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 17.314,
+                "rmse": 46.94,
+                "nmaePct": 1.94,
+                "mapePct": 10.66,
+                "r2": 0.9512,
+                "bias": 10.207,
+                "skillScore": 0.4502,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 13.68,
+                    "rmse": 23.59,
+                    "bias": 11.52
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 19.7,
+                    "rmse": 55.95,
+                    "bias": 10.11
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 4.5,
+                    "rmse": 9.36,
+                    "bias": -3.56
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 160,
+                  "tp": 134,
+                  "fp": 26,
+                  "fn": 6,
+                  "precision": 0.8375,
+                  "recall": 0.9571,
+                  "f1": 0.8933,
+                  "biasOnActualEventHoursKw": 19.56
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 55,
+                  "tp": 12,
+                  "fp": 43,
+                  "fn": 9,
+                  "precision": 0.2182,
+                  "recall": 0.5714,
+                  "f1": 0.3158,
+                  "biasOnActualEventHoursKw": -44.12
+                },
+                "isOracleDiagnostic": true,
+                "warning": "NON-OPERATIONAL ORACLE DIAGNOSTIC — uses observed target-hour POA and ambient temperature.",
+                "obsPoaMissingHoursInTest": 116
+              }
+            }
+          },
+          "ecmwf_ifs025": {
+            "trainingCalibrated": {
+              "derateHayDaviesFaiman": {
+                "systemDerate": 0.8864,
+                "trainSamples": 1725
+              },
+              "derateIsotropicFaiman": {
+                "systemDerate": 0.8948,
+                "trainSamples": 1725
+              },
+              "derateHayDaviesNoct": {
+                "systemDerate": 0.9009,
+                "trainSamples": 1725
+              },
+              "rawGhiRidgeTrainSamples": 3460,
+              "physicsPoaRidgeTrainSamples": 3460
+            },
+            "strategies": {
+              "raw_ghi_nwp_ridge_24h": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 26.455,
+                "rmse": 62.556,
+                "nmaePct": 2.96,
+                "mapePct": 16.01,
+                "r2": 0.9133,
+                "bias": -8.31,
+                "skillScore": 0.2673,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 12.57,
+                    "rmse": 26.52,
+                    "bias": -6.21
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 33.76,
+                    "rmse": 75.07,
+                    "bias": -10.18
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 20.77,
+                    "rmse": 42.83,
+                    "bias": 10.89
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 69,
+                  "tp": 66,
+                  "fp": 3,
+                  "fn": 74,
+                  "precision": 0.9565,
+                  "recall": 0.4714,
+                  "f1": 0.6316,
+                  "biasOnActualEventHoursKw": -77.17
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -183.41
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_hay_davies": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 37.7,
+                "rmse": 75.606,
+                "nmaePct": 4.22,
+                "mapePct": 28.54,
+                "r2": 0.8733,
+                "bias": 10.283,
+                "skillScore": 0.1144,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 31.37,
+                    "rmse": 52.53,
+                    "bias": 12.09
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 40.96,
+                    "rmse": 85.32,
+                    "bias": 8.65
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 36.79,
+                    "rmse": 66.03,
+                    "bias": 27.4
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 154,
+                  "tp": 111,
+                  "fp": 43,
+                  "fn": 29,
+                  "precision": 0.7208,
+                  "recall": 0.7929,
+                  "f1": 0.7551,
+                  "biasOnActualEventHoursKw": -28.07
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 17,
+                  "tp": 3,
+                  "fp": 14,
+                  "fn": 18,
+                  "precision": 0.1765,
+                  "recall": 0.1429,
+                  "f1": 0.1579,
+                  "biasOnActualEventHoursKw": -131.68
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_isotropic_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 37.147,
+                "rmse": 74.169,
+                "nmaePct": 4.16,
+                "mapePct": 27.65,
+                "r2": 0.8781,
+                "bias": 5.189,
+                "skillScore": 0.1312,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 30.31,
+                    "rmse": 50.33,
+                    "bias": 8.18
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 40.79,
+                    "rmse": 84.22,
+                    "bias": 2.94
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 33.34,
+                    "rmse": 59.92,
+                    "bias": 22.54
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 136,
+                  "tp": 103,
+                  "fp": 33,
+                  "fn": 37,
+                  "precision": 0.7574,
+                  "recall": 0.7357,
+                  "f1": 0.7464,
+                  "biasOnActualEventHoursKw": -42.99
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 3,
+                  "tp": 0,
+                  "fp": 3,
+                  "fn": 21,
+                  "precision": 0,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -151.27
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_noct_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 37.647,
+                "rmse": 75.092,
+                "nmaePct": 4.22,
+                "mapePct": 28.68,
+                "r2": 0.875,
+                "bias": 11.223,
+                "skillScore": 0.1204,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 31.19,
+                    "rmse": 52.78,
+                    "bias": 12.84
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 40.97,
+                    "rmse": 84.53,
+                    "bias": 9.73
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 36.91,
+                    "rmse": 66.18,
+                    "bias": 27.23
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 156,
+                  "tp": 111,
+                  "fp": 45,
+                  "fn": 29,
+                  "precision": 0.7115,
+                  "recall": 0.7929,
+                  "f1": 0.75,
+                  "biasOnActualEventHoursKw": -26.79
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 11,
+                  "tp": 1,
+                  "fp": 10,
+                  "fn": 20,
+                  "precision": 0.0909,
+                  "recall": 0.0476,
+                  "f1": 0.0625,
+                  "biasOnActualEventHoursKw": -130.39
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "noct_estimated"
+              },
+              "physics_poa_ridge_bias_corrected": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 26.477,
+                "rmse": 62.671,
+                "nmaePct": 2.96,
+                "mapePct": 19.13,
+                "r2": 0.9129,
+                "bias": 4.218,
+                "skillScore": 0.2659,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 17.28,
+                    "rmse": 31.05,
+                    "bias": 4.06
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 31.1,
+                    "rmse": 73.91,
+                    "bias": 3.64
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 27.91,
+                    "rmse": 57.55,
+                    "bias": 19.97
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 141,
+                  "tp": 112,
+                  "fp": 29,
+                  "fn": 28,
+                  "precision": 0.7943,
+                  "recall": 0.8,
+                  "f1": 0.7972,
+                  "biasOnActualEventHoursKw": -31.95
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 2,
+                  "tp": 1,
+                  "fp": 1,
+                  "fn": 20,
+                  "precision": 0.5,
+                  "recall": 0.0476,
+                  "f1": 0.087,
+                  "biasOnActualEventHoursKw": -127.8
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_trailing_pr": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 38.321,
+                "rmse": 75.679,
+                "nmaePct": 4.29,
+                "mapePct": 27.37,
+                "r2": 0.8731,
+                "bias": -4.954,
+                "skillScore": 0.1136,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 29.53,
+                    "rmse": 48.71,
+                    "bias": -2.29
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 43.01,
+                    "rmse": 86.76,
+                    "bias": -7.44
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 33.3,
+                    "rmse": 59.55,
+                    "bias": 22.11
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 74,
+                  "tp": 64,
+                  "fp": 10,
+                  "fn": 76,
+                  "precision": 0.8649,
+                  "recall": 0.4571,
+                  "f1": 0.5981,
+                  "biasOnActualEventHoursKw": -79.07
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -193.46
+                },
+                "insufficientHistoryFallbackHours": 0,
+                "trailingPrWindowHours": 336,
+                "trailingPrMinSamples": 20,
+                "trailingPrBounds": [
+                  0.5,
+                  1.3
+                ],
+                "meanPrUsed": 0.9051,
+                "minPrUsed": 0.8236,
+                "maxPrUsed": 0.9523
+              },
+              "oracle_perfect_weather_diagnostic": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 17.314,
+                "rmse": 46.94,
+                "nmaePct": 1.94,
+                "mapePct": 10.66,
+                "r2": 0.9512,
+                "bias": 10.207,
+                "skillScore": 0.4502,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 13.68,
+                    "rmse": 23.59,
+                    "bias": 11.52
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 19.7,
+                    "rmse": 55.95,
+                    "bias": 10.11
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 4.5,
+                    "rmse": 9.36,
+                    "bias": -3.56
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 160,
+                  "tp": 134,
+                  "fp": 26,
+                  "fn": 6,
+                  "precision": 0.8375,
+                  "recall": 0.9571,
+                  "f1": 0.8933,
+                  "biasOnActualEventHoursKw": 19.56
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 55,
+                  "tp": 12,
+                  "fp": 43,
+                  "fn": 9,
+                  "precision": 0.2182,
+                  "recall": 0.5714,
+                  "f1": 0.3158,
+                  "biasOnActualEventHoursKw": -44.12
+                },
+                "isOracleDiagnostic": true,
+                "warning": "NON-OPERATIONAL ORACLE DIAGNOSTIC — uses observed target-hour POA and ambient temperature.",
+                "obsPoaMissingHoursInTest": 116
+              }
+            }
+          }
+        }
+      },
+      "C_empirical_sensitivity_705kw": {
+        "id": "C_empirical_sensitivity_705kw",
+        "label": "Empirical sensitivity assumption (705 kW)",
+        "classification": "empirical_sensitivity_assumption_not_verified_rating",
+        "acCeilingKw": 705,
+        "models": {
+          "gfs_seamless": {
+            "trainingCalibrated": {
+              "derateHayDaviesFaiman": {
+                "systemDerate": 0.8476,
+                "trainSamples": 1701
+              },
+              "derateIsotropicFaiman": {
+                "systemDerate": 0.8543,
+                "trainSamples": 1714
+              },
+              "derateHayDaviesNoct": {
+                "systemDerate": 0.8715,
+                "trainSamples": 1701
+              },
+              "rawGhiRidgeTrainSamples": 3460,
+              "physicsPoaRidgeTrainSamples": 3460
+            },
+            "strategies": {
+              "raw_ghi_nwp_ridge_24h": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 28.698,
+                "rmse": 65.76,
+                "nmaePct": 3.21,
+                "mapePct": 17.14,
+                "r2": 0.9042,
+                "bias": -9.378,
+                "skillScore": 0.2297,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 15.54,
+                    "rmse": 32.75,
+                    "bias": -5.81
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 35.85,
+                    "rmse": 78.07,
+                    "bias": -11.83
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 18.03,
+                    "rmse": 39.79,
+                    "bias": 6.01
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 74,
+                  "tp": 64,
+                  "fp": 10,
+                  "fn": 76,
+                  "precision": 0.8649,
+                  "recall": 0.4571,
+                  "f1": 0.5981,
+                  "biasOnActualEventHoursKw": -81.05
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -193.93
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_hay_davies": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 35.402,
+                "rmse": 74.313,
+                "nmaePct": 3.96,
+                "mapePct": 24.92,
+                "r2": 0.8776,
+                "bias": 5.733,
+                "skillScore": 0.1296,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 29.13,
+                    "rmse": 48.8,
+                    "bias": 11.41
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 39.21,
+                    "rmse": 85.27,
+                    "bias": 3
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 20.56,
+                    "rmse": 44.21,
+                    "bias": 1.9
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 150,
+                  "tp": 107,
+                  "fp": 43,
+                  "fn": 33,
+                  "precision": 0.7133,
+                  "recall": 0.7643,
+                  "f1": 0.7379,
+                  "biasOnActualEventHoursKw": -27.06
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 25,
+                  "tp": 2,
+                  "fp": 23,
+                  "fn": 19,
+                  "precision": 0.08,
+                  "recall": 0.0952,
+                  "f1": 0.087,
+                  "biasOnActualEventHoursKw": -126.51
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_isotropic_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 35.286,
+                "rmse": 73.972,
+                "nmaePct": 3.95,
+                "mapePct": 24.59,
+                "r2": 0.8787,
+                "bias": 2.248,
+                "skillScore": 0.1336,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 28.27,
+                    "rmse": 47.28,
+                    "bias": 8.9
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 39.47,
+                    "rmse": 85.25,
+                    "bias": -0.99
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 20.73,
+                    "rmse": 44.05,
+                    "bias": -1.32
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 138,
+                  "tp": 103,
+                  "fp": 35,
+                  "fn": 37,
+                  "precision": 0.7464,
+                  "recall": 0.7357,
+                  "f1": 0.741,
+                  "biasOnActualEventHoursKw": -37.43
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 15,
+                  "tp": 1,
+                  "fp": 14,
+                  "fn": 20,
+                  "precision": 0.0667,
+                  "recall": 0.0476,
+                  "f1": 0.0556,
+                  "biasOnActualEventHoursKw": -140.96
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_noct_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 35.297,
+                "rmse": 73.668,
+                "nmaePct": 3.95,
+                "mapePct": 25.13,
+                "r2": 0.8797,
+                "bias": 7.17,
+                "skillScore": 0.1371,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 29.4,
+                    "rmse": 49.91,
+                    "bias": 12.97
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 38.87,
+                    "rmse": 84.01,
+                    "bias": 4.36
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 21.49,
+                    "rmse": 46.66,
+                    "bias": 3.57
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 155,
+                  "tp": 110,
+                  "fp": 45,
+                  "fn": 30,
+                  "precision": 0.7097,
+                  "recall": 0.7857,
+                  "f1": 0.7458,
+                  "biasOnActualEventHoursKw": -25.21
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 18,
+                  "tp": 0,
+                  "fp": 18,
+                  "fn": 21,
+                  "precision": 0,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -124.23
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "noct_estimated"
+              },
+              "physics_poa_ridge_bias_corrected": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 26.886,
+                "rmse": 65.171,
+                "nmaePct": 3.01,
+                "mapePct": 18.04,
+                "r2": 0.9059,
+                "bias": 1.279,
+                "skillScore": 0.2366,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 17.25,
+                    "rmse": 33.47,
+                    "bias": 4.49
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 32.01,
+                    "rmse": 77,
+                    "bias": -0.52
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 21.71,
+                    "rmse": 45.83,
+                    "bias": 5.19
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 135,
+                  "tp": 105,
+                  "fp": 30,
+                  "fn": 35,
+                  "precision": 0.7778,
+                  "recall": 0.75,
+                  "f1": 0.7636,
+                  "biasOnActualEventHoursKw": -35.84
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -139.5
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_trailing_pr": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 35.402,
+                "rmse": 75.661,
+                "nmaePct": 3.96,
+                "mapePct": 24.22,
+                "r2": 0.8731,
+                "bias": -5.512,
+                "skillScore": 0.1138,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 25.85,
+                    "rmse": 44.87,
+                    "bias": -1.12
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 40.9,
+                    "rmse": 88.18,
+                    "bias": -7.98
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 20.16,
+                    "rmse": 43.35,
+                    "bias": 0.03
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 106,
+                  "tp": 86,
+                  "fp": 20,
+                  "fn": 54,
+                  "precision": 0.8113,
+                  "recall": 0.6143,
+                  "f1": 0.6992,
+                  "biasOnActualEventHoursKw": -66.03
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 3,
+                  "tp": 0,
+                  "fp": 3,
+                  "fn": 21,
+                  "precision": 0,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -171.93
+                },
+                "insufficientHistoryFallbackHours": 0,
+                "trailingPrWindowHours": 336,
+                "trailingPrMinSamples": 20,
+                "trailingPrBounds": [
+                  0.5,
+                  1.3
+                ],
+                "meanPrUsed": 0.9287,
+                "minPrUsed": 0.846,
+                "maxPrUsed": 0.9845
+              },
+              "oracle_perfect_weather_diagnostic": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 17.314,
+                "rmse": 46.94,
+                "nmaePct": 1.94,
+                "mapePct": 10.66,
+                "r2": 0.9512,
+                "bias": 10.207,
+                "skillScore": 0.4502,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 13.68,
+                    "rmse": 23.59,
+                    "bias": 11.52
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 19.7,
+                    "rmse": 55.95,
+                    "bias": 10.11
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 4.5,
+                    "rmse": 9.36,
+                    "bias": -3.56
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 160,
+                  "tp": 134,
+                  "fp": 26,
+                  "fn": 6,
+                  "precision": 0.8375,
+                  "recall": 0.9571,
+                  "f1": 0.8933,
+                  "biasOnActualEventHoursKw": 19.56
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 55,
+                  "tp": 12,
+                  "fp": 43,
+                  "fn": 9,
+                  "precision": 0.2182,
+                  "recall": 0.5714,
+                  "f1": 0.3158,
+                  "biasOnActualEventHoursKw": -44.12
+                },
+                "isOracleDiagnostic": true,
+                "warning": "NON-OPERATIONAL ORACLE DIAGNOSTIC — uses observed target-hour POA and ambient temperature.",
+                "obsPoaMissingHoursInTest": 116
+              }
+            }
+          },
+          "icon_seamless": {
+            "trainingCalibrated": {
+              "derateHayDaviesFaiman": {
+                "systemDerate": 0.8766,
+                "trainSamples": 1684
+              },
+              "derateIsotropicFaiman": {
+                "systemDerate": 0.8822,
+                "trainSamples": 1703
+              },
+              "derateHayDaviesNoct": {
+                "systemDerate": 0.8926,
+                "trainSamples": 1684
+              },
+              "rawGhiRidgeTrainSamples": 3460,
+              "physicsPoaRidgeTrainSamples": 3460
+            },
+            "strategies": {
+              "raw_ghi_nwp_ridge_24h": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 26.896,
+                "rmse": 63.384,
+                "nmaePct": 3.01,
+                "mapePct": 15.66,
+                "r2": 0.911,
+                "bias": -8.897,
+                "skillScore": 0.2576,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 14.21,
+                    "rmse": 32.74,
+                    "bias": -6.82
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 33.26,
+                    "rmse": 74.35,
+                    "bias": -10.1
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 29.11,
+                    "rmse": 61.52,
+                    "bias": -5.48
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 80,
+                  "tp": 75,
+                  "fp": 5,
+                  "fn": 65,
+                  "precision": 0.9375,
+                  "recall": 0.5357,
+                  "f1": 0.6818,
+                  "biasOnActualEventHoursKw": -73.81
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -185.04
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_hay_davies": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 39.447,
+                "rmse": 79.949,
+                "nmaePct": 4.42,
+                "mapePct": 28.39,
+                "r2": 0.8583,
+                "bias": 14.178,
+                "skillScore": 0.0635,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 34.12,
+                    "rmse": 58.75,
+                    "bias": 14.35
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 42.1,
+                    "rmse": 88.84,
+                    "bias": 14.74
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 41,
+                    "rmse": 79.57,
+                    "bias": -1.44
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 170,
+                  "tp": 116,
+                  "fp": 54,
+                  "fn": 24,
+                  "precision": 0.6824,
+                  "recall": 0.8286,
+                  "f1": 0.7484,
+                  "biasOnActualEventHoursKw": -9.52
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 42,
+                  "tp": 5,
+                  "fp": 37,
+                  "fn": 16,
+                  "precision": 0.119,
+                  "recall": 0.2381,
+                  "f1": 0.1587,
+                  "biasOnActualEventHoursKw": -113.05
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_isotropic_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 38.908,
+                "rmse": 78.768,
+                "nmaePct": 4.36,
+                "mapePct": 27.81,
+                "r2": 0.8625,
+                "bias": 10.67,
+                "skillScore": 0.0774,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 33.46,
+                    "rmse": 57.43,
+                    "bias": 12.09
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 41.65,
+                    "rmse": 87.66,
+                    "bias": 10.57
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 39.73,
+                    "rmse": 78.93,
+                    "bias": -4.24
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 160,
+                  "tp": 116,
+                  "fp": 44,
+                  "fn": 24,
+                  "precision": 0.725,
+                  "recall": 0.8286,
+                  "f1": 0.7733,
+                  "biasOnActualEventHoursKw": -18.97
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 35,
+                  "tp": 4,
+                  "fp": 31,
+                  "fn": 17,
+                  "precision": 0.1143,
+                  "recall": 0.1905,
+                  "f1": 0.1429,
+                  "biasOnActualEventHoursKw": -127.28
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_noct_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 39.314,
+                "rmse": 78.927,
+                "nmaePct": 4.4,
+                "mapePct": 28.5,
+                "r2": 0.8619,
+                "bias": 15.005,
+                "skillScore": 0.0755,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 34.33,
+                    "rmse": 59.39,
+                    "bias": 15.96
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 41.77,
+                    "rmse": 87.17,
+                    "bias": 15.18
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 41.35,
+                    "rmse": 79.97,
+                    "bias": -0.82
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 169,
+                  "tp": 117,
+                  "fp": 52,
+                  "fn": 23,
+                  "precision": 0.6923,
+                  "recall": 0.8357,
+                  "f1": 0.7573,
+                  "biasOnActualEventHoursKw": -9.24
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 42,
+                  "tp": 3,
+                  "fp": 39,
+                  "fn": 18,
+                  "precision": 0.0714,
+                  "recall": 0.1429,
+                  "f1": 0.0952,
+                  "biasOnActualEventHoursKw": -116.11
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "noct_estimated"
+              },
+              "physics_poa_ridge_bias_corrected": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 28.421,
+                "rmse": 65.534,
+                "nmaePct": 3.18,
+                "mapePct": 19.58,
+                "r2": 0.9048,
+                "bias": 8.496,
+                "skillScore": 0.2324,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 21.12,
+                    "rmse": 39.08,
+                    "bias": 8.14
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 31.95,
+                    "rmse": 75.5,
+                    "bias": 9
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 32.82,
+                    "rmse": 66.35,
+                    "bias": 0.63
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 143,
+                  "tp": 111,
+                  "fp": 32,
+                  "fn": 29,
+                  "precision": 0.7762,
+                  "recall": 0.7929,
+                  "f1": 0.7845,
+                  "biasOnActualEventHoursKw": -19.33
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 21,
+                  "tp": 4,
+                  "fp": 17,
+                  "fn": 17,
+                  "precision": 0.1905,
+                  "recall": 0.1905,
+                  "f1": 0.1905,
+                  "biasOnActualEventHoursKw": -116.97
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_trailing_pr": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 38.702,
+                "rmse": 78.001,
+                "nmaePct": 4.33,
+                "mapePct": 26.5,
+                "r2": 0.8651,
+                "bias": -4.386,
+                "skillScore": 0.0864,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 29.74,
+                    "rmse": 52.98,
+                    "bias": -0.75
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 43.26,
+                    "rmse": 87.97,
+                    "bias": -6.06
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 38.75,
+                    "rmse": 80.25,
+                    "bias": -8.63
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 93,
+                  "tp": 79,
+                  "fp": 14,
+                  "fn": 61,
+                  "precision": 0.8495,
+                  "recall": 0.5643,
+                  "f1": 0.6781,
+                  "biasOnActualEventHoursKw": -70.9
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -188.04
+                },
+                "insufficientHistoryFallbackHours": 0,
+                "trailingPrWindowHours": 336,
+                "trailingPrMinSamples": 20,
+                "trailingPrBounds": [
+                  0.5,
+                  1.3
+                ],
+                "meanPrUsed": 0.886,
+                "minPrUsed": 0.7868,
+                "maxPrUsed": 0.9324
+              },
+              "oracle_perfect_weather_diagnostic": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 17.314,
+                "rmse": 46.94,
+                "nmaePct": 1.94,
+                "mapePct": 10.66,
+                "r2": 0.9512,
+                "bias": 10.207,
+                "skillScore": 0.4502,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 13.68,
+                    "rmse": 23.59,
+                    "bias": 11.52
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 19.7,
+                    "rmse": 55.95,
+                    "bias": 10.11
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 4.5,
+                    "rmse": 9.36,
+                    "bias": -3.56
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 160,
+                  "tp": 134,
+                  "fp": 26,
+                  "fn": 6,
+                  "precision": 0.8375,
+                  "recall": 0.9571,
+                  "f1": 0.8933,
+                  "biasOnActualEventHoursKw": 19.56
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 55,
+                  "tp": 12,
+                  "fp": 43,
+                  "fn": 9,
+                  "precision": 0.2182,
+                  "recall": 0.5714,
+                  "f1": 0.3158,
+                  "biasOnActualEventHoursKw": -44.12
+                },
+                "isOracleDiagnostic": true,
+                "warning": "NON-OPERATIONAL ORACLE DIAGNOSTIC — uses observed target-hour POA and ambient temperature.",
+                "obsPoaMissingHoursInTest": 116
+              }
+            }
+          },
+          "ecmwf_ifs025": {
+            "trainingCalibrated": {
+              "derateHayDaviesFaiman": {
+                "systemDerate": 0.8866,
+                "trainSamples": 1728
+              },
+              "derateIsotropicFaiman": {
+                "systemDerate": 0.895,
+                "trainSamples": 1728
+              },
+              "derateHayDaviesNoct": {
+                "systemDerate": 0.901,
+                "trainSamples": 1728
+              },
+              "rawGhiRidgeTrainSamples": 3460,
+              "physicsPoaRidgeTrainSamples": 3460
+            },
+            "strategies": {
+              "raw_ghi_nwp_ridge_24h": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 26.455,
+                "rmse": 62.556,
+                "nmaePct": 2.96,
+                "mapePct": 16.01,
+                "r2": 0.9133,
+                "bias": -8.31,
+                "skillScore": 0.2673,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 12.57,
+                    "rmse": 26.52,
+                    "bias": -6.21
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 33.76,
+                    "rmse": 75.07,
+                    "bias": -10.18
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 20.77,
+                    "rmse": 42.83,
+                    "bias": 10.89
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 69,
+                  "tp": 66,
+                  "fp": 3,
+                  "fn": 74,
+                  "precision": 0.9565,
+                  "recall": 0.4714,
+                  "f1": 0.6316,
+                  "biasOnActualEventHoursKw": -77.17
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -183.41
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_hay_davies": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 37.708,
+                "rmse": 75.621,
+                "nmaePct": 4.22,
+                "mapePct": 28.55,
+                "r2": 0.8733,
+                "bias": 10.319,
+                "skillScore": 0.1142,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 31.39,
+                    "rmse": 52.56,
+                    "bias": 12.13
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 40.97,
+                    "rmse": 85.33,
+                    "bias": 8.68
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 36.8,
+                    "rmse": 66.06,
+                    "bias": 27.42
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 154,
+                  "tp": 111,
+                  "fp": 43,
+                  "fn": 29,
+                  "precision": 0.7208,
+                  "recall": 0.7929,
+                  "f1": 0.7551,
+                  "biasOnActualEventHoursKw": -27.95
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 17,
+                  "tp": 3,
+                  "fp": 14,
+                  "fn": 18,
+                  "precision": 0.1765,
+                  "recall": 0.1429,
+                  "f1": 0.1579,
+                  "biasOnActualEventHoursKw": -131.56
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_isotropic_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 37.151,
+                "rmse": 74.177,
+                "nmaePct": 4.16,
+                "mapePct": 27.65,
+                "r2": 0.878,
+                "bias": 5.224,
+                "skillScore": 0.1312,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 30.32,
+                    "rmse": 50.35,
+                    "bias": 8.22
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 40.79,
+                    "rmse": 84.22,
+                    "bias": 2.98
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 33.36,
+                    "rmse": 59.94,
+                    "bias": 22.56
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 136,
+                  "tp": 103,
+                  "fp": 33,
+                  "fn": 37,
+                  "precision": 0.7574,
+                  "recall": 0.7357,
+                  "f1": 0.7464,
+                  "biasOnActualEventHoursKw": -42.87
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 3,
+                  "tp": 0,
+                  "fp": 3,
+                  "fn": 21,
+                  "precision": 0,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -151.16
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "faiman_2008_estimated"
+              },
+              "physics_poa_noct_ablation": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 37.651,
+                "rmse": 75.1,
+                "nmaePct": 4.22,
+                "mapePct": 28.69,
+                "r2": 0.875,
+                "bias": 11.241,
+                "skillScore": 0.1203,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 31.2,
+                    "rmse": 52.79,
+                    "bias": 12.86
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 40.97,
+                    "rmse": 84.53,
+                    "bias": 9.75
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 36.91,
+                    "rmse": 66.2,
+                    "bias": 27.24
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 156,
+                  "tp": 111,
+                  "fp": 45,
+                  "fn": 29,
+                  "precision": 0.7115,
+                  "recall": 0.7929,
+                  "f1": 0.75,
+                  "biasOnActualEventHoursKw": -26.73
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 11,
+                  "tp": 1,
+                  "fp": 10,
+                  "fn": 20,
+                  "precision": 0.0909,
+                  "recall": 0.0476,
+                  "f1": 0.0625,
+                  "biasOnActualEventHoursKw": -130.33
+                },
+                "incompleteInputFallbacks": 0,
+                "tempModel": "noct_estimated"
+              },
+              "physics_poa_ridge_bias_corrected": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 26.477,
+                "rmse": 62.671,
+                "nmaePct": 2.96,
+                "mapePct": 19.13,
+                "r2": 0.9129,
+                "bias": 4.218,
+                "skillScore": 0.2659,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 17.28,
+                    "rmse": 31.05,
+                    "bias": 4.06
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 31.1,
+                    "rmse": 73.91,
+                    "bias": 3.64
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 27.91,
+                    "rmse": 57.55,
+                    "bias": 19.97
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 141,
+                  "tp": 112,
+                  "fp": 29,
+                  "fn": 28,
+                  "precision": 0.7943,
+                  "recall": 0.8,
+                  "f1": 0.7972,
+                  "biasOnActualEventHoursKw": -31.95
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 2,
+                  "tp": 1,
+                  "fp": 1,
+                  "fn": 20,
+                  "precision": 0.5,
+                  "recall": 0.0476,
+                  "f1": 0.087,
+                  "biasOnActualEventHoursKw": -127.8
+                },
+                "incompleteInputFallbacks": 0
+              },
+              "physics_poa_trailing_pr": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 38.321,
+                "rmse": 75.679,
+                "nmaePct": 4.29,
+                "mapePct": 27.37,
+                "r2": 0.8731,
+                "bias": -4.954,
+                "skillScore": 0.1136,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 29.53,
+                    "rmse": 48.71,
+                    "bias": -2.29
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 43.01,
+                    "rmse": 86.76,
+                    "bias": -7.44
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 33.3,
+                    "rmse": 59.55,
+                    "bias": 22.11
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 74,
+                  "tp": 64,
+                  "fp": 10,
+                  "fn": 76,
+                  "precision": 0.8649,
+                  "recall": 0.4571,
+                  "f1": 0.5981,
+                  "biasOnActualEventHoursKw": -79.07
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 0,
+                  "tp": 0,
+                  "fp": 0,
+                  "fn": 21,
+                  "precision": null,
+                  "recall": 0,
+                  "f1": null,
+                  "biasOnActualEventHoursKw": -193.46
+                },
+                "insufficientHistoryFallbackHours": 0,
+                "trailingPrWindowHours": 336,
+                "trailingPrMinSamples": 20,
+                "trailingPrBounds": [
+                  0.5,
+                  1.3
+                ],
+                "meanPrUsed": 0.9049,
+                "minPrUsed": 0.8234,
+                "maxPrUsed": 0.9521
+              },
+              "oracle_perfect_weather_diagnostic": {
+                "samples": 1154,
+                "count": 1154,
+                "mae": 17.314,
+                "rmse": 46.94,
+                "nmaePct": 1.94,
+                "mapePct": 10.66,
+                "r2": 0.9512,
+                "bias": 10.207,
+                "skillScore": 0.4502,
+                "monthlyBiasKw": {
+                  "2024-09": {
+                    "samples": 379,
+                    "mae": 13.68,
+                    "rmse": 23.59,
+                    "bias": 11.52
+                  },
+                  "2024-10": {
+                    "samples": 744,
+                    "mae": 19.7,
+                    "rmse": 55.95,
+                    "bias": 10.11
+                  },
+                  "2024-11": {
+                    "samples": 31,
+                    "mae": 4.5,
+                    "rmse": 9.36,
+                    "bias": -3.56
+                  }
+                },
+                "clipping500Kw": {
+                  "thresholdKw": 500,
+                  "actualCount": 140,
+                  "predictedCount": 160,
+                  "tp": 134,
+                  "fp": 26,
+                  "fn": 6,
+                  "precision": 0.8375,
+                  "recall": 0.9571,
+                  "f1": 0.8933,
+                  "biasOnActualEventHoursKw": 19.56
+                },
+                "clipping600Kw": {
+                  "thresholdKw": 600,
+                  "actualCount": 21,
+                  "predictedCount": 55,
+                  "tp": 12,
+                  "fp": 43,
+                  "fn": 9,
+                  "precision": 0.2182,
+                  "recall": 0.5714,
+                  "f1": 0.3158,
+                  "biasOnActualEventHoursKw": -44.12
+                },
+                "isOracleDiagnostic": true,
+                "warning": "NON-OPERATIONAL ORACLE DIAGNOSTIC — uses observed target-hour POA and ambient temperature.",
+                "obsPoaMissingHoursInTest": 116
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "dispatchValidationTrackA": {
+    "acCeilingScenarioUsed": "B_train_calibrated_ceiling",
+    "exportCapKwSeparateFromInverterCeiling": 500,
+    "batteryParams": {
+      "capacityKwh": 1000,
+      "maxChargeKw": 250,
+      "maxDischargeKw": 250,
+      "minSocPct": 15,
+      "maxSocPct": 95,
+      "initialSocPct": 50,
+      "roundTripEfficiencyPct": 90,
+      "maxGridImportKw": 300,
+      "maxGridExportKw": 500,
+      "degradationCostPerKwh": 0.015,
+      "curtailmentPenaltyPerKwh": 0.01,
+      "demandChargePerKwMonth": 0,
+      "terminalSocTargetPct": 50,
+      "enforceNoSimultaneous": true
+    },
+    "baselineNoStorage": {
+      "loadKw": 0,
+      "gridExportKwh": 165445.6,
+      "curtailmentKwh": 8916.8,
+      "exportRevenueUsd": 8999.73,
+      "curtailmentPenaltyUsd": 89.17,
+      "netValueUsd": 8910.56
+    },
+    "hardCausalAssertions": {
+      "totalHorizonEntriesChecked": 383880,
+      "causalViolations": 0,
+      "outOfHorizonEntries": 0,
+      "duplicateTargets": 0,
+      "fallbacksByStrategy": {
+        "seasonal_naive_24h": 0,
+        "history_only_ridge_24h": 0,
+        "raw_ghi_ridge_gfs_seamless": 0,
+        "physics_poa_hd_gfs_seamless": 0,
+        "physics_poa_ridge_gfs_seamless": 0,
+        "physics_poa_trailing_pr_gfs_seamless": 0,
+        "raw_ghi_ridge_icon_seamless": 0,
+        "physics_poa_hd_icon_seamless": 0,
+        "physics_poa_ridge_icon_seamless": 0,
+        "physics_poa_trailing_pr_icon_seamless": 0,
+        "raw_ghi_ridge_ecmwf_ifs025": 0,
+        "physics_poa_hd_ecmwf_ifs025": 0,
+        "physics_poa_ridge_ecmwf_ifs025": 0,
+        "physics_poa_trailing_pr_ecmwf_ifs025": 0
+      }
+    },
+    "strategies": [
+      {
+        "strategyId": "seasonal_naive_24h",
+        "label": "Seasonal-Naive 24h + MILP",
+        "model": null,
+        "isOracleDiagnostic": false,
+        "acCeilingScenarioUsed": "B_train_calibrated_ceiling",
+        "netValueUsd": 12934.03,
+        "gainVsNoStorageUsd": 4023.47,
+        "exportRevenueUsd": 14236.94,
+        "importEnergyCostUsd": 120.83,
+        "degradationCostUsd": 1164.3,
+        "curtailmentPenaltyUsd": 17.78,
+        "gridExportKwh": 169965.79,
+        "curtailmentKwh": 1777.99,
+        "curtailmentAvoidedKwh": 7138.81,
+        "batteryThroughputKwh": 77620.05,
+        "equivalentFullCycles": 38.81,
+        "endSocPct": 50,
+        "terminalDeltaKwh": 0,
+        "constraintViolations": 0,
+        "solverFailures": 0,
+        "valid": true,
+        "deltaVsNaiveUsd": 0,
+        "valueCapturedVsNaivePct": 0
+      },
+      {
+        "strategyId": "history_only_ridge_24h",
+        "label": "History-Only Direct 24h Ridge + MILP",
+        "model": null,
+        "isOracleDiagnostic": false,
+        "acCeilingScenarioUsed": "B_train_calibrated_ceiling",
+        "netValueUsd": 12861.57,
+        "gainVsNoStorageUsd": 3951.01,
+        "exportRevenueUsd": 14191.02,
+        "importEnergyCostUsd": 138.25,
+        "degradationCostUsd": 1164.29,
+        "curtailmentPenaltyUsd": 26.91,
+        "gridExportKwh": 169301.46,
+        "curtailmentKwh": 2691.48,
+        "curtailmentAvoidedKwh": 6225.32,
+        "batteryThroughputKwh": 77619.65,
+        "equivalentFullCycles": 38.81,
+        "endSocPct": 50,
+        "terminalDeltaKwh": 0,
+        "constraintViolations": 0,
+        "solverFailures": 0,
+        "valid": true,
+        "deltaVsNaiveUsd": -72.46,
+        "valueCapturedVsNaivePct": -47.59
+      },
+      {
+        "strategyId": "raw_ghi_ridge_gfs_seamless",
+        "label": "Raw-GHI NWP Ridge (gfs_seamless) + MILP",
+        "model": "gfs_seamless",
+        "isOracleDiagnostic": false,
+        "acCeilingScenarioUsed": "B_train_calibrated_ceiling",
+        "netValueUsd": 12813.78,
+        "gainVsNoStorageUsd": 3903.22,
+        "exportRevenueUsd": 14132.55,
+        "importEnergyCostUsd": 122.36,
+        "degradationCostUsd": 1164.29,
+        "curtailmentPenaltyUsd": 32.11,
+        "gridExportKwh": 168555.95,
+        "curtailmentKwh": 3210.67,
+        "curtailmentAvoidedKwh": 5706.13,
+        "batteryThroughputKwh": 77619.54,
+        "equivalentFullCycles": 38.81,
+        "endSocPct": 50,
+        "terminalDeltaKwh": 0,
+        "constraintViolations": 0,
+        "solverFailures": 0,
+        "valid": true,
+        "deltaVsNaiveUsd": -120.25,
+        "valueCapturedVsNaivePct": -78.98
+      },
+      {
+        "strategyId": "physics_poa_hd_gfs_seamless",
+        "label": "Physics POA Hay-Davies (gfs_seamless) + MILP",
+        "model": "gfs_seamless",
+        "isOracleDiagnostic": false,
+        "acCeilingScenarioUsed": "B_train_calibrated_ceiling",
+        "netValueUsd": 12948.59,
+        "gainVsNoStorageUsd": 4038.03,
+        "exportRevenueUsd": 14255.05,
+        "importEnergyCostUsd": 121.27,
+        "degradationCostUsd": 1164.28,
+        "curtailmentPenaltyUsd": 20.92,
+        "gridExportKwh": 169657.62,
+        "curtailmentKwh": 2091.53,
+        "curtailmentAvoidedKwh": 6825.27,
+        "batteryThroughputKwh": 77618.78,
+        "equivalentFullCycles": 38.81,
+        "endSocPct": 50,
+        "terminalDeltaKwh": 0,
+        "constraintViolations": 0,
+        "solverFailures": 0,
+        "valid": true,
+        "deltaVsNaiveUsd": 14.56,
+        "valueCapturedVsNaivePct": 9.56
+      },
+      {
+        "strategyId": "physics_poa_ridge_gfs_seamless",
+        "label": "Physics POA + Ridge Bias-Corr (gfs_seamless) + MILP",
+        "model": "gfs_seamless",
+        "isOracleDiagnostic": false,
+        "acCeilingScenarioUsed": "B_train_calibrated_ceiling",
+        "netValueUsd": 12901.8,
+        "gainVsNoStorageUsd": 3991.24,
+        "exportRevenueUsd": 14208.81,
+        "importEnergyCostUsd": 119.75,
+        "degradationCostUsd": 1164.29,
+        "curtailmentPenaltyUsd": 22.97,
+        "gridExportKwh": 169431.85,
+        "curtailmentKwh": 2296.78,
+        "curtailmentAvoidedKwh": 6620.02,
+        "batteryThroughputKwh": 77619.36,
+        "equivalentFullCycles": 38.81,
+        "endSocPct": 50,
+        "terminalDeltaKwh": 0,
+        "constraintViolations": 0,
+        "solverFailures": 0,
+        "valid": true,
+        "deltaVsNaiveUsd": -32.23,
+        "valueCapturedVsNaivePct": -21.17
+      },
+      {
+        "strategyId": "physics_poa_trailing_pr_gfs_seamless",
+        "label": "Physics POA + Causal Trailing PR (gfs_seamless) + MILP",
+        "model": "gfs_seamless",
+        "isOracleDiagnostic": false,
+        "acCeilingScenarioUsed": "B_train_calibrated_ceiling",
+        "netValueUsd": 12905.09,
+        "gainVsNoStorageUsd": 3994.53,
+        "exportRevenueUsd": 14215,
+        "importEnergyCostUsd": 119.13,
+        "degradationCostUsd": 1164.29,
+        "curtailmentPenaltyUsd": 26.49,
+        "gridExportKwh": 169070.35,
+        "curtailmentKwh": 2648.9,
+        "curtailmentAvoidedKwh": 6267.9,
+        "batteryThroughputKwh": 77619.02,
+        "equivalentFullCycles": 38.81,
+        "endSocPct": 50,
+        "terminalDeltaKwh": 0,
+        "constraintViolations": 0,
+        "solverFailures": 0,
+        "valid": true,
+        "deltaVsNaiveUsd": -28.94,
+        "valueCapturedVsNaivePct": -19.01
+      },
+      {
+        "strategyId": "raw_ghi_ridge_icon_seamless",
+        "label": "Raw-GHI NWP Ridge (icon_seamless) + MILP",
+        "model": "icon_seamless",
+        "isOracleDiagnostic": false,
+        "acCeilingScenarioUsed": "B_train_calibrated_ceiling",
+        "netValueUsd": 12823.57,
+        "gainVsNoStorageUsd": 3913.01,
+        "exportRevenueUsd": 14139.77,
+        "importEnergyCostUsd": 121.17,
+        "degradationCostUsd": 1164.29,
+        "curtailmentPenaltyUsd": 30.72,
+        "gridExportKwh": 168677.3,
+        "curtailmentKwh": 3072.43,
+        "curtailmentAvoidedKwh": 5844.37,
+        "batteryThroughputKwh": 77619.54,
+        "equivalentFullCycles": 38.81,
+        "endSocPct": 50,
+        "terminalDeltaKwh": 0,
+        "constraintViolations": 0,
+        "solverFailures": 0,
+        "valid": true,
+        "deltaVsNaiveUsd": -110.46,
+        "valueCapturedVsNaivePct": -72.55
+      },
+      {
+        "strategyId": "physics_poa_hd_icon_seamless",
+        "label": "Physics POA Hay-Davies (icon_seamless) + MILP",
+        "model": "icon_seamless",
+        "isOracleDiagnostic": false,
+        "acCeilingScenarioUsed": "B_train_calibrated_ceiling",
+        "netValueUsd": 12967.82,
+        "gainVsNoStorageUsd": 4057.26,
+        "exportRevenueUsd": 14273.71,
+        "importEnergyCostUsd": 122.37,
+        "degradationCostUsd": 1164.27,
+        "curtailmentPenaltyUsd": 19.26,
+        "gridExportKwh": 169837.88,
+        "curtailmentKwh": 1926.07,
+        "curtailmentAvoidedKwh": 6990.73,
+        "batteryThroughputKwh": 77618.06,
+        "equivalentFullCycles": 38.81,
+        "endSocPct": 50,
+        "terminalDeltaKwh": 0,
+        "constraintViolations": 0,
+        "solverFailures": 0,
+        "valid": true,
+        "deltaVsNaiveUsd": 33.79,
+        "valueCapturedVsNaivePct": 22.19
+      },
+      {
+        "strategyId": "physics_poa_ridge_icon_seamless",
+        "label": "Physics POA + Ridge Bias-Corr (icon_seamless) + MILP",
+        "model": "icon_seamless",
+        "isOracleDiagnostic": false,
+        "acCeilingScenarioUsed": "B_train_calibrated_ceiling",
+        "netValueUsd": 12968.18,
+        "gainVsNoStorageUsd": 4057.62,
+        "exportRevenueUsd": 14268.42,
+        "importEnergyCostUsd": 118.06,
+        "degradationCostUsd": 1164.29,
+        "curtailmentPenaltyUsd": 17.9,
+        "gridExportKwh": 169914.33,
+        "curtailmentKwh": 1789.68,
+        "curtailmentAvoidedKwh": 7127.12,
+        "batteryThroughputKwh": 77619.04,
+        "equivalentFullCycles": 38.81,
+        "endSocPct": 50,
+        "terminalDeltaKwh": 0,
+        "constraintViolations": 0,
+        "solverFailures": 0,
+        "valid": true,
+        "deltaVsNaiveUsd": 34.15,
+        "valueCapturedVsNaivePct": 22.43
+      },
+      {
+        "strategyId": "physics_poa_trailing_pr_icon_seamless",
+        "label": "Physics POA + Causal Trailing PR (icon_seamless) + MILP",
+        "model": "icon_seamless",
+        "isOracleDiagnostic": false,
+        "acCeilingScenarioUsed": "B_train_calibrated_ceiling",
+        "netValueUsd": 12924.86,
+        "gainVsNoStorageUsd": 4014.3,
+        "exportRevenueUsd": 14232.19,
+        "importEnergyCostUsd": 116.5,
+        "degradationCostUsd": 1164.28,
+        "curtailmentPenaltyUsd": 26.56,
+        "gridExportKwh": 169026.02,
+        "curtailmentKwh": 2655.54,
+        "curtailmentAvoidedKwh": 6261.26,
+        "batteryThroughputKwh": 77618.63,
+        "equivalentFullCycles": 38.81,
+        "endSocPct": 50,
+        "terminalDeltaKwh": 0,
+        "constraintViolations": 0,
+        "solverFailures": 0,
+        "valid": true,
+        "deltaVsNaiveUsd": -9.17,
+        "valueCapturedVsNaivePct": -6.02
+      },
+      {
+        "strategyId": "raw_ghi_ridge_ecmwf_ifs025",
+        "label": "Raw-GHI NWP Ridge (ecmwf_ifs025) + MILP",
+        "model": "ecmwf_ifs025",
+        "isOracleDiagnostic": false,
+        "acCeilingScenarioUsed": "B_train_calibrated_ceiling",
+        "netValueUsd": 12812.95,
+        "gainVsNoStorageUsd": 3902.39,
+        "exportRevenueUsd": 14127.23,
+        "importEnergyCostUsd": 118.03,
+        "degradationCostUsd": 1164.29,
+        "curtailmentPenaltyUsd": 31.96,
+        "gridExportKwh": 168508.98,
+        "curtailmentKwh": 3195.83,
+        "curtailmentAvoidedKwh": 5720.97,
+        "batteryThroughputKwh": 77619.54,
+        "equivalentFullCycles": 38.81,
+        "endSocPct": 50,
+        "terminalDeltaKwh": 0,
+        "constraintViolations": 0,
+        "solverFailures": 0,
+        "valid": true,
+        "deltaVsNaiveUsd": -121.08,
+        "valueCapturedVsNaivePct": -79.52
+      },
+      {
+        "strategyId": "physics_poa_hd_ecmwf_ifs025",
+        "label": "Physics POA Hay-Davies (ecmwf_ifs025) + MILP",
+        "model": "ecmwf_ifs025",
+        "isOracleDiagnostic": false,
+        "acCeilingScenarioUsed": "B_train_calibrated_ceiling",
+        "netValueUsd": 12956.71,
+        "gainVsNoStorageUsd": 4046.15,
+        "exportRevenueUsd": 14264.1,
+        "importEnergyCostUsd": 120.95,
+        "degradationCostUsd": 1164.27,
+        "curtailmentPenaltyUsd": 22.17,
+        "gridExportKwh": 169527.27,
+        "curtailmentKwh": 2217.02,
+        "curtailmentAvoidedKwh": 6699.78,
+        "batteryThroughputKwh": 77618.12,
+        "equivalentFullCycles": 38.81,
+        "endSocPct": 50,
+        "terminalDeltaKwh": 0,
+        "constraintViolations": 0,
+        "solverFailures": 0,
+        "valid": true,
+        "deltaVsNaiveUsd": 22.68,
+        "valueCapturedVsNaivePct": 14.9
+      },
+      {
+        "strategyId": "physics_poa_ridge_ecmwf_ifs025",
+        "label": "Physics POA + Ridge Bias-Corr (ecmwf_ifs025) + MILP",
+        "model": "ecmwf_ifs025",
+        "isOracleDiagnostic": false,
+        "acCeilingScenarioUsed": "B_train_calibrated_ceiling",
+        "netValueUsd": 12939.27,
+        "gainVsNoStorageUsd": 4028.71,
+        "exportRevenueUsd": 14244.4,
+        "importEnergyCostUsd": 119.57,
+        "degradationCostUsd": 1164.29,
+        "curtailmentPenaltyUsd": 21.28,
+        "gridExportKwh": 169597.66,
+        "curtailmentKwh": 2128.26,
+        "curtailmentAvoidedKwh": 6788.54,
+        "batteryThroughputKwh": 77619.21,
+        "equivalentFullCycles": 38.81,
+        "endSocPct": 50,
+        "terminalDeltaKwh": 0,
+        "constraintViolations": 0,
+        "solverFailures": 0,
+        "valid": true,
+        "deltaVsNaiveUsd": 5.24,
+        "valueCapturedVsNaivePct": 3.44
+      },
+      {
+        "strategyId": "physics_poa_trailing_pr_ecmwf_ifs025",
+        "label": "Physics POA + Causal Trailing PR (ecmwf_ifs025) + MILP",
+        "model": "ecmwf_ifs025",
+        "isOracleDiagnostic": false,
+        "acCeilingScenarioUsed": "B_train_calibrated_ceiling",
+        "netValueUsd": 12925.96,
+        "gainVsNoStorageUsd": 4015.4,
+        "exportRevenueUsd": 14235.77,
+        "importEnergyCostUsd": 118.74,
+        "degradationCostUsd": 1164.28,
+        "curtailmentPenaltyUsd": 26.8,
+        "gridExportKwh": 169033.83,
+        "curtailmentKwh": 2679.65,
+        "curtailmentAvoidedKwh": 6237.15,
+        "batteryThroughputKwh": 77618.71,
+        "equivalentFullCycles": 38.81,
+        "endSocPct": 50,
+        "terminalDeltaKwh": 0,
+        "constraintViolations": 0,
+        "solverFailures": 0,
+        "valid": true,
+        "deltaVsNaiveUsd": -8.07,
+        "valueCapturedVsNaivePct": -5.3
+      },
+      {
+        "strategyId": "oracle_perfect_foresight_milp",
+        "label": "Perfect-Foresight Oracle MILP (NOT Operational)",
+        "model": null,
+        "isOracleDiagnostic": true,
+        "acCeilingScenarioUsed": "none_oracle_realized",
+        "netValueUsd": 13086.29,
+        "gainVsNoStorageUsd": 4175.73,
+        "exportRevenueUsd": 14351.1,
+        "importEnergyCostUsd": 100.5,
+        "degradationCostUsd": 1164.31,
+        "curtailmentPenaltyUsd": 0,
+        "gridExportKwh": 171453.86,
+        "curtailmentKwh": 0,
+        "curtailmentAvoidedKwh": 8916.8,
+        "batteryThroughputKwh": 77620.36,
+        "equivalentFullCycles": 38.81,
+        "endSocPct": 50,
+        "terminalDeltaKwh": 0,
+        "constraintViolations": 0,
+        "solverFailures": 0,
+        "valid": true,
+        "deltaVsNaiveUsd": 152.26,
+        "valueCapturedVsNaivePct": 100
+      }
+    ]
+  }
+}
