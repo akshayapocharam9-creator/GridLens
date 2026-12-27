@@ -450,7 +450,7 @@ html, body {
 }
 .badge-online, .badge-ok, .badge-resolved, .badge-valid { background: var(--ok-soft); color: var(--ok); }
 .badge-warning, .badge-warn, .badge-acknowledged, .badge-imputed, .badge-suspect { background: var(--warn-soft); color: var(--warn); }
-.badge-critical, .badge-degraded, .badge-open { background: var(--crit-soft); color: var(--crit); }
+.badge-critical, .badge-crit, .badge-degraded, .badge-open, .badge-invalid { background: var(--crit-soft); color: var(--crit); }
 .badge-info, .badge-solar { background: var(--solar-soft); color: var(--solar); }
 .badge-wind { background: var(--wind-soft); color: var(--wind); }
 .badge-battery { background: var(--battery-soft); color: var(--battery); }

@@ -5,7 +5,7 @@ import { escapeHtml, fmtNum, fmtTimeShort, showToast } from '../utils.js';
 function statusBadge(status) {
   if (status === 'normal' || status === 'stable') return 'badge-ok';
   if (status === 'warning' || status === 'moderate_shift') return 'badge-warn';
-  if (status === 'confirmed_drift' || status === 'major_shift') return 'badge-crit';
+  if (status === 'confirmed_drift' || status === 'major_shift') return 'badge-critical';
   return 'badge-neutral';
 }
 
@@ -13,7 +13,7 @@ function coverageBadge(label) {
   if (!label) return 'badge-neutral';
   if (label.startsWith('CALIBRATED')) return 'badge-ok';
   if (label.startsWith('OVERCOVERED')) return 'badge-warn';
-  return 'badge-crit';
+  return 'badge-critical';
 }
 
 export async function renderReliability(root) {
@@ -50,13 +50,13 @@ export async function renderReliability(root) {
     const detEntries = Object.entries(drift.predictionErrorDrift?.detectors || {});
 
     const fleetCards = assets.map((a) => `
-      <div class="kpi-card">
+      <div class="kpi-card ${escapeHtml(a.type)}">
         <div class="kpi-label">${escapeHtml(a.assetId)} · ${escapeHtml(a.type)}</div>
         <div class="kpi-value" style="font-size:18px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <span class="badge ${statusBadge(a.errorDriftStatus)}">${escapeHtml(a.errorDriftStatus)}</span>
           ${a.isStale ? '<span class="badge badge-warn">stale</span>' : ''}
         </div>
-        <div class="kpi-sub">
+        <div class="kpi-foot">
           ${fmtNum(a.ratedCapacityKw, 0)} kW · Feature: <strong>${escapeHtml(a.featureShiftSeverity)}</strong> · Episodes: ${a.deduplicatedConfirmedEpisodes}
           ${a.rmsePctDc !== null ? ` · RMSE: ${fmtNum(a.rmsePctDc, 2)}% DC` : ''}
         </div>
@@ -146,7 +146,7 @@ export async function renderReliability(root) {
             <button type="button" class="btn btn-primary btn-sm" id="btn-rel-persist">Run &amp; Snapshot</button>
           </div>
         </div>
-        <div class="kpi-grid">${fleetCards}</div>
+        <div class="grid-kpi">${fleetCards}</div>
       </section>
 
       <section class="card">
@@ -171,11 +171,11 @@ export async function renderReliability(root) {
           </div>
         ` : ''}
 
-        <div class="kpi-grid" style="margin-bottom:12px;">
+        <div class="grid-kpi" style="margin-bottom:12px;">
           <div class="kpi-card">
             <div class="kpi-label">Feature-Distribution Drift (Issuance-Time)</div>
             <div class="kpi-value" style="font-size:18px;">${escapeHtml(drift.featureDistributionDrift?.severity || 'n/a')}</div>
-            <div class="kpi-sub">
+            <div class="kpi-foot">
               Irr PSI: ${fmtNum(drift.featureDistributionDrift?.irradiance?.psi, 3)} ·
               Temp PSI: ${fmtNum(drift.featureDistributionDrift?.ambientTempC?.psi, 3)} ·
               Regime TVD: ${fmtNum(drift.featureDistributionDrift?.regimeFrequencyShift?.tvd, 3)}
@@ -184,7 +184,7 @@ export async function renderReliability(root) {
           <div class="kpi-card">
             <div class="kpi-label">Prediction-Error Drift (Past Residuals)</div>
             <div class="kpi-value" style="font-size:18px;">${escapeHtml(drift.predictionErrorDrift?.status || 'n/a')}</div>
-            <div class="kpi-sub">
+            <div class="kpi-foot">
               RMSE Ratio: ${fmtNum(drift.predictionErrorDrift?.rmseRatio, 2)}× ·
               Bias Shift: ${fmtNum(drift.predictionErrorDrift?.biasShiftPctDc, 2)}% DC ·
               Valid: ${drift.predictionErrorDrift?.validSamples ?? 0}
@@ -193,7 +193,7 @@ export async function renderReliability(root) {
           <div class="kpi-card">
             <div class="kpi-label">Deduplicated Episodes</div>
             <div class="kpi-value">${drift.predictionErrorDrift?.deduplicatedConfirmedEpisodes ?? 0}</div>
-            <div class="kpi-sub">4-state hysteresis (no repeat alarms per event)</div>
+            <div class="kpi-foot">4-state hysteresis (no repeat alarms per event)</div>
           </div>
         </div>
 
@@ -262,21 +262,21 @@ export async function renderReliability(root) {
         </div>
 
         ${sc ? `
-          <div class="kpi-grid" style="margin-bottom:14px;">
+          <div class="grid-kpi" style="margin-bottom:14px;">
             <div class="kpi-card">
               <div class="kpi-label">Shadow Asset Static Conformal</div>
               <div class="kpi-value">${sc.staticConformal.daylightPicp !== null ? `${fmtNum(sc.staticConformal.daylightPicp * 100, 1)}%` : '—'}</div>
-              <div class="kpi-sub">Width: ${fmtNum(sc.staticConformal.meanWidthKw, 1)} kW · <span class="badge ${coverageBadge(sc.staticConformal.honestCoverageLabel)}">${escapeHtml(sc.staticConformal.honestCoverageLabel)}</span></div>
+              <div class="kpi-foot">Width: ${fmtNum(sc.staticConformal.meanWidthKw, 1)} kW · <span class="badge ${coverageBadge(sc.staticConformal.honestCoverageLabel)}">${escapeHtml(sc.staticConformal.honestCoverageLabel)}</span></div>
             </div>
-            <div class="kpi-card">
+            <div class="kpi-card ok">
               <div class="kpi-label">Shadow Asset ACI (24h Feedback Lag)</div>
               <div class="kpi-value">${sc.adaptiveConformalAci.daylightPicp !== null ? `${fmtNum(sc.adaptiveConformalAci.daylightPicp * 100, 1)}%` : '—'}</div>
-              <div class="kpi-sub">Cal n=${sc.calibrationSamples} · Width: ${fmtNum(sc.adaptiveConformalAci.meanWidthKw, 1)} kW · <span class="badge ${coverageBadge(sc.adaptiveConformalAci.honestCoverageLabel)}">${escapeHtml(sc.adaptiveConformalAci.honestCoverageLabel)}</span></div>
+              <div class="kpi-foot">Cal n=${sc.calibrationSamples} · Width: ${fmtNum(sc.adaptiveConformalAci.meanWidthKw, 1)} kW · <span class="badge ${coverageBadge(sc.adaptiveConformalAci.honestCoverageLabel)}">${escapeHtml(sc.adaptiveConformalAci.honestCoverageLabel)}</span></div>
             </div>
-            <div class="kpi-card">
+            <div class="kpi-card solar">
               <div class="kpi-label">Current Solar Operating Regime</div>
               <div class="kpi-value" style="font-size:18px;">${escapeHtml(shadow.regimeSummary?.currentBucket || 'n/a')}</div>
-              <div class="kpi-sub">Nominal target: ${fmtNum(sc.nominalTarget * 100, 0)}% daylight · Feedback delay: ${sc.revealLagHours}h</div>
+              <div class="kpi-foot">Nominal target: ${fmtNum(sc.nominalTarget * 100, 0)}% daylight · Feedback delay: ${sc.revealLagHours}h${sc.lowSampleWarning ? ' · Low sample' : ''}</div>
             </div>
           </div>
         ` : ''}
@@ -320,45 +320,45 @@ export async function renderReliability(root) {
           <span class="badge badge-warn">Simulated Estimate — NOT Actual Savings</span>
         </div>
 
-        <form id="rel-explain-form" class="inline-controls" style="margin-bottom:14px;flex-wrap:wrap;">
-          <label>Model <select name="modelUsed">
+        <form id="rel-explain-form" class="form-grid" style="margin-bottom:14px;align-items:end;">
+          <div class="field"><label for="ex-model">Forecast Model</label><select id="ex-model" name="modelUsed">
             <option value="seasonal_naive_24h" ${explainState.modelUsed === 'seasonal_naive_24h' ? 'selected' : ''}>seasonal_naive_24h (Fallback)</option>
             <option value="demo_operational_ridge" ${explainState.modelUsed === 'demo_operational_ridge' ? 'selected' : ''}>demo_operational_ridge (Shadow)</option>
-          </select></label>
-          <label>SoC % <input type="number" name="batterySocPct" min="0" max="100" value="${explainState.batterySocPct}" style="width:70px;"></label>
-          <label>Load kW <input type="number" name="forecastLoadKw" min="0" max="5000" value="${explainState.forecastLoadKw}" style="width:75px;"></label>
-          <label>Action kW <input type="number" name="decisionKw" min="-1000" max="1000" value="${explainState.decisionKw}" style="width:75px;" title="+Charge / -Discharge"></label>
-          <label>Export Cap <input type="number" name="exportCapKw" min="1" max="10000" value="${explainState.exportCapKw}" style="width:75px;"></label>
-          <button type="submit" class="btn btn-secondary btn-sm">Explain Decision</button>
+          </select></div>
+          <div class="field"><label for="ex-soc">Battery SoC (%)</label><input id="ex-soc" type="number" name="batterySocPct" min="0" max="100" value="${explainState.batterySocPct}"></div>
+          <div class="field"><label for="ex-load">Forecast Load (kW)</label><input id="ex-load" type="number" name="forecastLoadKw" min="0" max="5000" value="${explainState.forecastLoadKw}"></div>
+          <div class="field"><label for="ex-dec">Action kW (+Chg/-Dis)</label><input id="ex-dec" type="number" name="decisionKw" min="-1000" max="1000" value="${explainState.decisionKw}"></div>
+          <div class="field"><label for="ex-cap">Export Cap (kW)</label><input id="ex-cap" type="number" name="exportCapKw" min="1" max="10000" value="${explainState.exportCapKw}"></div>
+          <div><button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Explain Decision</button></div>
         </form>
 
-        <div class="kpi-grid">
-          <div class="kpi-card">
+        <div class="grid-kpi">
+          <div class="kpi-card load">
             <div class="kpi-label">1. Measured Observations</div>
             <div class="kpi-value" style="font-size:18px;">${ex.measuredObservations.solarLatestKw !== null ? `${fmtNum(ex.measuredObservations.solarLatestKw, 1)} kW` : '—'}</div>
-            <div class="kpi-sub">Source: <span class="mono">${escapeHtml(ex.measuredObservations.dataProvenance)}</span> · Battery SoC: ${ex.measuredObservations.batteryLatestSocPct ?? '—'}%</div>
+            <div class="kpi-foot">Source: <span class="mono">${escapeHtml(ex.measuredObservations.dataProvenance)}</span> · Battery SoC: ${ex.measuredObservations.batteryLatestSocPct ?? '—'}%</div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card solar">
             <div class="kpi-label">2. Forecast Input &amp; Uncertainty</div>
             <div class="kpi-value" style="font-size:18px;">${fmtNum(ex.forecasts.forecastGenKw, 1)} kW</div>
-            <div class="kpi-sub">
+            <div class="kpi-foot">
               Model: <span class="mono">${escapeHtml(ex.forecasts.modelIdentity)}</span> ·
               Band: [${fmtNum(ex.forecasts.uncertaintyIntervalKw.lower, 1)}, ${fmtNum(ex.forecasts.uncertaintyIntervalKw.upper, 1)}] kW ·
               Regime: ${escapeHtml(ex.forecasts.solarOperatingRegime)}
             </div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card battery">
             <div class="kpi-label">3. Simulated Dispatch</div>
             <div class="kpi-value" style="font-size:18px;text-transform:capitalize;">${escapeHtml(ex.simulations.recommendedAction)} (${fmtNum(ex.simulations.batteryPowerKw, 1)} kW)</div>
-            <div class="kpi-sub">
+            <div class="kpi-foot">
               Import: ${fmtNum(ex.simulations.gridImportKw, 1)} kW · Export: ${fmtNum(ex.simulations.gridExportKw, 1)}/${fmtNum(ex.simulations.exportCapKw, 0)} kW ·
               Curtail: ${fmtNum(ex.simulations.expectedCurtailmentKw, 1)} kW
             </div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card ok">
             <div class="kpi-label">4. Economic Assumptions (Hourly)</div>
             <div class="kpi-value" style="font-size:18px;">${escapeHtml(ex.economicAssumptions.currencySymbol)}${fmtNum(ex.economicAssumptions.estimatedNetHourlyCost, 2)}</div>
-            <div class="kpi-sub">Tariff: ${escapeHtml(ex.economicAssumptions.currencySymbol)}${ex.economicAssumptions.appliedTariffPerKwh}/kWh · Deg: ${ex.economicAssumptions.assumedDegradationCostPerKwh}/kWh · <em>Not billed savings</em></div>
+            <div class="kpi-foot">Tariff: ${escapeHtml(ex.economicAssumptions.currencySymbol)}${ex.economicAssumptions.appliedTariffPerKwh}/kWh · Deg: ${ex.economicAssumptions.assumedDegradationCostPerKwh}/kWh · <em>Not billed savings</em></div>
           </div>
         </div>
         <p style="margin:10px 0 0;font-size:12px;color:var(--text-muted);">${escapeHtml(ex.economicAssumptions.disclaimer)}</p>
@@ -412,8 +412,12 @@ export async function renderReliability(root) {
     });
     root.querySelector('#btn-rel-refresh')?.addEventListener('click', () => loadAndRender());
     root.querySelector('#btn-rel-persist')?.addEventListener('click', async () => {
-      await loadAndRender({ persist: true });
-      showToast(`Advisory drift & shadow snapshot persisted for ${selectedAsset}.`, 'ok');
+      try {
+        await loadAndRender({ persist: true });
+        showToast(`Advisory drift & shadow snapshot persisted for ${selectedAsset}.`, 'ok');
+      } catch (err) {
+        showToast(err.message || 'Unable to persist snapshot.', 'error');
+      }
     });
     root.querySelector('#rel-explain-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();

@@ -31,7 +31,7 @@ export async function renderAssistant(root) {
         <div class="chat-panel">
           <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="Operator assistant conversation"></div>
           <form class="chat-form" id="chat-form">
-            <label for="chat-input" class="skip-link">Ask about microgrid status, faults, forecasts, or storage</label>
+            <label for="chat-input" class="sr-only">Ask about microgrid status, faults, forecasts, or storage</label>
             <input type="text" id="chat-input" placeholder="Ask about active faults, forecast RMSE, battery SoC, or CO₂ savings…" maxlength="1000" autocomplete="off">
             <button type="submit" class="btn btn-primary" id="chat-send">Send</button>
           </form>

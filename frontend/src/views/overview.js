@@ -98,7 +98,10 @@ export async function renderOverview(root, { updateChrome }) {
           <h2>Fleet Asset Health &amp; Performance</h2>
           <p class="card-desc">Weather-adjusted Performance Ratio (PR) and Capacity Factor (CF) across monitored IoT assets</p>
         </div>
-        <a href="#assets" class="btn btn-secondary btn-sm">Open Asset Telemetry</a>
+        <div class="inline-controls">
+          <a href="#reliability" class="btn btn-secondary btn-sm">Reliability &amp; Shadow</a>
+          <a href="#assets" class="btn btn-secondary btn-sm">Open Asset Telemetry</a>
+        </div>
       </div>
       <div class="table-wrap">
         <table>
