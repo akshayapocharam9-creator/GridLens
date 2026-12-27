@@ -1,0 +1,132 @@
+{
+  "benchmarkId": "pvdaq_9068_2024_2025",
+  "phase": "6D-Stage2E",
+  "datasetName": "NREL PVDAQ Public Datasets \u2014 2023 Solar Data Prize (System 9068, 2024-01 to 2025-04)",
+  "doi": "10.25984/1846021",
+  "license": "CC-BY-4.0",
+  "publisher": "NREL / Open Energy Data Initiative (OEDI)",
+  "sourceBaseUrl": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/2023-solar-data-prize/9068_OEDI",
+  "site": {
+    "systemId": 9068,
+    "publicName": "SR_CO",
+    "location": "Kersey, CO, USA",
+    "latitude": 40.3864,
+    "longitude": -104.5512,
+    "elevationM": 1407.0,
+    "climateType": "Bsk (cold semi-arid continental)",
+    "dcCapacityKw": 4738.0,
+    "nominalAcCapacityKw": 3820.0,
+    "mountType": "single-axis tracker (tracking='t', axis azimuth=180\u00b0 N-S)"
+  },
+  "timezoneVerification": {
+    "metadataTimezoneCode": 7,
+    "appliedOffset": "fixed UTC-7 (MST year-round, zero DST)",
+    "summerJuneJulyCorrWithSinElev_MST_UTCm7": 0.65823,
+    "summerJuneJulyCorrWithSinElev_MDT_UTCm6": 0.61501,
+    "verifiedNote": "MST (UTC-7) matches summer solar geometry if corr_MST >= corr_MDT; check explicitly before trusting alignment."
+  },
+  "sourceFiles": {
+    "9068_system_metadata.json": {
+      "bytes": 186092,
+      "sha256": "6861ae58145427dd790315257feef95b6ed5067fe5b5378dc5b2fa4acc23937f"
+    },
+    "9068_ac_power_data_20240101_20250430.csv": {
+      "bytes": 10870311,
+      "sha256": "16cac9d3ec61027e6f176eea276dafd1ad6d46461336edb29a3772ad34b5efc2"
+    },
+    "9068_irradiance_data_20240101_20250430.csv": {
+      "bytes": 6720619,
+      "sha256": "f3817d240ec0f6c567cde5055a07009f8b64ba16186aed25b316bdc0b2a161ae"
+    }
+  },
+  "rejectedSourceChannelNote": "9068_meter_data_20240101_20250430.csv (meter_150150) was audited and rejected due to missing Mar 2024, register spikes to 14,835 kW at POA=0 (Aug-Sep 2024), and sign-inverted readings to -728 kW (Oct-Dec 2024). Summed inverter AC output (inv_150143 + inv_150144) is clean across all 16 months.",
+  "nwpProvenance": {
+    "provider": "Open-Meteo Previous Runs API (previous_day1, nominal 24h lead)",
+    "model": "gfs_seamless",
+    "fetchMode": "reused_cached_raw",
+    "requestUrl": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=40.3864&longitude=-104.5512&start_date=2024-01-01&end_date=2025-04-30&hourly=shortwave_radiation_previous_day1%2Cshortwave_radiation_instant_previous_day1%2Cdirect_normal_irradiance_instant_previous_day1%2Cdiffuse_radiation_instant_previous_day1%2Ctemperature_2m_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1&models=gfs_seamless&wind_speed_unit=ms&timezone=UTC",
+    "rawFile": "data/raw/nwp_open_meteo/pvdaq_9068/pvdaq_9068_gfs_seamless_previous_day1_2024_2025.json",
+    "rawBytes": 597899,
+    "rawSha256": "f2d3dbb7d340604f27cbce25b4f87bd0851d5de7d4e61db4b332df5f69caed2f",
+    "license": "CC-BY-4.0 (Open-Meteo free tier is non-commercial)",
+    "variableCoverage": {
+      "shortwave_radiation_previous_day1": {
+        "nonNull": 11220,
+        "total": 11664,
+        "coveragePct": 96.19
+      },
+      "shortwave_radiation_instant_previous_day1": {
+        "nonNull": 11220,
+        "total": 11664,
+        "coveragePct": 96.19
+      },
+      "direct_normal_irradiance_instant_previous_day1": {
+        "nonNull": 11220,
+        "total": 11664,
+        "coveragePct": 96.19
+      },
+      "diffuse_radiation_instant_previous_day1": {
+        "nonNull": 11220,
+        "total": 11664,
+        "coveragePct": 96.19
+      },
+      "temperature_2m_previous_day1": {
+        "nonNull": 11220,
+        "total": 11664,
+        "coveragePct": 96.19
+      },
+      "cloud_cover_previous_day1": {
+        "nonNull": 11220,
+        "total": 11664,
+        "coveragePct": 96.19
+      },
+      "wind_speed_10m_previous_day1": {
+        "nonNull": 11220,
+        "total": 11664,
+        "coveragePct": 96.19
+      }
+    },
+    "nonNullRowsWritten": 11220
+  },
+  "rawStatistics": {
+    "meter": {
+      "rows": 137249,
+      "missing": 1458,
+      "duplicates": 0,
+      "negative": 1561,
+      "max_kw": 3798.0,
+      "min_kw": -50.0,
+      "max_abs_submod_diff_kw": 1575.9
+    },
+    "irradiance": {
+      "rows": 137243,
+      "missing_both": 0,
+      "pad2_fallback_used": 83,
+      "duplicates": 0,
+      "negative": 66962,
+      "max_wm2": 1508.75
+    }
+  },
+  "hourlySummary": {
+    "totalHours": 11454,
+    "firstTsUtc": "2024-01-01T07:00:00Z",
+    "lastTsUtc": "2025-04-30T21:00:00Z",
+    "completeMeterHours": 11296,
+    "completeMeterAndIrrHours": 11295,
+    "completeCoveragePct": 98.62,
+    "minValid5MinSamples": 10,
+    "expected5MinSamples": 12
+  },
+  "derivedFiles": {
+    "hourlyCsv": {
+      "path": "data/benchmarks/pvdaq_9068_2024_2025_hourly.csv",
+      "bytes": 598188,
+      "sha256": "e3f51a97addd105c560f9e60cdbc6a492261ca3a53b25609651c139e0651edcd"
+    },
+    "nwpGfsCsv": {
+      "path": "data/benchmarks/pvdaq_9068_2024_2025_nwp_gfs.csv",
+      "bytes": 1751369,
+      "sha256": "6f6c02ef6c5a742f7183523bf973b650e1e211751bbdec34197983a794785def"
+    }
+  }
+}

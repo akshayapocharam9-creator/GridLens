@@ -1,0 +1,3905 @@
+{
+  "schemaVersion": "1.0.0",
+  "phase": "6D-Stage2E",
+  "generatedAt": "2026-12-27T16:12:49.298Z",
+  "projectIdentity": "Integration of AI and IoT for Smart Renewable Energy Management",
+  "sites": {
+    "site1": {
+      "id": "pvdaq_2107",
+      "lat": 38.996306,
+      "lon": -122.134111,
+      "dcKw": 893,
+      "acKw": 704.8,
+      "tiltDeg": 25,
+      "azDeg": 180,
+      "exportCapKw": 500,
+      "utcOffsetH": -7
+    },
+    "site2": {
+      "id": "pvdaq_9068",
+      "lat": 40.3864,
+      "lon": -104.5512,
+      "dcKw": 4738,
+      "acKw": 3820,
+      "exportCapKw": 2500,
+      "utcOffsetH": -7
+    }
+  },
+  "driftDiagnostics": {
+    "pvdaq_2107": {
+      "gfs_seamless": {
+        "issuanceShift_trainToTest": {
+          "labelSpace": "causal_issuance_inputs_only",
+          "severity": "major_shift",
+          "irradiance": {
+            "refMean": 305.95,
+            "curMean": 192.54,
+            "stdShiftZ": -0.315,
+            "psi": 0.9119
+          },
+          "ambientTempC": {
+            "refMean": 21.41,
+            "curMean": 22.32,
+            "stdShiftZ": 0.103,
+            "psi": 0.2605
+          },
+          "regimeFrequencyShift": {
+            "valid": true,
+            "refTotal": 3460,
+            "curTotal": 1154,
+            "tvd": 0.114,
+            "perRegimeDeltaPct": {
+              "clear_or_partly_cloudy": 0.22,
+              "low_generation": -3.67,
+              "cloudy_or_ramp": 0.52,
+              "night": 10.66,
+              "high_output_or_export_prone": -7.73
+            }
+          }
+        },
+        "causalResidualDrift_valToTest": {
+          "labelSpace": "causal_past_residuals_only",
+          "baselineSamples": 1129,
+          "recentSamples": 1154,
+          "biasKw": {
+            "baseline": 5.96,
+            "recent": 1.28,
+            "shift": -4.68
+          },
+          "rmseKw": {
+            "baseline": 34.05,
+            "recent": 65.17,
+            "ratio": 1.914
+          },
+          "temperaturePerformanceShift": {
+            "tempSplitC": 25,
+            "coolYieldRef": 0.7258,
+            "coolYieldCur": 0.7036,
+            "warmYieldRef": 0.6061,
+            "warmYieldCur": 0.6076,
+            "warmYieldDropPct": 0.25
+          },
+          "pageHinkley": {
+            "valid": true,
+            "samples": 1154,
+            "driftDetected": true,
+            "driftType": "sudden_shift",
+            "alarmCount": 120,
+            "changePoints": [
+              {
+                "index": 12,
+                "direction": "positive_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0
+              },
+              {
+                "index": 15,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0
+              },
+              {
+                "index": 34,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.459
+              },
+              {
+                "index": 36,
+                "direction": "positive_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.035
+              },
+              {
+                "index": 38,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.14
+              },
+              {
+                "index": 42,
+                "direction": "positive_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.426
+              },
+              {
+                "index": 55,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.414
+              },
+              {
+                "index": 60,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.781
+              },
+              {
+                "index": 62,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.585
+              },
+              {
+                "index": 65,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.925
+              }
+            ]
+          },
+          "driftAlert": true
+        },
+        "retrospectiveShift_valToTest": {
+          "labelSpace": "retrospective_diagnostic_only",
+          "refLabel": "val_late_summer_2024",
+          "curLabel": "test_autumn_2024",
+          "irradiancePsi": 0.9302,
+          "tempPsi": 0.2712,
+          "refRmseKw": 34.05,
+          "curRmseKw": 65.17,
+          "rmseGrowthFactor": 1.914,
+          "refBiasKw": 5.96,
+          "curBiasKw": 1.28,
+          "regimeFrequencyShift": {
+            "valid": true,
+            "refTotal": 1129,
+            "curTotal": 1154,
+            "tvd": 0.1222,
+            "perRegimeDeltaPct": {
+              "night": 8.48,
+              "low_generation": -2.36,
+              "clear_or_partly_cloudy": -0.91,
+              "high_output_or_export_prone": -8.96,
+              "cloudy_or_ramp": 3.74
+            }
+          }
+        }
+      },
+      "icon_seamless": {
+        "issuanceShift_trainToTest": {
+          "labelSpace": "causal_issuance_inputs_only",
+          "severity": "major_shift",
+          "irradiance": {
+            "refMean": 297.91,
+            "curMean": 191.61,
+            "stdShiftZ": -0.303,
+            "psi": 0.9234
+          },
+          "ambientTempC": {
+            "refMean": 20.89,
+            "curMean": 20.39,
+            "stdShiftZ": -0.055,
+            "psi": 0.1602
+          },
+          "regimeFrequencyShift": {
+            "valid": true,
+            "refTotal": 3460,
+            "curTotal": 1154,
+            "tvd": 0.1066,
+            "perRegimeDeltaPct": {
+              "cloudy_or_ramp": -0.44,
+              "night": 10.66,
+              "clear_or_partly_cloudy": -1.31,
+              "high_output_or_export_prone": -6.72,
+              "low_generation": -2.2
+            }
+          }
+        },
+        "causalResidualDrift_valToTest": {
+          "labelSpace": "causal_past_residuals_only",
+          "baselineSamples": 1129,
+          "recentSamples": 1154,
+          "biasKw": {
+            "baseline": 7.17,
+            "recent": 8.5,
+            "shift": 1.33
+          },
+          "rmseKw": {
+            "baseline": 36.32,
+            "recent": 65.53,
+            "ratio": 1.804
+          },
+          "temperaturePerformanceShift": {
+            "tempSplitC": 25,
+            "coolYieldRef": 0.7287,
+            "coolYieldCur": 0.7038,
+            "warmYieldRef": 0.6022,
+            "warmYieldCur": 0.5969,
+            "warmYieldDropPct": -0.88
+          },
+          "pageHinkley": {
+            "valid": true,
+            "samples": 1154,
+            "driftDetected": true,
+            "driftType": "sudden_shift",
+            "alarmCount": 152,
+            "changePoints": [
+              {
+                "index": 11,
+                "direction": "positive_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0
+              },
+              {
+                "index": 12,
+                "direction": "positive_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0
+              },
+              {
+                "index": 16,
+                "direction": "positive_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.636
+              },
+              {
+                "index": 23,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.86
+              },
+              {
+                "index": 30,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.73
+              },
+              {
+                "index": 37,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.709
+              },
+              {
+                "index": 38,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.838
+              },
+              {
+                "index": 42,
+                "direction": "positive_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.3
+              },
+              {
+                "index": 58,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.143
+              },
+              {
+                "index": 61,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.067
+              }
+            ]
+          },
+          "driftAlert": true
+        },
+        "retrospectiveShift_valToTest": {
+          "labelSpace": "retrospective_diagnostic_only",
+          "refLabel": "val_late_summer_2024",
+          "curLabel": "test_autumn_2024",
+          "irradiancePsi": 0.6569,
+          "tempPsi": 0.39,
+          "refRmseKw": 36.32,
+          "curRmseKw": 65.53,
+          "rmseGrowthFactor": 1.804,
+          "refBiasKw": 7.17,
+          "curBiasKw": 8.5,
+          "regimeFrequencyShift": {
+            "valid": true,
+            "refTotal": 1129,
+            "curTotal": 1154,
+            "tvd": 0.1127,
+            "perRegimeDeltaPct": {
+              "night": 8.48,
+              "low_generation": -1.07,
+              "clear_or_partly_cloudy": -3.17,
+              "high_output_or_export_prone": -7.04,
+              "cloudy_or_ramp": 2.79
+            }
+          }
+        }
+      },
+      "ecmwf_ifs025": {
+        "issuanceShift_trainToTest": {
+          "labelSpace": "causal_issuance_inputs_only",
+          "severity": "major_shift",
+          "irradiance": {
+            "refMean": 297.71,
+            "curMean": 190.79,
+            "stdShiftZ": -0.305,
+            "psi": 0.915
+          },
+          "ambientTempC": {
+            "refMean": 22.16,
+            "curMean": 23.07,
+            "stdShiftZ": 0.093,
+            "psi": 0.352
+          },
+          "regimeFrequencyShift": {
+            "valid": true,
+            "refTotal": 3460,
+            "curTotal": 1154,
+            "tvd": 0.1066,
+            "perRegimeDeltaPct": {
+              "cloudy_or_ramp": -1.04,
+              "low_generation": -2.03,
+              "night": 10.66,
+              "clear_or_partly_cloudy": -0.7,
+              "high_output_or_export_prone": -6.89
+            }
+          }
+        },
+        "causalResidualDrift_valToTest": {
+          "labelSpace": "causal_past_residuals_only",
+          "baselineSamples": 1129,
+          "recentSamples": 1154,
+          "biasKw": {
+            "baseline": 7.77,
+            "recent": 4.22,
+            "shift": -3.55
+          },
+          "rmseKw": {
+            "baseline": 32.01,
+            "recent": 62.67,
+            "ratio": 1.958
+          },
+          "temperaturePerformanceShift": {
+            "tempSplitC": 25,
+            "coolYieldRef": 0.7326,
+            "coolYieldCur": 0.7169,
+            "warmYieldRef": 0.6204,
+            "warmYieldCur": 0.6142,
+            "warmYieldDropPct": -1
+          },
+          "pageHinkley": {
+            "valid": true,
+            "samples": 1154,
+            "driftDetected": true,
+            "driftType": "sudden_shift",
+            "alarmCount": 125,
+            "changePoints": [
+              {
+                "index": 16,
+                "direction": "positive_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.056
+              },
+              {
+                "index": 18,
+                "direction": "positive_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.307
+              },
+              {
+                "index": 34,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.62
+              },
+              {
+                "index": 37,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.722
+              },
+              {
+                "index": 38,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.893
+              },
+              {
+                "index": 42,
+                "direction": "positive_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.556
+              },
+              {
+                "index": 59,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.073
+              },
+              {
+                "index": 63,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.525
+              },
+              {
+                "index": 66,
+                "direction": "negative_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.841
+              },
+              {
+                "index": 84,
+                "direction": "positive_bias_shift",
+                "kind": "gradual_drift",
+                "jumpStdRatio": 0.731
+              }
+            ]
+          },
+          "driftAlert": true
+        },
+        "retrospectiveShift_valToTest": {
+          "labelSpace": "retrospective_diagnostic_only",
+          "refLabel": "val_late_summer_2024",
+          "curLabel": "test_autumn_2024",
+          "irradiancePsi": 0.9293,
+          "tempPsi": 0.4388,
+          "refRmseKw": 32.01,
+          "curRmseKw": 62.67,
+          "rmseGrowthFactor": 1.958,
+          "refBiasKw": 7.77,
+          "curBiasKw": 4.22,
+          "regimeFrequencyShift": {
+            "valid": true,
+            "refTotal": 1129,
+            "curTotal": 1154,
+            "tvd": 0.1007,
+            "perRegimeDeltaPct": {
+              "night": 8.48,
+              "low_generation": -0.02,
+              "clear_or_partly_cloudy": -2.94,
+              "high_output_or_export_prone": -7.12,
+              "cloudy_or_ramp": 1.59
+            }
+          }
+        }
+      }
+    },
+    "pvdaq_9068": {
+      "issuanceShift_trainToTest": {
+        "labelSpace": "causal_issuance_inputs_only",
+        "severity": "major_shift",
+        "irradiance": {
+          "refMean": 247.91,
+          "curMean": 157.49,
+          "stdShiftZ": -0.284,
+          "psi": 0.1549
+        },
+        "ambientTempC": {
+          "refMean": 12.19,
+          "curMean": 4.49,
+          "stdShiftZ": -0.683,
+          "psi": 0.5433
+        },
+        "regimeFrequencyShift": {
+          "valid": true,
+          "refTotal": 4156,
+          "curTotal": 4975,
+          "tvd": 0.1313,
+          "perRegimeDeltaPct": {
+            "night": 10.76,
+            "low_generation": -0.75,
+            "high_output_or_export_prone": -11.48,
+            "clear_or_partly_cloudy": 2.37,
+            "cloudy_or_ramp": -0.91
+          }
+        }
+      },
+      "causalResidualDrift_valToTest": {
+        "labelSpace": "causal_past_residuals_only",
+        "baselineSamples": 880,
+        "recentSamples": 4975,
+        "biasKw": {
+          "baseline": -15.8,
+          "recent": -21.97,
+          "shift": -6.17
+        },
+        "rmseKw": {
+          "baseline": 580.7,
+          "recent": 432.74,
+          "ratio": 0.745
+        },
+        "temperaturePerformanceShift": {
+          "tempSplitC": 25,
+          "coolYieldRef": 3.025,
+          "coolYieldCur": 3.5223,
+          "warmYieldRef": 3.5746,
+          "warmYieldCur": 3.1324,
+          "warmYieldDropPct": -12.37
+        },
+        "pageHinkley": {
+          "valid": true,
+          "samples": 4975,
+          "driftDetected": true,
+          "driftType": "sudden_shift",
+          "alarmCount": 2243,
+          "changePoints": [
+            {
+              "index": 1,
+              "direction": "negative_bias_shift",
+              "kind": "gradual_drift",
+              "jumpStdRatio": 0
+            },
+            {
+              "index": 3,
+              "direction": "negative_bias_shift",
+              "kind": "gradual_drift",
+              "jumpStdRatio": 0
+            },
+            {
+              "index": 7,
+              "direction": "negative_bias_shift",
+              "kind": "gradual_drift",
+              "jumpStdRatio": 0
+            },
+            {
+              "index": 14,
+              "direction": "positive_bias_shift",
+              "kind": "gradual_drift",
+              "jumpStdRatio": 0
+            },
+            {
+              "index": 15,
+              "direction": "positive_bias_shift",
+              "kind": "gradual_drift",
+              "jumpStdRatio": 0
+            },
+            {
+              "index": 16,
+              "direction": "positive_bias_shift",
+              "kind": "gradual_drift",
+              "jumpStdRatio": 0.433
+            },
+            {
+              "index": 17,
+              "direction": "positive_bias_shift",
+              "kind": "gradual_drift",
+              "jumpStdRatio": 0.736
+            },
+            {
+              "index": 18,
+              "direction": "positive_bias_shift",
+              "kind": "sudden_shift",
+              "jumpStdRatio": 1.082
+            },
+            {
+              "index": 19,
+              "direction": "positive_bias_shift",
+              "kind": "sudden_shift",
+              "jumpStdRatio": 1.43
+            },
+            {
+              "index": 20,
+              "direction": "positive_bias_shift",
+              "kind": "sudden_shift",
+              "jumpStdRatio": 1.743
+            }
+          ]
+        },
+        "driftAlert": true
+      }
+    }
+  },
+  "adaptiveCalibration": {
+    "pvdaq_2107": {
+      "gfs_seamless": {
+        "static_split_conformal": {
+          "method": "static_split_conformal",
+          "initialRadiusKw": 54.376,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_69.4pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8085,
+              "meanWidthKw": 48.67,
+              "winklerScoreKw": 281.45,
+              "coverageGap": -0.0915
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.6943,
+              "meanWidthKw": 103.43,
+              "winklerScoreKw": 578.44,
+              "coverageGap": -0.2057
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 17.51,
+                "coverageGap": 0.01
+              },
+              "cloudy_or_ramp": {
+                "samples": 81,
+                "picp": 0.8148,
+                "meanWidthKw": 85.85,
+                "winklerScoreKw": 406.45,
+                "coverageGap": -0.0852
+              },
+              "low_generation": {
+                "samples": 75,
+                "picp": 0.8,
+                "meanWidthKw": 94.94,
+                "winklerScoreKw": 244.13,
+                "coverageGap": -0.1
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 196,
+                "picp": 0.6327,
+                "meanWidthKw": 108.75,
+                "winklerScoreKw": 636.85,
+                "coverageGap": -0.2673
+              },
+              "high_output_or_export_prone": {
+                "samples": 191,
+                "picp": 0.6649,
+                "meanWidthKw": 108.75,
+                "winklerScoreKw": 722.73,
+                "coverageGap": -0.2351
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.9103,
+                "meanWidthKw": 51.47,
+                "winklerScoreKw": 118.72,
+                "coverageGap": 0.0103
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.7567,
+                "meanWidthKw": 47.69,
+                "winklerScoreKw": 368.04,
+                "coverageGap": -0.1433
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.8065,
+                "meanWidthKw": 37.72,
+                "winklerScoreKw": 192.92,
+                "coverageGap": -0.0935
+              }
+            }
+          }
+        },
+        "rolling_global_168h": {
+          "method": "rolling_global_conformal_168h",
+          "windowHours": 168,
+          "revealLagSteps": 24,
+          "regimeConditional": false,
+          "regimeFallbackCount": 0,
+          "globalFallbackCount": 0,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_85.8pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8856,
+              "meanWidthKw": 105.54,
+              "winklerScoreKw": 227.43,
+              "coverageGap": -0.0144
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.8582,
+              "meanWidthKw": 224.29,
+              "winklerScoreKw": 458.03,
+              "coverageGap": -0.0418
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "cloudy_or_ramp": {
+                "samples": 81,
+                "picp": 0.9136,
+                "meanWidthKw": 186.85,
+                "winklerScoreKw": 397.43,
+                "coverageGap": 0.0136
+              },
+              "low_generation": {
+                "samples": 75,
+                "picp": 0.96,
+                "meanWidthKw": 187.81,
+                "winklerScoreKw": 195.58,
+                "coverageGap": 0.06
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 196,
+                "picp": 0.7755,
+                "meanWidthKw": 235.97,
+                "winklerScoreKw": 473.84,
+                "coverageGap": -0.1245
+              },
+              "high_output_or_export_prone": {
+                "samples": 191,
+                "picp": 0.8796,
+                "meanWidthKw": 242.5,
+                "winklerScoreKw": 570.56,
+                "coverageGap": -0.0204
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.8997,
+                "meanWidthKw": 61.49,
+                "winklerScoreKw": 133.7,
+                "coverageGap": -0.0003
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.875,
+                "meanWidthKw": 127.32,
+                "winklerScoreKw": 279.49,
+                "coverageGap": -0.025
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9677,
+                "meanWidthKw": 121.3,
+                "winklerScoreKw": 123.98,
+                "coverageGap": 0.0677
+              }
+            }
+          }
+        },
+        "rolling_global_336h": {
+          "method": "rolling_global_conformal_336h",
+          "windowHours": 336,
+          "revealLagSteps": 24,
+          "regimeConditional": false,
+          "regimeFallbackCount": 0,
+          "globalFallbackCount": 0,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_83.2pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8735,
+              "meanWidthKw": 80.95,
+              "winklerScoreKw": 215.19,
+              "coverageGap": -0.0265
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.8324,
+              "meanWidthKw": 172.03,
+              "winklerScoreKw": 432.01,
+              "coverageGap": -0.0676
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "cloudy_or_ramp": {
+                "samples": 81,
+                "picp": 0.8765,
+                "meanWidthKw": 150.15,
+                "winklerScoreKw": 363.49,
+                "coverageGap": -0.0235
+              },
+              "low_generation": {
+                "samples": 75,
+                "picp": 0.9733,
+                "meanWidthKw": 159.28,
+                "winklerScoreKw": 163.79,
+                "coverageGap": 0.0733
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 196,
+                "picp": 0.75,
+                "meanWidthKw": 176.68,
+                "winklerScoreKw": 456.19,
+                "coverageGap": -0.15
+              },
+              "high_output_or_export_prone": {
+                "samples": 191,
+                "picp": 0.8429,
+                "meanWidthKw": 181.55,
+                "winklerScoreKw": 541.58,
+                "coverageGap": -0.0571
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.9103,
+                "meanWidthKw": 56.94,
+                "winklerScoreKw": 129.76,
+                "coverageGap": 0.0103
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.8508,
+                "meanWidthKw": 90.74,
+                "winklerScoreKw": 261.75,
+                "coverageGap": -0.0492
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9677,
+                "meanWidthKw": 139.38,
+                "winklerScoreKw": 142.07,
+                "coverageGap": 0.0677
+              }
+            }
+          }
+        },
+        "rolling_global_720h": {
+          "method": "rolling_global_conformal_720h",
+          "windowHours": 720,
+          "revealLagSteps": 24,
+          "regimeConditional": false,
+          "regimeFallbackCount": 0,
+          "globalFallbackCount": 0,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_79.4pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8553,
+              "meanWidthKw": 66.23,
+              "winklerScoreKw": 225.88,
+              "coverageGap": -0.0447
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.7937,
+              "meanWidthKw": 140.74,
+              "winklerScoreKw": 454.74,
+              "coverageGap": -0.1063
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "cloudy_or_ramp": {
+                "samples": 81,
+                "picp": 0.8642,
+                "meanWidthKw": 124.74,
+                "winklerScoreKw": 362.46,
+                "coverageGap": -0.0358
+              },
+              "low_generation": {
+                "samples": 75,
+                "picp": 0.92,
+                "meanWidthKw": 131.68,
+                "winklerScoreKw": 165.32,
+                "coverageGap": 0.02
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 196,
+                "picp": 0.7092,
+                "meanWidthKw": 145.01,
+                "winklerScoreKw": 495.61,
+                "coverageGap": -0.1908
+              },
+              "high_output_or_export_prone": {
+                "samples": 191,
+                "picp": 0.801,
+                "meanWidthKw": 146.72,
+                "winklerScoreKw": 565.59,
+                "coverageGap": -0.099
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.9103,
+                "meanWidthKw": 52.5,
+                "winklerScoreKw": 124.46,
+                "coverageGap": 0.0103
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.8239,
+                "meanWidthKw": 71.97,
+                "winklerScoreKw": 282.01,
+                "coverageGap": -0.0761
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9355,
+                "meanWidthKw": 96.17,
+                "winklerScoreKw": 118.8,
+                "coverageGap": 0.0355
+              }
+            }
+          }
+        },
+        "rolling_regime_336h": {
+          "method": "rolling_regime_conformal_336h",
+          "windowHours": 336,
+          "revealLagSteps": 24,
+          "regimeConditional": true,
+          "regimeFallbackCount": 125,
+          "globalFallbackCount": 0,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_84.4pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8787,
+              "meanWidthKw": 106.06,
+              "winklerScoreKw": 235.28,
+              "coverageGap": -0.0213
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.8435,
+              "meanWidthKw": 225.41,
+              "winklerScoreKw": 474.71,
+              "coverageGap": -0.0565
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "cloudy_or_ramp": {
+                "samples": 81,
+                "picp": 0.8765,
+                "meanWidthKw": 149.25,
+                "winklerScoreKw": 362.58,
+                "coverageGap": -0.0235
+              },
+              "low_generation": {
+                "samples": 75,
+                "picp": 0.92,
+                "meanWidthKw": 147.17,
+                "winklerScoreKw": 157.5,
+                "coverageGap": 0.02
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 196,
+                "picp": 0.7959,
+                "meanWidthKw": 219.5,
+                "winklerScoreKw": 451.75,
+                "coverageGap": -0.1041
+              },
+              "high_output_or_export_prone": {
+                "samples": 191,
+                "picp": 0.8482,
+                "meanWidthKw": 294.49,
+                "winklerScoreKw": 670.38,
+                "coverageGap": -0.0518
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.905,
+                "meanWidthKw": 66.43,
+                "winklerScoreKw": 133.48,
+                "coverageGap": 0.005
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.8616,
+                "meanWidthKw": 123.7,
+                "winklerScoreKw": 289.85,
+                "coverageGap": -0.0384
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9677,
+                "meanWidthKw": 167.32,
+                "winklerScoreKw": 170,
+                "coverageGap": 0.0677
+              }
+            }
+          }
+        },
+        "aci_336h_g0_02": {
+          "method": "aci_gibbs_candes_336h_g0.02",
+          "windowHours": 336,
+          "revealLagSteps": 24,
+          "gamma": 0.02,
+          "finalAlphaT": 0.125,
+          "meanAlphaT": 0.0805,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": true,
+            "honestCoverageLabel": "CALIBRATED_within_3pp_daylight",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8986,
+              "meanWidthKw": 117.58,
+              "winklerScoreKw": 218.94,
+              "coverageGap": -0.0014
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.8858,
+              "meanWidthKw": 249.89,
+              "winklerScoreKw": 439.98,
+              "coverageGap": -0.0142
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "cloudy_or_ramp": {
+                "samples": 81,
+                "picp": 0.9136,
+                "meanWidthKw": 206.71,
+                "winklerScoreKw": 370.34,
+                "coverageGap": 0.0136
+              },
+              "low_generation": {
+                "samples": 75,
+                "picp": 0.9733,
+                "meanWidthKw": 215.17,
+                "winklerScoreKw": 215.75,
+                "coverageGap": 0.0733
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 196,
+                "picp": 0.8163,
+                "meanWidthKw": 264.83,
+                "winklerScoreKw": 441.43,
+                "coverageGap": -0.0837
+              },
+              "high_output_or_export_prone": {
+                "samples": 191,
+                "picp": 0.911,
+                "meanWidthKw": 266.51,
+                "winklerScoreKw": 556.07,
+                "coverageGap": 0.011
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.9182,
+                "meanWidthKw": 74.22,
+                "winklerScoreKw": 125.99,
+                "coverageGap": 0.0182
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.8858,
+                "meanWidthKw": 139.49,
+                "winklerScoreKw": 270.22,
+                "coverageGap": -0.0142
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9677,
+                "meanWidthKw": 121.86,
+                "winklerScoreKw": 124.54,
+                "coverageGap": 0.0677
+              }
+            }
+          }
+        },
+        "aci_336h_g0_05": {
+          "method": "aci_gibbs_candes_336h_g0.05",
+          "windowHours": 336,
+          "revealLagSteps": 24,
+          "gamma": 0.05,
+          "finalAlphaT": 0.065,
+          "meanAlphaT": 0.1084,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_85.3pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.883,
+              "meanWidthKw": 104.44,
+              "winklerScoreKw": 207.53,
+              "coverageGap": -0.017
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.8527,
+              "meanWidthKw": 221.95,
+              "winklerScoreKw": 415.74,
+              "coverageGap": -0.0473
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "cloudy_or_ramp": {
+                "samples": 81,
+                "picp": 0.9259,
+                "meanWidthKw": 200.92,
+                "winklerScoreKw": 276.84,
+                "coverageGap": 0.0259
+              },
+              "low_generation": {
+                "samples": 75,
+                "picp": 0.9467,
+                "meanWidthKw": 182.55,
+                "winklerScoreKw": 203.51,
+                "coverageGap": 0.0467
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 196,
+                "picp": 0.7806,
+                "meanWidthKw": 239.61,
+                "winklerScoreKw": 442.02,
+                "coverageGap": -0.1194
+              },
+              "high_output_or_export_prone": {
+                "samples": 191,
+                "picp": 0.8586,
+                "meanWidthKw": 228.23,
+                "winklerScoreKw": 531.03,
+                "coverageGap": -0.0414
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.905,
+                "meanWidthKw": 62,
+                "winklerScoreKw": 113.41,
+                "coverageGap": 0.005
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.8696,
+                "meanWidthKw": 124.58,
+                "winklerScoreKw": 257.95,
+                "coverageGap": -0.0304
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9355,
+                "meanWidthKw": 139.69,
+                "winklerScoreKw": 148.19,
+                "coverageGap": 0.0355
+              }
+            }
+          }
+        }
+      },
+      "icon_seamless": {
+        "static_split_conformal": {
+          "method": "static_split_conformal",
+          "initialRadiusKw": 60.564,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_65.8pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.7912,
+              "meanWidthKw": 54.44,
+              "winklerScoreKw": 267.58,
+              "coverageGap": -0.1088
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.6575,
+              "meanWidthKw": 115.69,
+              "winklerScoreKw": 548.25,
+              "coverageGap": -0.2425
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 18.15,
+                "coverageGap": 0.01
+              },
+              "cloudy_or_ramp": {
+                "samples": 68,
+                "picp": 0.6912,
+                "meanWidthKw": 98.49,
+                "winklerScoreKw": 408.87,
+                "coverageGap": -0.2088
+              },
+              "low_generation": {
+                "samples": 95,
+                "picp": 0.8,
+                "meanWidthKw": 106.26,
+                "winklerScoreKw": 234.48,
+                "coverageGap": -0.1
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 175,
+                "picp": 0.5029,
+                "meanWidthKw": 121.13,
+                "winklerScoreKw": 673.13,
+                "coverageGap": -0.3971
+              },
+              "high_output_or_export_prone": {
+                "samples": 205,
+                "picp": 0.7122,
+                "meanWidthKw": 121.13,
+                "winklerScoreKw": 633.28,
+                "coverageGap": -0.1878
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.8681,
+                "meanWidthKw": 57.52,
+                "winklerScoreKw": 137.77,
+                "coverageGap": -0.0319
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.754,
+                "meanWidthKw": 53.3,
+                "winklerScoreKw": 329.73,
+                "coverageGap": -0.146
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.7419,
+                "meanWidthKw": 44.09,
+                "winklerScoreKw": 363.05,
+                "coverageGap": -0.1581
+              }
+            }
+          }
+        },
+        "rolling_global_168h": {
+          "method": "rolling_global_conformal_168h",
+          "windowHours": 168,
+          "revealLagSteps": 24,
+          "regimeConditional": false,
+          "regimeFallbackCount": 0,
+          "globalFallbackCount": 0,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_86.7pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8899,
+              "meanWidthKw": 110.85,
+              "winklerScoreKw": 229.04,
+              "coverageGap": -0.0101
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.8674,
+              "meanWidthKw": 235.58,
+              "winklerScoreKw": 461.46,
+              "coverageGap": -0.0326
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "cloudy_or_ramp": {
+                "samples": 68,
+                "picp": 0.8235,
+                "meanWidthKw": 177.02,
+                "winklerScoreKw": 367.01,
+                "coverageGap": -0.0765
+              },
+              "low_generation": {
+                "samples": 95,
+                "picp": 0.9789,
+                "meanWidthKw": 212.07,
+                "winklerScoreKw": 230.41,
+                "coverageGap": 0.0789
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 175,
+                "picp": 0.7829,
+                "meanWidthKw": 254.87,
+                "winklerScoreKw": 485.49,
+                "coverageGap": -0.1171
+              },
+              "high_output_or_export_prone": {
+                "samples": 205,
+                "picp": 0.9024,
+                "meanWidthKw": 249.44,
+                "winklerScoreKw": 579.34,
+                "coverageGap": 0.0024
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.8997,
+                "meanWidthKw": 77.74,
+                "winklerScoreKw": 155.04,
+                "coverageGap": -0.0003
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.8831,
+                "meanWidthKw": 127.85,
+                "winklerScoreKw": 270.73,
+                "coverageGap": -0.0169
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9355,
+                "meanWidthKw": 107.72,
+                "winklerScoreKw": 133.29,
+                "coverageGap": 0.0355
+              }
+            }
+          }
+        },
+        "rolling_global_336h": {
+          "method": "rolling_global_conformal_336h",
+          "windowHours": 336,
+          "revealLagSteps": 24,
+          "regimeConditional": false,
+          "regimeFallbackCount": 0,
+          "globalFallbackCount": 0,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_84.7pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8804,
+              "meanWidthKw": 84.78,
+              "winklerScoreKw": 214.07,
+              "coverageGap": -0.0196
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.8471,
+              "meanWidthKw": 180.18,
+              "winklerScoreKw": 429.64,
+              "coverageGap": -0.0529
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "cloudy_or_ramp": {
+                "samples": 68,
+                "picp": 0.8088,
+                "meanWidthKw": 153.29,
+                "winklerScoreKw": 366.7,
+                "coverageGap": -0.0912
+              },
+              "low_generation": {
+                "samples": 95,
+                "picp": 0.9579,
+                "meanWidthKw": 167.3,
+                "winklerScoreKw": 188.39,
+                "coverageGap": 0.0579
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 175,
+                "picp": 0.7657,
+                "meanWidthKw": 188.22,
+                "winklerScoreKw": 469.55,
+                "coverageGap": -0.1343
+              },
+              "high_output_or_export_prone": {
+                "samples": 205,
+                "picp": 0.878,
+                "meanWidthKw": 188.2,
+                "winklerScoreKw": 528.25,
+                "coverageGap": -0.022
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.9077,
+                "meanWidthKw": 64.59,
+                "winklerScoreKw": 143.26,
+                "coverageGap": 0.0077
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.8642,
+                "meanWidthKw": 93.29,
+                "winklerScoreKw": 253.59,
+                "coverageGap": -0.0358
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9355,
+                "meanWidthKw": 127.32,
+                "winklerScoreKw": 131.5,
+                "coverageGap": 0.0355
+              }
+            }
+          }
+        },
+        "rolling_global_720h": {
+          "method": "rolling_global_conformal_720h",
+          "windowHours": 720,
+          "revealLagSteps": 24,
+          "regimeConditional": false,
+          "regimeFallbackCount": 0,
+          "globalFallbackCount": 0,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_79.6pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8562,
+              "meanWidthKw": 72.52,
+              "winklerScoreKw": 225.03,
+              "coverageGap": -0.0438
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.7956,
+              "meanWidthKw": 154.12,
+              "winklerScoreKw": 452.93,
+              "coverageGap": -0.1044
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "cloudy_or_ramp": {
+                "samples": 68,
+                "picp": 0.7794,
+                "meanWidthKw": 133.84,
+                "winklerScoreKw": 358.46,
+                "coverageGap": -0.1206
+              },
+              "low_generation": {
+                "samples": 95,
+                "picp": 0.9474,
+                "meanWidthKw": 143.29,
+                "winklerScoreKw": 187.54,
+                "coverageGap": 0.0474
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 175,
+                "picp": 0.6629,
+                "meanWidthKw": 161.33,
+                "winklerScoreKw": 515.87,
+                "coverageGap": -0.2371
+              },
+              "high_output_or_export_prone": {
+                "samples": 205,
+                "picp": 0.8439,
+                "meanWidthKw": 159.71,
+                "winklerScoreKw": 553.53,
+                "coverageGap": -0.0561
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.8839,
+                "meanWidthKw": 61.29,
+                "winklerScoreKw": 142.6,
+                "coverageGap": -0.0161
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.8427,
+                "meanWidthKw": 77.29,
+                "winklerScoreKw": 269.71,
+                "coverageGap": -0.0573
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.8387,
+                "meanWidthKw": 95.21,
+                "winklerScoreKw": 160.6,
+                "coverageGap": -0.0613
+              }
+            }
+          }
+        },
+        "rolling_regime_336h": {
+          "method": "rolling_regime_conformal_336h",
+          "windowHours": 336,
+          "revealLagSteps": 24,
+          "regimeConditional": true,
+          "regimeFallbackCount": 103,
+          "globalFallbackCount": 0,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_84.5pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8795,
+              "meanWidthKw": 112.57,
+              "winklerScoreKw": 237.96,
+              "coverageGap": -0.0205
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.8453,
+              "meanWidthKw": 239.23,
+              "winklerScoreKw": 480.41,
+              "coverageGap": -0.0547
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "cloudy_or_ramp": {
+                "samples": 68,
+                "picp": 0.8088,
+                "meanWidthKw": 153.29,
+                "winklerScoreKw": 366.7,
+                "coverageGap": -0.0912
+              },
+              "low_generation": {
+                "samples": 95,
+                "picp": 0.9263,
+                "meanWidthKw": 130.75,
+                "winklerScoreKw": 169.67,
+                "coverageGap": 0.0263
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 175,
+                "picp": 0.8229,
+                "meanWidthKw": 256.35,
+                "winklerScoreKw": 472.56,
+                "coverageGap": -0.0771
+              },
+              "high_output_or_export_prone": {
+                "samples": 205,
+                "picp": 0.839,
+                "meanWidthKw": 303.39,
+                "winklerScoreKw": 668.83,
+                "coverageGap": -0.061
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.9024,
+                "meanWidthKw": 68.54,
+                "winklerScoreKw": 146.32,
+                "coverageGap": 0.0024
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.8642,
+                "meanWidthKw": 133.87,
+                "winklerScoreKw": 288.63,
+                "coverageGap": -0.0358
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9677,
+                "meanWidthKw": 139.64,
+                "winklerScoreKw": 142.32,
+                "coverageGap": 0.0677
+              }
+            }
+          }
+        },
+        "aci_336h_g0_02": {
+          "method": "aci_gibbs_candes_336h_g0.02",
+          "windowHours": 336,
+          "revealLagSteps": 24,
+          "gamma": 0.02,
+          "finalAlphaT": 0.135,
+          "meanAlphaT": 0.0771,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": true,
+            "honestCoverageLabel": "CALIBRATED_within_3pp_daylight",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.896,
+              "meanWidthKw": 120.15,
+              "winklerScoreKw": 207.79,
+              "coverageGap": -0.004
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.8803,
+              "meanWidthKw": 255.35,
+              "winklerScoreKw": 416.3,
+              "coverageGap": -0.0197
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "cloudy_or_ramp": {
+                "samples": 68,
+                "picp": 0.8971,
+                "meanWidthKw": 207.61,
+                "winklerScoreKw": 323.24,
+                "coverageGap": -0.0029
+              },
+              "low_generation": {
+                "samples": 95,
+                "picp": 0.9789,
+                "meanWidthKw": 219.86,
+                "winklerScoreKw": 231.84,
+                "coverageGap": 0.0789
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 175,
+                "picp": 0.7829,
+                "meanWidthKw": 264.58,
+                "winklerScoreKw": 444.35,
+                "coverageGap": -0.1171
+              },
+              "high_output_or_export_prone": {
+                "samples": 205,
+                "picp": 0.9122,
+                "meanWidthKw": 279.77,
+                "winklerScoreKw": 508.69,
+                "coverageGap": 0.0122
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.9156,
+                "meanWidthKw": 86.5,
+                "winklerScoreKw": 141.71,
+                "coverageGap": 0.0156
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.8844,
+                "meanWidthKw": 137.66,
+                "winklerScoreKw": 244.7,
+                "coverageGap": -0.0156
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9355,
+                "meanWidthKw": 111.42,
+                "winklerScoreKw": 129.83,
+                "coverageGap": 0.0355
+              }
+            }
+          }
+        },
+        "aci_336h_g0_05": {
+          "method": "aci_gibbs_candes_336h_g0.05",
+          "windowHours": 336,
+          "revealLagSteps": 24,
+          "gamma": 0.05,
+          "finalAlphaT": 0.165,
+          "meanAlphaT": 0.0993,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_86.4pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8882,
+              "meanWidthKw": 107.99,
+              "winklerScoreKw": 207.35,
+              "coverageGap": -0.0118
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.8637,
+              "meanWidthKw": 229.5,
+              "winklerScoreKw": 415.35,
+              "coverageGap": -0.0363
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "cloudy_or_ramp": {
+                "samples": 68,
+                "picp": 0.8529,
+                "meanWidthKw": 188.93,
+                "winklerScoreKw": 324.22,
+                "coverageGap": -0.0471
+              },
+              "low_generation": {
+                "samples": 95,
+                "picp": 0.9895,
+                "meanWidthKw": 197.2,
+                "winklerScoreKw": 210.16,
+                "coverageGap": 0.0895
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 175,
+                "picp": 0.7657,
+                "meanWidthKw": 233.56,
+                "winklerScoreKw": 436.17,
+                "coverageGap": -0.1343
+              },
+              "high_output_or_export_prone": {
+                "samples": 205,
+                "picp": 0.8927,
+                "meanWidthKw": 254.46,
+                "winklerScoreKw": 522.89,
+                "coverageGap": -0.0073
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.8997,
+                "meanWidthKw": 78.37,
+                "winklerScoreKw": 139.3,
+                "coverageGap": -0.0003
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.8804,
+                "meanWidthKw": 123.19,
+                "winklerScoreKw": 245.23,
+                "coverageGap": -0.0196
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9355,
+                "meanWidthKw": 105.11,
+                "winklerScoreKw": 129.93,
+                "coverageGap": 0.0355
+              }
+            }
+          }
+        }
+      },
+      "ecmwf_ifs025": {
+        "static_split_conformal": {
+          "method": "static_split_conformal",
+          "initialRadiusKw": 58.29,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_70.4pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8128,
+              "meanWidthKw": 52.14,
+              "winklerScoreKw": 257.58,
+              "coverageGap": -0.0872
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.7035,
+              "meanWidthKw": 110.8,
+              "winklerScoreKw": 528.94,
+              "coverageGap": -0.1965
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 16.43,
+                "coverageGap": 0.01
+              },
+              "low_generation": {
+                "samples": 103,
+                "picp": 0.8252,
+                "meanWidthKw": 97.19,
+                "winklerScoreKw": 229.8,
+                "coverageGap": -0.0748
+              },
+              "cloudy_or_ramp": {
+                "samples": 48,
+                "picp": 0.6667,
+                "meanWidthKw": 92.86,
+                "winklerScoreKw": 466.07,
+                "coverageGap": -0.2333
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 192,
+                "picp": 0.6094,
+                "meanWidthKw": 116.58,
+                "winklerScoreKw": 638.19,
+                "coverageGap": -0.2906
+              },
+              "high_output_or_export_prone": {
+                "samples": 200,
+                "picp": 0.74,
+                "meanWidthKw": 116.58,
+                "winklerScoreKw": 593.21,
+                "coverageGap": -0.16
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.9077,
+                "meanWidthKw": 55.18,
+                "winklerScoreKw": 103.39,
+                "coverageGap": 0.0077
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.7675,
+                "meanWidthKw": 51.03,
+                "winklerScoreKw": 334.77,
+                "coverageGap": -0.1325
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.7419,
+                "meanWidthKw": 41.56,
+                "winklerScoreKw": 290.29,
+                "coverageGap": -0.1581
+              }
+            }
+          }
+        },
+        "rolling_global_168h": {
+          "method": "rolling_global_conformal_168h",
+          "windowHours": 168,
+          "revealLagSteps": 24,
+          "regimeConditional": false,
+          "regimeFallbackCount": 0,
+          "globalFallbackCount": 0,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_85.8pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8856,
+              "meanWidthKw": 98.9,
+              "winklerScoreKw": 216.94,
+              "coverageGap": -0.0144
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.8582,
+              "meanWidthKw": 210.19,
+              "winklerScoreKw": 435.74,
+              "coverageGap": -0.0418
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "low_generation": {
+                "samples": 103,
+                "picp": 0.9515,
+                "meanWidthKw": 177.16,
+                "winklerScoreKw": 198.03,
+                "coverageGap": 0.0515
+              },
+              "cloudy_or_ramp": {
+                "samples": 48,
+                "picp": 0.8542,
+                "meanWidthKw": 159.47,
+                "winklerScoreKw": 390.54,
+                "coverageGap": -0.0458
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 192,
+                "picp": 0.7656,
+                "meanWidthKw": 223.08,
+                "winklerScoreKw": 473.87,
+                "coverageGap": -0.1344
+              },
+              "high_output_or_export_prone": {
+                "samples": 200,
+                "picp": 0.9,
+                "meanWidthKw": 226.98,
+                "winklerScoreKw": 532.4,
+                "coverageGap": 0
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.9103,
+                "meanWidthKw": 61.58,
+                "winklerScoreKw": 121.46,
+                "coverageGap": 0.0103
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.871,
+                "meanWidthKw": 117.31,
+                "winklerScoreKw": 269.37,
+                "coverageGap": -0.029
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9355,
+                "meanWidthKw": 113.48,
+                "winklerScoreKw": 126.07,
+                "coverageGap": 0.0355
+              }
+            }
+          }
+        },
+        "rolling_global_336h": {
+          "method": "rolling_global_conformal_336h",
+          "windowHours": 336,
+          "revealLagSteps": 24,
+          "regimeConditional": false,
+          "regimeFallbackCount": 0,
+          "globalFallbackCount": 0,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_84.2pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8778,
+              "meanWidthKw": 76.52,
+              "winklerScoreKw": 197.73,
+              "coverageGap": -0.0222
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.8416,
+              "meanWidthKw": 162.63,
+              "winklerScoreKw": 394.91,
+              "coverageGap": -0.0584
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "low_generation": {
+                "samples": 103,
+                "picp": 0.932,
+                "meanWidthKw": 147.46,
+                "winklerScoreKw": 174.5,
+                "coverageGap": 0.032
+              },
+              "cloudy_or_ramp": {
+                "samples": 48,
+                "picp": 0.8125,
+                "meanWidthKw": 128.66,
+                "winklerScoreKw": 364.45,
+                "coverageGap": -0.0875
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 192,
+                "picp": 0.776,
+                "meanWidthKw": 176.43,
+                "winklerScoreKw": 420.88,
+                "coverageGap": -0.124
+              },
+              "high_output_or_export_prone": {
+                "samples": 200,
+                "picp": 0.865,
+                "meanWidthKw": 165.35,
+                "winklerScoreKw": 490.79,
+                "coverageGap": -0.035
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.9129,
+                "meanWidthKw": 55.8,
+                "winklerScoreKw": 113.77,
+                "coverageGap": 0.0129
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.8575,
+                "meanWidthKw": 85.48,
+                "winklerScoreKw": 243.48,
+                "coverageGap": -0.0425
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9355,
+                "meanWidthKw": 114.96,
+                "winklerScoreKw": 126.07,
+                "coverageGap": 0.0355
+              }
+            }
+          }
+        },
+        "rolling_global_720h": {
+          "method": "rolling_global_conformal_720h",
+          "windowHours": 720,
+          "revealLagSteps": 24,
+          "regimeConditional": false,
+          "regimeFallbackCount": 0,
+          "globalFallbackCount": 0,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_78.6pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8518,
+              "meanWidthKw": 65.13,
+              "winklerScoreKw": 210.77,
+              "coverageGap": -0.0482
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.7864,
+              "meanWidthKw": 138.41,
+              "winklerScoreKw": 422.63,
+              "coverageGap": -0.1136
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "low_generation": {
+                "samples": 103,
+                "picp": 0.9029,
+                "meanWidthKw": 126.03,
+                "winklerScoreKw": 176.09,
+                "coverageGap": 0.0029
+              },
+              "cloudy_or_ramp": {
+                "samples": 48,
+                "picp": 0.7708,
+                "meanWidthKw": 114.86,
+                "winklerScoreKw": 380.36,
+                "coverageGap": -0.1292
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 192,
+                "picp": 0.6823,
+                "meanWidthKw": 149.08,
+                "winklerScoreKw": 475.66,
+                "coverageGap": -0.2177
+              },
+              "high_output_or_export_prone": {
+                "samples": 200,
+                "picp": 0.83,
+                "meanWidthKw": 140.19,
+                "winklerScoreKw": 508.83,
+                "coverageGap": -0.07
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.9024,
+                "meanWidthKw": 54.8,
+                "winklerScoreKw": 111.01,
+                "coverageGap": 0.0024
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.8239,
+                "meanWidthKw": 69.05,
+                "winklerScoreKw": 264.44,
+                "coverageGap": -0.0761
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9032,
+                "meanWidthKw": 97.07,
+                "winklerScoreKw": 142.38,
+                "coverageGap": 0.0032
+              }
+            }
+          }
+        },
+        "rolling_regime_336h": {
+          "method": "rolling_regime_conformal_336h",
+          "windowHours": 336,
+          "revealLagSteps": 24,
+          "regimeConditional": true,
+          "regimeFallbackCount": 89,
+          "globalFallbackCount": 0,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_85.6pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8847,
+              "meanWidthKw": 100.33,
+              "winklerScoreKw": 217.02,
+              "coverageGap": -0.0153
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.8564,
+              "meanWidthKw": 213.23,
+              "winklerScoreKw": 435.91,
+              "coverageGap": -0.0436
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "low_generation": {
+                "samples": 103,
+                "picp": 0.8932,
+                "meanWidthKw": 126.88,
+                "winklerScoreKw": 167.97,
+                "coverageGap": -0.0068
+              },
+              "cloudy_or_ramp": {
+                "samples": 48,
+                "picp": 0.8125,
+                "meanWidthKw": 128.66,
+                "winklerScoreKw": 364.45,
+                "coverageGap": -0.0875
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 192,
+                "picp": 0.849,
+                "meanWidthKw": 225.99,
+                "winklerScoreKw": 426.49,
+                "coverageGap": -0.051
+              },
+              "high_output_or_export_prone": {
+                "samples": 200,
+                "picp": 0.855,
+                "meanWidthKw": 265.76,
+                "winklerScoreKw": 600.1,
+                "coverageGap": -0.045
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.9024,
+                "meanWidthKw": 56.24,
+                "winklerScoreKw": 115.5,
+                "coverageGap": 0.0024
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.8723,
+                "meanWidthKw": 119.98,
+                "winklerScoreKw": 270.67,
+                "coverageGap": -0.0277
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9677,
+                "meanWidthKw": 167.95,
+                "winklerScoreKw": 170.63,
+                "coverageGap": 0.0677
+              }
+            }
+          }
+        },
+        "aci_336h_g0_02": {
+          "method": "aci_gibbs_candes_336h_g0.02",
+          "windowHours": 336,
+          "revealLagSteps": 24,
+          "gamma": 0.02,
+          "finalAlphaT": 0.127,
+          "meanAlphaT": 0.0779,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": true,
+            "honestCoverageLabel": "CALIBRATED_within_3pp_daylight",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8951,
+              "meanWidthKw": 111.27,
+              "winklerScoreKw": 207.4,
+              "coverageGap": -0.0049
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.8785,
+              "meanWidthKw": 236.48,
+              "winklerScoreKw": 415.46,
+              "coverageGap": -0.0215
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "low_generation": {
+                "samples": 103,
+                "picp": 0.9709,
+                "meanWidthKw": 187.79,
+                "winklerScoreKw": 199.67,
+                "coverageGap": 0.0709
+              },
+              "cloudy_or_ramp": {
+                "samples": 48,
+                "picp": 0.8542,
+                "meanWidthKw": 189.97,
+                "winklerScoreKw": 386.29,
+                "coverageGap": -0.0458
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 192,
+                "picp": 0.8177,
+                "meanWidthKw": 253.33,
+                "winklerScoreKw": 418.77,
+                "coverageGap": -0.0823
+              },
+              "high_output_or_export_prone": {
+                "samples": 200,
+                "picp": 0.895,
+                "meanWidthKw": 256.55,
+                "winklerScoreKw": 530.41,
+                "coverageGap": -0.005
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.9103,
+                "meanWidthKw": 65.66,
+                "winklerScoreKw": 114.53,
+                "coverageGap": 0.0103
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.8858,
+                "meanWidthKw": 134.4,
+                "winklerScoreKw": 258.09,
+                "coverageGap": -0.0142
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9355,
+                "meanWidthKw": 113.97,
+                "winklerScoreKw": 126.06,
+                "coverageGap": 0.0355
+              }
+            }
+          }
+        },
+        "aci_336h_g0_05": {
+          "method": "aci_gibbs_candes_336h_g0.05",
+          "windowHours": 336,
+          "revealLagSteps": 24,
+          "gamma": 0.05,
+          "finalAlphaT": 0.2,
+          "meanAlphaT": 0.0877,
+          "metrics": {
+            "nominalTarget": 0.9,
+            "meetsTargetWithin3ppDaylight": false,
+            "honestCoverageLabel": "UNDERCOVERED_daylight_85.5pct_vs_90pct",
+            "overall": {
+              "samples": 1154,
+              "picp": 0.8839,
+              "meanWidthKw": 114.56,
+              "winklerScoreKw": 208.35,
+              "coverageGap": -0.0161
+            },
+            "daylight": {
+              "samples": 543,
+              "picp": 0.8545,
+              "meanWidthKw": 243.47,
+              "winklerScoreKw": 417.48,
+              "coverageGap": -0.0455
+            },
+            "byRegime": {
+              "night": {
+                "samples": 611,
+                "picp": 0.91,
+                "meanWidthKw": 0,
+                "winklerScoreKw": 22.49,
+                "coverageGap": 0.01
+              },
+              "low_generation": {
+                "samples": 103,
+                "picp": 0.9612,
+                "meanWidthKw": 209.51,
+                "winklerScoreKw": 219.72,
+                "coverageGap": 0.0612
+              },
+              "cloudy_or_ramp": {
+                "samples": 48,
+                "picp": 0.8125,
+                "meanWidthKw": 169.13,
+                "winklerScoreKw": 401.46,
+                "coverageGap": -0.0875
+              },
+              "clear_or_partly_cloudy": {
+                "samples": 192,
+                "picp": 0.776,
+                "meanWidthKw": 250.5,
+                "winklerScoreKw": 409.64,
+                "coverageGap": -0.124
+              },
+              "high_output_or_export_prone": {
+                "samples": 200,
+                "picp": 0.885,
+                "meanWidthKw": 272.05,
+                "winklerScoreKw": 530.7,
+                "coverageGap": -0.015
+              }
+            },
+            "byMonth": {
+              "2024-09": {
+                "samples": 379,
+                "picp": 0.8997,
+                "meanWidthKw": 65.04,
+                "winklerScoreKw": 112.9,
+                "coverageGap": -0.0003
+              },
+              "2024-10": {
+                "samples": 744,
+                "picp": 0.875,
+                "meanWidthKw": 140.45,
+                "winklerScoreKw": 259.89,
+                "coverageGap": -0.025
+              },
+              "2024-11": {
+                "samples": 31,
+                "picp": 0.9032,
+                "meanWidthKw": 98.65,
+                "winklerScoreKw": 138.46,
+                "coverageGap": 0.0032
+              }
+            }
+          }
+        }
+      }
+    },
+    "pvdaq_9068": {
+      "static_split_conformal": {
+        "method": "static_split_conformal",
+        "initialRadiusKw": 1340.72,
+        "metrics": {
+          "nominalTarget": 0.9,
+          "meetsTargetWithin3ppDaylight": false,
+          "honestCoverageLabel": "OVERCOVERED_daylight_95.1pct_vs_90pct",
+          "overall": {
+            "samples": 4975,
+            "picp": 0.9491,
+            "meanWidthKw": 1038.5,
+            "winklerScoreKw": 1254.78,
+            "coverageGap": 0.0491
+          },
+          "daylight": {
+            "samples": 2146,
+            "picp": 0.9511,
+            "meanWidthKw": 2407.52,
+            "winklerScoreKw": 2705.47,
+            "coverageGap": 0.0511
+          },
+          "byRegime": {
+            "low_generation": {
+              "samples": 505,
+              "picp": 0.9406,
+              "meanWidthKw": 2180.22,
+              "winklerScoreKw": 2532.34,
+              "coverageGap": 0.0406
+            },
+            "night": {
+              "samples": 2829,
+              "picp": 0.9477,
+              "meanWidthKw": 0,
+              "winklerScoreKw": 154.32,
+              "coverageGap": 0.0477
+            },
+            "clear_or_partly_cloudy": {
+              "samples": 556,
+              "picp": 0.9388,
+              "meanWidthKw": 2634.3,
+              "winklerScoreKw": 2996.93,
+              "coverageGap": 0.0388
+            },
+            "cloudy_or_ramp": {
+              "samples": 344,
+              "picp": 0.968,
+              "meanWidthKw": 1861.71,
+              "winklerScoreKw": 2120.51,
+              "coverageGap": 0.068
+            },
+            "high_output_or_export_prone": {
+              "samples": 741,
+              "picp": 0.9595,
+              "meanWidthKw": 2645.65,
+              "winklerScoreKw": 2876.34,
+              "coverageGap": 0.0595
+            }
+          },
+          "byMonth": {
+            "2024-09": {
+              "samples": 178,
+              "picp": 0.9157,
+              "meanWidthKw": 1163.08,
+              "winklerScoreKw": 1644.33,
+              "coverageGap": 0.0157
+            },
+            "2024-10": {
+              "samples": 641,
+              "picp": 0.9657,
+              "meanWidthKw": 1080.68,
+              "winklerScoreKw": 1213.19,
+              "coverageGap": 0.0657
+            },
+            "2024-11": {
+              "samples": 716,
+              "picp": 0.9735,
+              "meanWidthKw": 921.7,
+              "winklerScoreKw": 1035.63,
+              "coverageGap": 0.0735
+            },
+            "2024-12": {
+              "samples": 744,
+              "picp": 0.9489,
+              "meanWidthKw": 896.14,
+              "winklerScoreKw": 1080.89,
+              "coverageGap": 0.0489
+            },
+            "2025-01": {
+              "samples": 744,
+              "picp": 0.9422,
+              "meanWidthKw": 880.01,
+              "winklerScoreKw": 1081.53,
+              "coverageGap": 0.0422
+            },
+            "2025-02": {
+              "samples": 595,
+              "picp": 0.9462,
+              "meanWidthKw": 978.04,
+              "winklerScoreKw": 1320.74,
+              "coverageGap": 0.0462
+            },
+            "2025-03": {
+              "samples": 671,
+              "picp": 0.9404,
+              "meanWidthKw": 1180.24,
+              "winklerScoreKw": 1412.19,
+              "coverageGap": 0.0404
+            },
+            "2025-04": {
+              "samples": 686,
+              "picp": 0.9359,
+              "meanWidthKw": 1328.74,
+              "winklerScoreKw": 1586.57,
+              "coverageGap": 0.0359
+            }
+          }
+        }
+      },
+      "rolling_global_168h": {
+        "method": "rolling_global_conformal_168h",
+        "windowHours": 168,
+        "revealLagSteps": 24,
+        "regimeConditional": false,
+        "regimeFallbackCount": 0,
+        "globalFallbackCount": 0,
+        "metrics": {
+          "nominalTarget": 0.9,
+          "meetsTargetWithin3ppDaylight": true,
+          "honestCoverageLabel": "CALIBRATED_within_3pp_daylight",
+          "overall": {
+            "samples": 4975,
+            "picp": 0.9276,
+            "meanWidthKw": 878.51,
+            "winklerScoreKw": 1258.47,
+            "coverageGap": 0.0276
+          },
+          "daylight": {
+            "samples": 2146,
+            "picp": 0.8966,
+            "meanWidthKw": 2036.62,
+            "winklerScoreKw": 2710.14,
+            "coverageGap": -0.0034
+          },
+          "byRegime": {
+            "low_generation": {
+              "samples": 505,
+              "picp": 0.8574,
+              "meanWidthKw": 1882.69,
+              "winklerScoreKw": 2777.13,
+              "coverageGap": -0.0426
+            },
+            "night": {
+              "samples": 2829,
+              "picp": 0.9512,
+              "meanWidthKw": 0,
+              "winklerScoreKw": 157.27,
+              "coverageGap": 0.0512
+            },
+            "clear_or_partly_cloudy": {
+              "samples": 556,
+              "picp": 0.9029,
+              "meanWidthKw": 2182.35,
+              "winklerScoreKw": 2815.8,
+              "coverageGap": 0.0029
+            },
+            "cloudy_or_ramp": {
+              "samples": 344,
+              "picp": 0.9419,
+              "meanWidthKw": 1607.59,
+              "winklerScoreKw": 2238.68,
+              "coverageGap": 0.0419
+            },
+            "high_output_or_export_prone": {
+              "samples": 741,
+              "picp": 0.8974,
+              "meanWidthKw": 2231.35,
+              "winklerScoreKw": 2804.06,
+              "coverageGap": -0.0026
+            }
+          },
+          "byMonth": {
+            "2024-09": {
+              "samples": 178,
+              "picp": 0.927,
+              "meanWidthKw": 1381.43,
+              "winklerScoreKw": 1747.35,
+              "coverageGap": 0.027
+            },
+            "2024-10": {
+              "samples": 641,
+              "picp": 0.9282,
+              "meanWidthKw": 796.66,
+              "winklerScoreKw": 1166.4,
+              "coverageGap": 0.0282
+            },
+            "2024-11": {
+              "samples": 716,
+              "picp": 0.9358,
+              "meanWidthKw": 704.34,
+              "winklerScoreKw": 1010.05,
+              "coverageGap": 0.0358
+            },
+            "2024-12": {
+              "samples": 744,
+              "picp": 0.9315,
+              "meanWidthKw": 741.92,
+              "winklerScoreKw": 1045.45,
+              "coverageGap": 0.0315
+            },
+            "2025-01": {
+              "samples": 744,
+              "picp": 0.9328,
+              "meanWidthKw": 750.38,
+              "winklerScoreKw": 1126.91,
+              "coverageGap": 0.0328
+            },
+            "2025-02": {
+              "samples": 595,
+              "picp": 0.9277,
+              "meanWidthKw": 839.86,
+              "winklerScoreKw": 1362.46,
+              "coverageGap": 0.0277
+            },
+            "2025-03": {
+              "samples": 671,
+              "picp": 0.921,
+              "meanWidthKw": 1088.55,
+              "winklerScoreKw": 1450.44,
+              "coverageGap": 0.021
+            },
+            "2025-04": {
+              "samples": 686,
+              "picp": 0.9155,
+              "meanWidthKw": 1121.46,
+              "winklerScoreKw": 1572.67,
+              "coverageGap": 0.0155
+            }
+          }
+        }
+      },
+      "rolling_global_336h": {
+        "method": "rolling_global_conformal_336h",
+        "windowHours": 336,
+        "revealLagSteps": 24,
+        "regimeConditional": false,
+        "regimeFallbackCount": 0,
+        "globalFallbackCount": 0,
+        "metrics": {
+          "nominalTarget": 0.9,
+          "meetsTargetWithin3ppDaylight": true,
+          "honestCoverageLabel": "CALIBRATED_within_3pp_daylight",
+          "overall": {
+            "samples": 4975,
+            "picp": 0.9272,
+            "meanWidthKw": 881.28,
+            "winklerScoreKw": 1250.79,
+            "coverageGap": 0.0272
+          },
+          "daylight": {
+            "samples": 2146,
+            "picp": 0.8956,
+            "meanWidthKw": 2043.04,
+            "winklerScoreKw": 2692.35,
+            "coverageGap": -0.0044
+          },
+          "byRegime": {
+            "low_generation": {
+              "samples": 505,
+              "picp": 0.8337,
+              "meanWidthKw": 1858.3,
+              "winklerScoreKw": 2742.12,
+              "coverageGap": -0.0663
+            },
+            "night": {
+              "samples": 2829,
+              "picp": 0.9512,
+              "meanWidthKw": 0,
+              "winklerScoreKw": 157.27,
+              "coverageGap": 0.0512
+            },
+            "clear_or_partly_cloudy": {
+              "samples": 556,
+              "picp": 0.9047,
+              "meanWidthKw": 2171.26,
+              "winklerScoreKw": 2843.04,
+              "coverageGap": 0.0047
+            },
+            "cloudy_or_ramp": {
+              "samples": 344,
+              "picp": 0.9477,
+              "meanWidthKw": 1608.79,
+              "winklerScoreKw": 2177.43,
+              "coverageGap": 0.0477
+            },
+            "high_output_or_export_prone": {
+              "samples": 741,
+              "picp": 0.9069,
+              "meanWidthKw": 2274.33,
+              "winklerScoreKw": 2784.41,
+              "coverageGap": 0.0069
+            }
+          },
+          "byMonth": {
+            "2024-09": {
+              "samples": 178,
+              "picp": 0.9157,
+              "meanWidthKw": 1195.37,
+              "winklerScoreKw": 1680.01,
+              "coverageGap": 0.0157
+            },
+            "2024-10": {
+              "samples": 641,
+              "picp": 0.936,
+              "meanWidthKw": 868.14,
+              "winklerScoreKw": 1225.58,
+              "coverageGap": 0.036
+            },
+            "2024-11": {
+              "samples": 716,
+              "picp": 0.9413,
+              "meanWidthKw": 713.88,
+              "winklerScoreKw": 965.2,
+              "coverageGap": 0.0413
+            },
+            "2024-12": {
+              "samples": 744,
+              "picp": 0.9194,
+              "meanWidthKw": 704.68,
+              "winklerScoreKw": 1040.39,
+              "coverageGap": 0.0194
+            },
+            "2025-01": {
+              "samples": 744,
+              "picp": 0.9328,
+              "meanWidthKw": 783.19,
+              "winklerScoreKw": 1095.82,
+              "coverageGap": 0.0328
+            },
+            "2025-02": {
+              "samples": 595,
+              "picp": 0.9244,
+              "meanWidthKw": 834.77,
+              "winklerScoreKw": 1325.03,
+              "coverageGap": 0.0244
+            },
+            "2025-03": {
+              "samples": 671,
+              "picp": 0.9165,
+              "meanWidthKw": 1051.89,
+              "winklerScoreKw": 1456.31,
+              "coverageGap": 0.0165
+            },
+            "2025-04": {
+              "samples": 686,
+              "picp": 0.9227,
+              "meanWidthKw": 1158.13,
+              "winklerScoreKw": 1591.93,
+              "coverageGap": 0.0227
+            }
+          }
+        }
+      },
+      "rolling_global_720h": {
+        "method": "rolling_global_conformal_720h",
+        "windowHours": 720,
+        "revealLagSteps": 24,
+        "regimeConditional": false,
+        "regimeFallbackCount": 0,
+        "globalFallbackCount": 0,
+        "metrics": {
+          "nominalTarget": 0.9,
+          "meetsTargetWithin3ppDaylight": true,
+          "honestCoverageLabel": "CALIBRATED_within_3pp_daylight",
+          "overall": {
+            "samples": 4975,
+            "picp": 0.9315,
+            "meanWidthKw": 901.1,
+            "winklerScoreKw": 1245.86,
+            "coverageGap": 0.0315
+          },
+          "daylight": {
+            "samples": 2146,
+            "picp": 0.9054,
+            "meanWidthKw": 2088.99,
+            "winklerScoreKw": 2680.92,
+            "coverageGap": 0.0054
+          },
+          "byRegime": {
+            "low_generation": {
+              "samples": 505,
+              "picp": 0.8475,
+              "meanWidthKw": 1877.47,
+              "winklerScoreKw": 2716.33,
+              "coverageGap": -0.0525
+            },
+            "night": {
+              "samples": 2829,
+              "picp": 0.9512,
+              "meanWidthKw": 0,
+              "winklerScoreKw": 157.27,
+              "coverageGap": 0.0512
+            },
+            "clear_or_partly_cloudy": {
+              "samples": 556,
+              "picp": 0.9137,
+              "meanWidthKw": 2209.7,
+              "winklerScoreKw": 2851.85,
+              "coverageGap": 0.0137
+            },
+            "cloudy_or_ramp": {
+              "samples": 344,
+              "picp": 0.9419,
+              "meanWidthKw": 1634.77,
+              "winklerScoreKw": 2080.8,
+              "coverageGap": 0.0419
+            },
+            "high_output_or_export_prone": {
+              "samples": 741,
+              "picp": 0.9217,
+              "meanWidthKw": 2353.43,
+              "winklerScoreKw": 2807.12,
+              "coverageGap": 0.0217
+            }
+          },
+          "byMonth": {
+            "2024-09": {
+              "samples": 178,
+              "picp": 0.9157,
+              "meanWidthKw": 1176.55,
+              "winklerScoreKw": 1620.64,
+              "coverageGap": 0.0157
+            },
+            "2024-10": {
+              "samples": 641,
+              "picp": 0.9548,
+              "meanWidthKw": 982.06,
+              "winklerScoreKw": 1202.93,
+              "coverageGap": 0.0548
+            },
+            "2024-11": {
+              "samples": 716,
+              "picp": 0.9358,
+              "meanWidthKw": 700.38,
+              "winklerScoreKw": 988.15,
+              "coverageGap": 0.0358
+            },
+            "2024-12": {
+              "samples": 744,
+              "picp": 0.918,
+              "meanWidthKw": 682.96,
+              "winklerScoreKw": 1059.01,
+              "coverageGap": 0.018
+            },
+            "2025-01": {
+              "samples": 744,
+              "picp": 0.9341,
+              "meanWidthKw": 781.92,
+              "winklerScoreKw": 1080.87,
+              "coverageGap": 0.0341
+            },
+            "2025-02": {
+              "samples": 595,
+              "picp": 0.9277,
+              "meanWidthKw": 824.85,
+              "winklerScoreKw": 1341.36,
+              "coverageGap": 0.0277
+            },
+            "2025-03": {
+              "samples": 671,
+              "picp": 0.921,
+              "meanWidthKw": 1047.97,
+              "winklerScoreKw": 1434.02,
+              "coverageGap": 0.021
+            },
+            "2025-04": {
+              "samples": 686,
+              "picp": 0.9344,
+              "meanWidthKw": 1251.8,
+              "winklerScoreKw": 1572.42,
+              "coverageGap": 0.0344
+            }
+          }
+        }
+      },
+      "rolling_regime_336h": {
+        "method": "rolling_regime_conformal_336h",
+        "windowHours": 336,
+        "revealLagSteps": 24,
+        "regimeConditional": true,
+        "regimeFallbackCount": 652,
+        "globalFallbackCount": 0,
+        "metrics": {
+          "nominalTarget": 0.9,
+          "meetsTargetWithin3ppDaylight": true,
+          "honestCoverageLabel": "CALIBRATED_within_3pp_daylight",
+          "overall": {
+            "samples": 4975,
+            "picp": 0.9266,
+            "meanWidthKw": 859.85,
+            "winklerScoreKw": 1243.3,
+            "coverageGap": 0.0266
+          },
+          "daylight": {
+            "samples": 2146,
+            "picp": 0.8942,
+            "meanWidthKw": 1993.37,
+            "winklerScoreKw": 2674.98,
+            "coverageGap": -0.0058
+          },
+          "byRegime": {
+            "low_generation": {
+              "samples": 505,
+              "picp": 0.8772,
+              "meanWidthKw": 1956.09,
+              "winklerScoreKw": 2641.81,
+              "coverageGap": -0.0228
+            },
+            "night": {
+              "samples": 2829,
+              "picp": 0.9512,
+              "meanWidthKw": 0,
+              "winklerScoreKw": 157.27,
+              "coverageGap": 0.0512
+            },
+            "clear_or_partly_cloudy": {
+              "samples": 556,
+              "picp": 0.8777,
+              "meanWidthKw": 2067.79,
+              "winklerScoreKw": 2877.78,
+              "coverageGap": -0.0223
+            },
+            "cloudy_or_ramp": {
+              "samples": 344,
+              "picp": 0.939,
+              "meanWidthKw": 1568.27,
+              "winklerScoreKw": 2166.46,
+              "coverageGap": 0.039
+            },
+            "high_output_or_export_prone": {
+              "samples": 741,
+              "picp": 0.8974,
+              "meanWidthKw": 2160.29,
+              "winklerScoreKw": 2781.49,
+              "coverageGap": -0.0026
+            }
+          },
+          "byMonth": {
+            "2024-09": {
+              "samples": 178,
+              "picp": 0.9326,
+              "meanWidthKw": 1192.66,
+              "winklerScoreKw": 1448.34,
+              "coverageGap": 0.0326
+            },
+            "2024-10": {
+              "samples": 641,
+              "picp": 0.9282,
+              "meanWidthKw": 795.77,
+              "winklerScoreKw": 1176.95,
+              "coverageGap": 0.0282
+            },
+            "2024-11": {
+              "samples": 716,
+              "picp": 0.933,
+              "meanWidthKw": 660.28,
+              "winklerScoreKw": 966.26,
+              "coverageGap": 0.033
+            },
+            "2024-12": {
+              "samples": 744,
+              "picp": 0.9234,
+              "meanWidthKw": 686.61,
+              "winklerScoreKw": 1051.28,
+              "coverageGap": 0.0234
+            },
+            "2025-01": {
+              "samples": 744,
+              "picp": 0.9368,
+              "meanWidthKw": 778.4,
+              "winklerScoreKw": 1088.68,
+              "coverageGap": 0.0368
+            },
+            "2025-02": {
+              "samples": 595,
+              "picp": 0.9244,
+              "meanWidthKw": 827.8,
+              "winklerScoreKw": 1316.46,
+              "coverageGap": 0.0244
+            },
+            "2025-03": {
+              "samples": 671,
+              "picp": 0.9151,
+              "meanWidthKw": 1034.77,
+              "winklerScoreKw": 1483.91,
+              "coverageGap": 0.0151
+            },
+            "2025-04": {
+              "samples": 686,
+              "picp": 0.9227,
+              "meanWidthKw": 1174.62,
+              "winklerScoreKw": 1618.41,
+              "coverageGap": 0.0227
+            }
+          }
+        }
+      },
+      "aci_336h_g0_02": {
+        "method": "aci_gibbs_candes_336h_g0.02",
+        "windowHours": 336,
+        "revealLagSteps": 24,
+        "gamma": 0.02,
+        "finalAlphaT": 0.063,
+        "meanAlphaT": 0.1053,
+        "metrics": {
+          "nominalTarget": 0.9,
+          "meetsTargetWithin3ppDaylight": true,
+          "honestCoverageLabel": "CALIBRATED_within_3pp_daylight",
+          "overall": {
+            "samples": 4975,
+            "picp": 0.9278,
+            "meanWidthKw": 895.45,
+            "winklerScoreKw": 1276.59,
+            "coverageGap": 0.0278
+          },
+          "daylight": {
+            "samples": 2146,
+            "picp": 0.897,
+            "meanWidthKw": 2075.9,
+            "winklerScoreKw": 2752.15,
+            "coverageGap": -0.003
+          },
+          "byRegime": {
+            "low_generation": {
+              "samples": 505,
+              "picp": 0.8515,
+              "meanWidthKw": 1916.62,
+              "winklerScoreKw": 2824.36,
+              "coverageGap": -0.0485
+            },
+            "night": {
+              "samples": 2829,
+              "picp": 0.9512,
+              "meanWidthKw": 0,
+              "winklerScoreKw": 157.27,
+              "coverageGap": 0.0512
+            },
+            "clear_or_partly_cloudy": {
+              "samples": 556,
+              "picp": 0.9083,
+              "meanWidthKw": 2213.34,
+              "winklerScoreKw": 2841.62,
+              "coverageGap": 0.0083
+            },
+            "cloudy_or_ramp": {
+              "samples": 344,
+              "picp": 0.939,
+              "meanWidthKw": 1637.37,
+              "winklerScoreKw": 2274.25,
+              "coverageGap": 0.039
+            },
+            "high_output_or_export_prone": {
+              "samples": 741,
+              "picp": 0.9001,
+              "meanWidthKw": 2284.91,
+              "winklerScoreKw": 2857.67,
+              "coverageGap": 0.0001
+            }
+          },
+          "byMonth": {
+            "2024-09": {
+              "samples": 178,
+              "picp": 0.9326,
+              "meanWidthKw": 1304.53,
+              "winklerScoreKw": 1685.55,
+              "coverageGap": 0.0326
+            },
+            "2024-10": {
+              "samples": 641,
+              "picp": 0.9267,
+              "meanWidthKw": 801.91,
+              "winklerScoreKw": 1234.38,
+              "coverageGap": 0.0267
+            },
+            "2024-11": {
+              "samples": 716,
+              "picp": 0.9385,
+              "meanWidthKw": 690.57,
+              "winklerScoreKw": 981.79,
+              "coverageGap": 0.0385
+            },
+            "2024-12": {
+              "samples": 744,
+              "picp": 0.9261,
+              "meanWidthKw": 741.7,
+              "winklerScoreKw": 1036.88,
+              "coverageGap": 0.0261
+            },
+            "2025-01": {
+              "samples": 744,
+              "picp": 0.9288,
+              "meanWidthKw": 744.38,
+              "winklerScoreKw": 1141.36,
+              "coverageGap": 0.0288
+            },
+            "2025-02": {
+              "samples": 595,
+              "picp": 0.9294,
+              "meanWidthKw": 877.5,
+              "winklerScoreKw": 1365.72,
+              "coverageGap": 0.0294
+            },
+            "2025-03": {
+              "samples": 671,
+              "picp": 0.9285,
+              "meanWidthKw": 1161.13,
+              "winklerScoreKw": 1506.68,
+              "coverageGap": 0.0285
+            },
+            "2025-04": {
+              "samples": 686,
+              "picp": 0.9155,
+              "meanWidthKw": 1176.86,
+              "winklerScoreKw": 1621.9,
+              "coverageGap": 0.0155
+            }
+          }
+        }
+      },
+      "aci_336h_g0_05": {
+        "method": "aci_gibbs_candes_336h_g0.05",
+        "windowHours": 336,
+        "revealLagSteps": 24,
+        "gamma": 0.05,
+        "finalAlphaT": 0.15,
+        "meanAlphaT": 0.1173,
+        "metrics": {
+          "nominalTarget": 0.9,
+          "meetsTargetWithin3ppDaylight": true,
+          "honestCoverageLabel": "CALIBRATED_within_3pp_daylight",
+          "overall": {
+            "samples": 4975,
+            "picp": 0.9206,
+            "meanWidthKw": 886.62,
+            "winklerScoreKw": 1307.99,
+            "coverageGap": 0.0206
+          },
+          "daylight": {
+            "samples": 2146,
+            "picp": 0.8802,
+            "meanWidthKw": 2055.43,
+            "winklerScoreKw": 2824.93,
+            "coverageGap": -0.0198
+          },
+          "byRegime": {
+            "low_generation": {
+              "samples": 505,
+              "picp": 0.8396,
+              "meanWidthKw": 1875.04,
+              "winklerScoreKw": 2930.3,
+              "coverageGap": -0.0604
+            },
+            "night": {
+              "samples": 2829,
+              "picp": 0.9512,
+              "meanWidthKw": 0,
+              "winklerScoreKw": 157.27,
+              "coverageGap": 0.0512
+            },
+            "clear_or_partly_cloudy": {
+              "samples": 556,
+              "picp": 0.8921,
+              "meanWidthKw": 2231.83,
+              "winklerScoreKw": 2920.4,
+              "coverageGap": -0.0079
+            },
+            "cloudy_or_ramp": {
+              "samples": 344,
+              "picp": 0.9331,
+              "meanWidthKw": 1640.7,
+              "winklerScoreKw": 2217.01,
+              "coverageGap": 0.0331
+            },
+            "high_output_or_export_prone": {
+              "samples": 741,
+              "picp": 0.8745,
+              "meanWidthKw": 2238.53,
+              "winklerScoreKw": 2963.71,
+              "coverageGap": -0.0255
+            }
+          },
+          "byMonth": {
+            "2024-09": {
+              "samples": 178,
+              "picp": 0.9157,
+              "meanWidthKw": 1183.17,
+              "winklerScoreKw": 1593.51,
+              "coverageGap": 0.0157
+            },
+            "2024-10": {
+              "samples": 641,
+              "picp": 0.9173,
+              "meanWidthKw": 765.53,
+              "winklerScoreKw": 1188.32,
+              "coverageGap": 0.0173
+            },
+            "2024-11": {
+              "samples": 716,
+              "picp": 0.9344,
+              "meanWidthKw": 707.45,
+              "winklerScoreKw": 1030.64,
+              "coverageGap": 0.0344
+            },
+            "2024-12": {
+              "samples": 744,
+              "picp": 0.922,
+              "meanWidthKw": 756.88,
+              "winklerScoreKw": 1073.04,
+              "coverageGap": 0.022
+            },
+            "2025-01": {
+              "samples": 744,
+              "picp": 0.9247,
+              "meanWidthKw": 754.61,
+              "winklerScoreKw": 1212.16,
+              "coverageGap": 0.0247
+            },
+            "2025-02": {
+              "samples": 595,
+              "picp": 0.9294,
+              "meanWidthKw": 891.19,
+              "winklerScoreKw": 1332.99,
+              "coverageGap": 0.0294
+            },
+            "2025-03": {
+              "samples": 671,
+              "picp": 0.9091,
+              "meanWidthKw": 1126.26,
+              "winklerScoreKw": 1652.28,
+              "coverageGap": 0.0091
+            },
+            "2025-04": {
+              "samples": 686,
+              "picp": 0.9082,
+              "meanWidthKw": 1155.35,
+              "winklerScoreKw": 1635.46,
+              "coverageGap": 0.0082
+            }
+          }
+        }
+      }
+    }
+  },
+  "generalizationAndCrossSiteTransfer": {
+    "site9068_withinAndTransferFrom2107": {
+      "site": {
+        "id": "pvdaq_9068",
+        "lat": 40.3864,
+        "lon": -104.5512,
+        "dcKw": 4738,
+        "acKw": 3820,
+        "exportCapKw": 2500,
+        "utcOffsetH": -7
+      },
+      "splitCounts": {
+        "train": 4156,
+        "val": 880,
+        "test": 4975
+      },
+      "gateWeightsFromVal": {
+        "cloudy_or_ramp": {
+          "valSamples": 82,
+          "weightCandidate": 0.75,
+          "mode": "regime_val_selected"
+        },
+        "low_generation": {
+          "valSamples": 81,
+          "weightCandidate": 0.75,
+          "mode": "regime_val_selected"
+        },
+        "clear_or_partly_cloudy": {
+          "valSamples": 68,
+          "weightCandidate": 0.5,
+          "mode": "regime_val_selected"
+        },
+        "high_output_or_export_prone": {
+          "valSamples": 258,
+          "weightCandidate": 0.75,
+          "mode": "regime_val_selected"
+        }
+      },
+      "models": {
+        "seasonal_naive_24h": {
+          "samples": 4975,
+          "count": 4975,
+          "mae": 271.275,
+          "rmse": 612.081,
+          "nmaePct": 5.73,
+          "mapePct": 47.51,
+          "r2": 0.6711,
+          "bias": -4.689,
+          "skillScore": null,
+          "bySeason": {
+            "autumn": {
+              "samples": 1535,
+              "count": 1535,
+              "mae": 227.898,
+              "rmse": 524.037,
+              "nmaePct": 4.81,
+              "mapePct": 41.23,
+              "r2": 0.7224,
+              "bias": -1.144,
+              "skillScore": null
+            },
+            "winter": {
+              "samples": 2083,
+              "count": 2083,
+              "mae": 213.552,
+              "rmse": 512.037,
+              "nmaePct": 4.51,
+              "mapePct": 45.32,
+              "r2": 0.6892,
+              "bias": -18.684,
+              "skillScore": null
+            },
+            "spring": {
+              "samples": 1357,
+              "count": 1357,
+              "mae": 408.946,
+              "rmse": 812.662,
+              "nmaePct": 8.63,
+              "mapePct": 55.9,
+              "r2": 0.5997,
+              "bias": 12.783,
+              "skillScore": null
+            }
+          }
+        },
+        "history_only_ridge_within": {
+          "samples": 4975,
+          "count": 4975,
+          "mae": 277.827,
+          "rmse": 512.587,
+          "nmaePct": 5.86,
+          "mapePct": 42.99,
+          "r2": 0.7693,
+          "bias": 31.736,
+          "skillScore": 0.1625,
+          "bySeason": {
+            "autumn": {
+              "samples": 1535,
+              "count": 1535,
+              "mae": 248.56,
+              "rmse": 465.428,
+              "nmaePct": 5.25,
+              "mapePct": 40.93,
+              "r2": 0.781,
+              "bias": 60.582,
+              "skillScore": null
+            },
+            "winter": {
+              "samples": 2083,
+              "count": 2083,
+              "mae": 233.801,
+              "rmse": 446.315,
+              "nmaePct": 4.93,
+              "mapePct": 41.54,
+              "r2": 0.7639,
+              "bias": 29.629,
+              "skillScore": null
+            },
+            "spring": {
+              "samples": 1357,
+              "count": 1357,
+              "mae": 378.513,
+              "rmse": 642.233,
+              "nmaePct": 7.99,
+              "mapePct": 46.55,
+              "r2": 0.75,
+              "bias": 2.342,
+              "skillScore": null
+            }
+          }
+        },
+        "nwp_ridge_within_9068": {
+          "samples": 4975,
+          "count": 4975,
+          "mae": 220.534,
+          "rmse": 432.745,
+          "nmaePct": 4.65,
+          "mapePct": 36.89,
+          "r2": 0.8356,
+          "bias": -21.974,
+          "skillScore": 0.293,
+          "bySeason": {
+            "autumn": {
+              "samples": 1535,
+              "count": 1535,
+              "mae": 202.031,
+              "rmse": 398.425,
+              "nmaePct": 4.26,
+              "mapePct": 36.98,
+              "r2": 0.8395,
+              "bias": -33.43,
+              "skillScore": null
+            },
+            "winter": {
+              "samples": 2083,
+              "count": 2083,
+              "mae": 198.037,
+              "rmse": 412.087,
+              "nmaePct": 4.18,
+              "mapePct": 38.49,
+              "r2": 0.7987,
+              "bias": -30.061,
+              "skillScore": null
+            },
+            "spring": {
+              "samples": 1357,
+              "count": 1357,
+              "mae": 275.994,
+              "rmse": 496.31,
+              "nmaePct": 5.83,
+              "mapePct": 35.01,
+              "r2": 0.8507,
+              "bias": 3.397,
+              "skillScore": null
+            }
+          }
+        },
+        "regime_moe_within_9068": {
+          "samples": 4975,
+          "count": 4975,
+          "mae": 230.122,
+          "rmse": 455.408,
+          "nmaePct": 4.86,
+          "mapePct": 37.58,
+          "r2": 0.8179,
+          "bias": -73.963,
+          "skillScore": 0.256,
+          "bySeason": {
+            "autumn": {
+              "samples": 1535,
+              "count": 1535,
+              "mae": 224.385,
+              "rmse": 452.614,
+              "nmaePct": 4.74,
+              "mapePct": 39.4,
+              "r2": 0.7929,
+              "bias": -133.661,
+              "skillScore": null
+            },
+            "winter": {
+              "samples": 2083,
+              "count": 2083,
+              "mae": 213.781,
+              "rmse": 442.328,
+              "nmaePct": 4.51,
+              "mapePct": 40.07,
+              "r2": 0.7681,
+              "bias": -76.111,
+              "skillScore": null
+            },
+            "spring": {
+              "samples": 1357,
+              "count": 1357,
+              "mae": 261.695,
+              "rmse": 477.798,
+              "nmaePct": 5.52,
+              "mapePct": 33.08,
+              "r2": 0.8616,
+              "bias": -3.137,
+              "skillScore": null
+            }
+          }
+        },
+        "regime_gated_nwp_naive_9068": {
+          "samples": 4975,
+          "count": 4975,
+          "mae": 220.914,
+          "rmse": 439.575,
+          "nmaePct": 4.66,
+          "mapePct": 36.87,
+          "r2": 0.8304,
+          "bias": -27.361,
+          "skillScore": 0.2818,
+          "bySeason": {
+            "autumn": {
+              "samples": 1535,
+              "count": 1535,
+              "mae": 195.542,
+              "rmse": 382.104,
+              "nmaePct": 4.13,
+              "mapePct": 34.96,
+              "r2": 0.8524,
+              "bias": -35.742,
+              "skillScore": null
+            },
+            "winter": {
+              "samples": 2083,
+              "count": 2083,
+              "mae": 188.414,
+              "rmse": 395.902,
+              "nmaePct": 3.98,
+              "mapePct": 37.12,
+              "r2": 0.8142,
+              "bias": -31.559,
+              "skillScore": null
+            },
+            "spring": {
+              "samples": 1357,
+              "count": 1357,
+              "mae": 299.501,
+              "rmse": 550.138,
+              "nmaePct": 6.32,
+              "mapePct": 38.41,
+              "r2": 0.8166,
+              "bias": -11.437,
+              "skillScore": null
+            }
+          }
+        },
+        "zero_shot_transfer_from_2107_CA": {
+          "samples": 4975,
+          "count": 4975,
+          "mae": 246.532,
+          "rmse": 474.978,
+          "nmaePct": 5.2,
+          "mapePct": 40.81,
+          "r2": 0.8019,
+          "bias": -2.616,
+          "skillScore": 0.224,
+          "bySeason": {
+            "autumn": {
+              "samples": 1535,
+              "count": 1535,
+              "mae": 233.394,
+              "rmse": 448.816,
+              "nmaePct": 4.93,
+              "mapePct": 40.02,
+              "r2": 0.7964,
+              "bias": -28.698,
+              "skillScore": null
+            },
+            "winter": {
+              "samples": 2083,
+              "count": 2083,
+              "mae": 212.61,
+              "rmse": 420.773,
+              "nmaePct": 4.49,
+              "mapePct": 43.07,
+              "r2": 0.7901,
+              "bias": 30.628,
+              "skillScore": null
+            },
+            "spring": {
+              "samples": 1357,
+              "count": 1357,
+              "mae": 313.466,
+              "rmse": 572.253,
+              "nmaePct": 6.62,
+              "mapePct": 39.06,
+              "r2": 0.8015,
+              "bias": -24.143,
+              "skillScore": null
+            }
+          }
+        }
+      }
+    },
+    "site2107_withinAndTransferFrom9068": {
+      "site": {
+        "id": "pvdaq_2107",
+        "lat": 38.996306,
+        "lon": -122.134111,
+        "dcKw": 893,
+        "acKw": 704.8,
+        "tiltDeg": 25,
+        "azDeg": 180,
+        "exportCapKw": 500,
+        "utcOffsetH": -7
+      },
+      "splitCounts": {
+        "train": 3460,
+        "val": 1129,
+        "test": 1154
+      },
+      "models": {
+        "seasonal_naive_24h": {
+          "samples": 1154,
+          "count": 1154,
+          "mae": 30.81,
+          "rmse": 85.399,
+          "nmaePct": 3.45,
+          "mapePct": 23.59,
+          "r2": 0.8384,
+          "bias": 1.407,
+          "skillScore": null,
+          "bySeason": {
+            "autumn": {
+              "samples": 1154,
+              "count": 1154,
+              "mae": 30.81,
+              "rmse": 85.399,
+              "nmaePct": 3.45,
+              "mapePct": 23.59,
+              "r2": 0.8384,
+              "bias": 1.407,
+              "skillScore": null
+            }
+          }
+        },
+        "history_only_ridge_within": {
+          "samples": 1154,
+          "count": 1154,
+          "mae": 31.993,
+          "rmse": 73.881,
+          "nmaePct": 3.58,
+          "mapePct": 23.29,
+          "r2": 0.879,
+          "bias": 5.56,
+          "skillScore": 0.1346,
+          "bySeason": {
+            "autumn": {
+              "samples": 1154,
+              "count": 1154,
+              "mae": 31.993,
+              "rmse": 73.881,
+              "nmaePct": 3.58,
+              "mapePct": 23.29,
+              "r2": 0.879,
+              "bias": 5.56,
+              "skillScore": null
+            }
+          }
+        },
+        "nwp_ridge_within_2107": {
+          "samples": 1154,
+          "count": 1154,
+          "mae": 29.07,
+          "rmse": 65.692,
+          "nmaePct": 3.26,
+          "mapePct": 17.78,
+          "r2": 0.9043,
+          "bias": -7.956,
+          "skillScore": 0.2305,
+          "bySeason": {
+            "autumn": {
+              "samples": 1154,
+              "count": 1154,
+              "mae": 29.07,
+              "rmse": 65.692,
+              "nmaePct": 3.26,
+              "mapePct": 17.78,
+              "r2": 0.9043,
+              "bias": -7.956,
+              "skillScore": null
+            }
+          }
+        },
+        "zero_shot_transfer_from_9068_CO": {
+          "samples": 1154,
+          "count": 1154,
+          "mae": 43.46,
+          "rmse": 83.032,
+          "nmaePct": 4.87,
+          "mapePct": 32.16,
+          "r2": 0.8472,
+          "bias": 15.637,
+          "skillScore": 0.0274,
+          "bySeason": {
+            "autumn": {
+              "samples": 1154,
+              "count": 1154,
+              "mae": 43.46,
+              "rmse": 83.032,
+              "nmaePct": 4.87,
+              "mapePct": 32.16,
+              "r2": 0.8472,
+              "bias": 15.637,
+              "skillScore": null
+            }
+          }
+        }
+      }
+    }
+  },
+  "dispatch9068ScaledBess": {
+    "window": {
+      "fromUtc": "2024-11-20T23:00:00.000Z",
+      "toUtc": "2025-01-07T22:00:00.000Z",
+      "hours": 1152,
+      "fullDays": 48
+    },
+    "bess": {
+      "capacityKwh": 5000,
+      "maxChargeKw": 1250,
+      "maxDischargeKw": 1250,
+      "minSocPct": 15,
+      "maxSocPct": 95,
+      "initialSocPct": 50,
+      "roundTripEfficiencyPct": 90,
+      "maxGridImportKw": 1500,
+      "maxGridExportKw": 2500,
+      "degradationCostPerKwh": 0.015,
+      "curtailmentPenaltyPerKwh": 0.01,
+      "demandChargePerKwMonth": 0,
+      "terminalSocTargetPct": 50,
+      "enforceNoSimultaneous": true
+    },
+    "oracleNetValueUsd": 40182.83,
+    "strategies": {
+      "seasonal_naive_24h": {
+        "strategyId": "seasonal_naive_24h",
+        "netValueUsd": 39313.59,
+        "regretVsOracleUsd": 869.24,
+        "curtailmentKwh": 0,
+        "curtailmentAvoidedKwh": 0,
+        "endSocPct": 50,
+        "violations": 0
+      },
+      "nwp_ridge_within_9068": {
+        "strategyId": "nwp_ridge_within_9068",
+        "netValueUsd": 39110.07,
+        "regretVsOracleUsd": 1072.76,
+        "curtailmentKwh": 0,
+        "curtailmentAvoidedKwh": 0,
+        "endSocPct": 50,
+        "violations": 0,
+        "deltaVsNaiveUsd": -203.52
+      },
+      "regime_gated_nwp_naive_9068": {
+        "strategyId": "regime_gated_nwp_naive_9068",
+        "netValueUsd": 39086.72,
+        "regretVsOracleUsd": 1096.11,
+        "curtailmentKwh": 0,
+        "curtailmentAvoidedKwh": 0,
+        "endSocPct": 50,
+        "violations": 0,
+        "deltaVsNaiveUsd": -226.87
+      },
+      "zero_shot_transfer_from_2107_CA": {
+        "strategyId": "zero_shot_transfer_from_2107_CA",
+        "netValueUsd": 39068.96,
+        "regretVsOracleUsd": 1113.87,
+        "curtailmentKwh": 0,
+        "curtailmentAvoidedKwh": 0,
+        "endSocPct": 50,
+        "violations": 0,
+        "deltaVsNaiveUsd": -244.63
+      }
+    },
+    "statsVsNaive": {
+      "nwp_ridge_within_9068": {
+        "strategyId": "nwp_ridge_within_9068",
+        "totalDeltaUsd": -203.52,
+        "dailyBlocks": 48,
+        "ac1": -0.0304,
+        "wx": {
+          "zeroTolerance": 0.01,
+          "totalPairs": 48,
+          "zeroCount": 11,
+          "n": 37,
+          "wPlus": 271,
+          "wMinus": 432,
+          "wStat": 271,
+          "z": -1.2144,
+          "pValueTwoSided": 0.224578
+        },
+        "sg": {
+          "zeroTolerance": 0.01,
+          "totalPairs": 48,
+          "zeroCount": 11,
+          "wins": 15,
+          "losses": 22,
+          "n": 37,
+          "pValueTwoSided": 0.324009
+        },
+        "bootL7Circ": {
+          "circular": true,
+          "blockSizeDays": 7,
+          "resamples": 10000,
+          "seed": 20261227,
+          "possibleStartCount": 48,
+          "finalBlockTruncatedDays": 6,
+          "ci95LowUsd": -545.78,
+          "ci95HighUsd": 80.57,
+          "probPositive": 0.0957
+        },
+        "wxHolmAdjP": 0.673734,
+        "wxRejectHolm05": false,
+        "sgHolmAdjP": 0.972027,
+        "sgRejectHolm05": false
+      },
+      "regime_gated_nwp_naive_9068": {
+        "strategyId": "regime_gated_nwp_naive_9068",
+        "totalDeltaUsd": -226.87,
+        "dailyBlocks": 48,
+        "ac1": -0.0108,
+        "wx": {
+          "zeroTolerance": 0.01,
+          "totalPairs": 48,
+          "zeroCount": 12,
+          "n": 36,
+          "wPlus": 279,
+          "wMinus": 387,
+          "wStat": 279,
+          "z": -0.8484,
+          "pValueTwoSided": 0.396231
+        },
+        "sg": {
+          "zeroTolerance": 0.01,
+          "totalPairs": 48,
+          "zeroCount": 12,
+          "wins": 19,
+          "losses": 17,
+          "n": 36,
+          "pValueTwoSided": 0.867939
+        },
+        "bootL7Circ": {
+          "circular": true,
+          "blockSizeDays": 7,
+          "resamples": 10000,
+          "seed": 20261227,
+          "possibleStartCount": 48,
+          "finalBlockTruncatedDays": 6,
+          "ci95LowUsd": -500.57,
+          "ci95HighUsd": -13.22,
+          "probPositive": 0.0171
+        },
+        "wxHolmAdjP": 0.792462,
+        "wxRejectHolm05": false,
+        "sgHolmAdjP": 1,
+        "sgRejectHolm05": false
+      },
+      "zero_shot_transfer_from_2107_CA": {
+        "strategyId": "zero_shot_transfer_from_2107_CA",
+        "totalDeltaUsd": -244.63,
+        "dailyBlocks": 48,
+        "ac1": 0.0531,
+        "wx": {
+          "zeroTolerance": 0.01,
+          "totalPairs": 48,
+          "zeroCount": 4,
+          "n": 44,
+          "wPlus": 430,
+          "wMinus": 560,
+          "wStat": 430,
+          "z": -0.7586,
+          "pValueTwoSided": 0.448114
+        },
+        "sg": {
+          "zeroTolerance": 0.01,
+          "totalPairs": 48,
+          "zeroCount": 4,
+          "wins": 22,
+          "losses": 22,
+          "n": 44,
+          "pValueTwoSided": 1
+        },
+        "bootL7Circ": {
+          "circular": true,
+          "blockSizeDays": 7,
+          "resamples": 10000,
+          "seed": 20261227,
+          "possibleStartCount": 48,
+          "finalBlockTruncatedDays": 6,
+          "ci95LowUsd": -549.8,
+          "ci95HighUsd": -14.79,
+          "probPositive": 0.0153
+        },
+        "wxHolmAdjP": 0.792462,
+        "wxRejectHolm05": false,
+        "sgHolmAdjP": 1,
+        "sgRejectHolm05": false
+      }
+    }
+  }
+}
