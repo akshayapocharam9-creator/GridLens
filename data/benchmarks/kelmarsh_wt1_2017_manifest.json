@@ -1,0 +1,94 @@
+{
+  "benchmarkId": "kelmarsh_wt1_2017",
+  "track": "wind_asset_level_real",
+  "datasetName": "Kelmarsh wind farm data (v4)",
+  "turbine": {
+    "Wind Farm": "Kelmarsh",
+    "Title": "Kelmarsh 1",
+    "Alternative Title": "KWF1",
+    "Identity": "SEN 93420",
+    "Manufacturer": "Senvion",
+    "Model": "MM92",
+    "Rated power (kW)": "2050",
+    "Hub Height (m)": "78.5",
+    "Rotor Diameter (m)": "92",
+    "Latitude": "52.400604",
+    "Longitude": "-0.947133",
+    "Elevation (m)": "145.598",
+    "Country": "UK",
+    "Commercial Operations Date": "15/04/2016"
+  },
+  "publisher": "Charlie Plumley, Roberta Takeuchi (Cubico Sustainable Investments Ltd)",
+  "doi": "10.5281/zenodo.16807551",
+  "sourceUrl": "https://zenodo.org/records/16807551/files/Kelmarsh_SCADA_2017_3083.zip?download=1",
+  "license": "CC-BY-4.0",
+  "attribution": "Plumley, C., & Takeuchi, R. (Cubico Sustainable Investments Ltd). Kelmarsh wind farm data (v4). Zenodo. https://doi.org/10.5281/zenodo.16807551",
+  "retrievedDate": "2026-12-27",
+  "sourceFiles": {
+    "scadaZip": {
+      "filename": "Kelmarsh_SCADA_2017_3083.zip",
+      "bytes": 174604722,
+      "sha256": "528c942caec09bf02a25651cb13b6ecb13d4a09d287b2bb546f10adc614a14e3",
+      "md5": "c78263ee52ee0e48e2cb4bbaa1ba211a",
+      "scadaMember": "Turbine_Data_Kelmarsh_1_2017-01-01_-_2018-01-01_228.csv",
+      "statusMember": "Status_Kelmarsh_1_2017-01-01_-_2018-01-01_228.csv"
+    },
+    "staticCsv": {
+      "filename": "Kelmarsh_WT_static.csv",
+      "bytes": 807,
+      "sha256": "a249919471580244d41a547e407ef371d45f2d5347a59bc23cf3c980f607ee93"
+    },
+    "signalMappingCsv": {
+      "filename": "Kelmarsh_WT_dataSignalMapping.csv",
+      "bytes": 3150,
+      "sha256": "2dad8552ba4d45d59b9a778c68025b8c3614179d48dfb938c3af07c90ebd06af",
+      "matchedHeaders": "60/60"
+    }
+  },
+  "derivedFiles": {
+    "hourlyCsv": {
+      "path": "data/benchmarks/kelmarsh_wt1_2017_hourly.csv",
+      "bytes": 1096784,
+      "sha256": "fa9a86e23d26d3076eefa9eba271eaa69a61bed5705da2edbfac5c28fe7a7c9f",
+      "rows": 8760
+    }
+  },
+  "timezone": "UTC",
+  "rawSamplingInterval": "10 minutes",
+  "derivedSamplingInterval": "1 hour (bucket start UTC)",
+  "aggregationRules": {
+    "minValidSubhourlySamples": 5,
+    "expectedSubhourlySamples": 6,
+    "powerAggregation": "Arithmetic mean of valid 10-min `Power (kW)` readings; empty when <5/6 valid.",
+    "negativeParasiticPower": "Preserved unchanged and flagged `negative_parasitic_power`.",
+    "overRatedTransients": "Preserved unchanged (2050 < kW <= 2150) and flagged `over_rated_transient`.",
+    "stopEvents": "Overlapped from Status CSV without deleting measurements; supports all-hours and fault-free evaluation.",
+    "energyExportSpikes": "10-min Energy Export > 360 kWh flagged `raw_energy_export_spike`; power_kw derived from Power (kW)."
+  },
+  "rawStatistics": {
+    "total_10min_rows": 52560,
+    "duplicate_timestamps": 0,
+    "missing_power_or_wind_rows": 628,
+    "negative_power_rows": 4324,
+    "over_rated_transient_rows": 590,
+    "extreme_over_rated_rows_gt_2150": 0,
+    "energy_export_spike_rows_gt_360kwh": 1329,
+    "status_events_total": 7365,
+    "status_events_by_type": {
+      "Warning": 62,
+      "Stop": 149,
+      "Informational": 7133,
+      "Communication": 21
+    }
+  },
+  "hourlySummary": {
+    "totalHours": 8760,
+    "completeHours": 8650,
+    "incompleteHours": 110,
+    "completeCoveragePct": 98.74,
+    "stopOverlapHours": 262,
+    "faultFreeCompleteHours": 8443,
+    "negativeParasiticMeanHours": 482,
+    "overRatedMeanHours": 47
+  }
+}

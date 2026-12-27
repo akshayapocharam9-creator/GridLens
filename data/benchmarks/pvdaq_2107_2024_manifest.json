@@ -1,0 +1,108 @@
+{
+  "benchmarkId": "pvdaq_2107_2024",
+  "track": "solar_asset_level_real",
+  "datasetName": "NREL PVDAQ Public Datasets \u2014 2023 Solar Data Prize (System 2107, 2024 Slice)",
+  "noteOnNist": "Explicitly distinct from NIST Roof Array (DOI 10.18434/M3S67G). pvdata.nist.gov has no unauthenticated static CSV endpoints; NIST_Roof_1 (PVDAQ 4903) is partitioned into ~1,400 daily 1-min CSVs (~1.13 MB/day). System 2107 provides compact CC-BY-4.0 single-file CSVs with revenue-grade AC power and co-located POA irradiance.",
+  "systemMetadata": {
+    "system_id": 2107,
+    "public_name": "Farm Solar Array",
+    "power(kW DC)": 893.0,
+    "started_on": "2017-01-01 00:00:00",
+    "comments": "Actual timezone is US/Pacific but needed to use special PST8PDT. System is a participant in the DOE Solar Data Prize 2023",
+    "data_prize": "t",
+    "timezone_code": "PST8PDT",
+    "us_region": "West",
+    "agripv": "f",
+    "first_timestamp": "2018-12-15 00:15:00",
+    "last_timestamp": "2023-11-15 12:21:50",
+    "years_of_data": 4.9205,
+    "data_time_resolution": "5-15 min",
+    "number_data_channels": 125,
+    "data_size": "445 MB"
+  },
+  "siteMetadata": {
+    "site_id": 7211,
+    "public_name": "FSA_1",
+    "location": "Arbuckle, CA",
+    "us_region": "West",
+    "latitude": 38.996306,
+    "longitude": -122.134111,
+    "elevation(m)": 10.0,
+    "climate_type": "Csa"
+  },
+  "publisher": "National Renewable Energy Laboratory (NREL) / Open Energy Data Initiative (OEDI)",
+  "creators": [
+    "Chris Deline",
+    "Kirsten Perry",
+    "Michael Deceglie"
+  ],
+  "doi": "10.25984/1846021",
+  "sourceBaseUrl": "https://oedi-data-lake.s3.amazonaws.com/pvdaq/2023-solar-data-prize/2107_OEDI",
+  "license": "CC-BY-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "retrievedDate": "2026-12-27",
+  "sourceFiles": {
+    "2107_system_metadata.json": {
+      "bytes": 64652,
+      "sha256": "17e4f7f448fcb2bec43f7610b40c1f7f4fc794ccc185e41dcde0514afba73ae5"
+    },
+    "2107_meter_15m_data_2024.csv": {
+      "bytes": 849109,
+      "sha256": "bdef5026a5715f5a2b114580dd767a02bf35c4986bbffe496c4b89e85789eb98"
+    },
+    "2107_irradiance_data_2024.csv": {
+      "bytes": 1933523,
+      "sha256": "fd5acea27608b348b98d0e57d6e8a16f75031cfd6813f7a23caf15211caaec29"
+    },
+    "2107_environment_data_2024.csv": {
+      "bytes": 1179362,
+      "sha256": "6e66f9a75ad879d7f0444ba108b352920a7e6458c6a6b9dcb74e6828c47977bd"
+    }
+  },
+  "derivedFiles": {
+    "hourlyCsv": {
+      "path": "data/benchmarks/pvdaq_2107_2024_hourly.csv",
+      "bytes": 470208,
+      "sha256": "f8dbc12e19abd2aa73e65a92b8512d527ca19c529ce80166e4d8ca2adc985641",
+      "rows": 7343
+    }
+  },
+  "sourceTimezone": "PST8PDT (America/Los_Angeles)",
+  "outputTimezone": "UTC",
+  "unitConversions": {
+    "power_kw": "kW (verbatim from metadata metric 149578)",
+    "poa_irradiance_wm2": "W/m\u00b2 (verbatim from metadata metric 149574)",
+    "ambient_temp_c": "\u00b0F -> \u00b0C via (F - 32) * 5/9 (metric 149575)",
+    "wind_speed_ms": "mph -> m/s via mph * 0.44704 (metric 149576)"
+  },
+  "aggregationRules": {
+    "minValidMeterSamples": 3,
+    "expectedMeterSamples": 4,
+    "minValidIrradianceSamples": 6,
+    "missingHandling": "Left empty (never substituted with 0 W/m\u00b2 or constant temperature)."
+  },
+  "rawStatistics": {
+    "meter_rows": 32155,
+    "meter_missing": 0,
+    "meter_duplicates": 0,
+    "meter_negative": 0,
+    "irr_rows": 73077,
+    "irr_missing": 0,
+    "irr_duplicates": 0,
+    "irr_at_ceiling_1400": 1,
+    "env_rows": 32132,
+    "amb_missing": 20,
+    "wind_missing": 2777,
+    "env_duplicates": 0,
+    "dst_fall_back_note": "2024-11-03 occurs after irradiance end (2024-11-01); 2024-03-10 spring-forward handled cleanly."
+  },
+  "hourlySummary": {
+    "totalHours": 7343,
+    "completeMeterHours": 7343,
+    "completeMeterAndIrradianceHours": 6953,
+    "incompleteMeterHours": 0,
+    "completeCoveragePct": 100.0,
+    "weatherOverlapCoveragePct": 94.69,
+    "poaSensorCeilingHours": 1
+  }
+}
