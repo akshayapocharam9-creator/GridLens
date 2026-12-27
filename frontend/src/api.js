@@ -1,0 +1,65 @@
+/**
+ * Centralized API client using relative same-origin URLs, explicit timeouts,
+ * Content-Type checking, and normalized error handling.
+ */
+async function request(path, { method = 'GET', body = undefined, timeoutMs = 12000 } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const headers = { Accept: 'application/json' };
+  const init = { method, headers, signal: controller.signal };
+
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    init.body = JSON.stringify(body);
+  }
+
+  try {
+    const res = await fetch(path, init);
+    const contentType = res.headers.get('content-type') || '';
+    const isJson = contentType.includes('application/json');
+    const data = isJson ? await res.json() : await res.text();
+
+    if (!res.ok) {
+      const msg = isJson && data?.error?.message
+        ? data.error.message
+        : `Request failed (HTTP ${res.status})`;
+      const err = new Error(msg);
+      err.status = res.status;
+      err.code = isJson ? data?.error?.code : 'HTTP_ERROR';
+      throw err;
+    }
+    return data;
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error('Request timed out. Verify the backend server is responsive.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export const api = {
+  health: () => request('/api/health'),
+  overview: (hours = 168) => request(`/api/overview?hours=${encodeURIComponent(hours)}`),
+  assets: () => request('/api/assets'),
+  assetDetail: (id) => request(`/api/assets/${encodeURIComponent(id)}`),
+  telemetry: ({ assetId, limit = 168 }) =>
+    request(`/api/telemetry?assetId=${encodeURIComponent(assetId)}&limit=${encodeURIComponent(limit)}`),
+  ingestReading: (payload) => request('/api/telemetry/ingest', { method: 'POST', body: payload }),
+  uploadCsv: (payload) => request('/api/telemetry/upload-csv', { method: 'POST', body: payload, timeoutMs: 25000 }),
+  ingestionRuns: () => request('/api/ingestion/runs'),
+  simulateTick: () => request('/api/simulator/tick', { method: 'POST' }),
+  weather: (hours = 48) => request(`/api/weather?hours=${encodeURIComponent(hours)}`),
+  forecast: ({ assetId, trainRatio = 0.75, lambda = 1.5 }) =>
+    request(`/api/forecast?assetId=${encodeURIComponent(assetId)}&trainRatio=${encodeURIComponent(trainRatio)}&lambda=${encodeURIComponent(lambda)}`),
+  simulateStorage: (params) => request('/api/storage/simulate', { method: 'POST', body: params }),
+  faults: ({ status = 'all', severity = 'all', assetId = 'all' } = {}) =>
+    request(`/api/faults?status=${encodeURIComponent(status)}&severity=${encodeURIComponent(severity)}&assetId=${encodeURIComponent(assetId)}`),
+  updateFault: (id, payload) => request(`/api/faults/${encodeURIComponent(id)}`, { method: 'PATCH', body: payload }),
+  assistantHistory: () => request('/api/assistant/history'),
+  askAssistant: (message) => request('/api/assistant', { method: 'POST', body: { message }, timeoutMs: 18000 }),
+  getSettings: () => request('/api/settings'),
+  updateSettings: (patch) => request('/api/settings', { method: 'PATCH', body: patch }),
+  auditReport: (hours = 168) => request(`/api/reports/audit?hours=${encodeURIComponent(hours)}`),
+};

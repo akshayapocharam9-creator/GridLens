@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartEnergy AI Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Animated Background Grid -->
+  <div class="grid"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loader" class="loader-overlay">
+    <div class="loader-content">
+      <div class="spinner"></div>
+      <h2>Initializing Energy Core...</h2>
+      <p class="mono-text typing-effect">Establishing secure link...</p>
+    </div>
+  </div>
+
+  <div class="dashboard-layout">
+    
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo-glow"></div>
+        <h2>⚡ SmartEnergy AI</h2>
+      </div>
+      
+      <nav class="nav-menu">
+        <a href="#" class="nav-item active"><span class="icon">⊞</span> Overview</a>
+        <a href="#" class="nav-item"><span class="icon">🤖</span> AI Engine</a>
+        <a href="#" class="nav-item"><span class="icon">📈</span> Telemetry</a>
+        <a href="#" class="nav-item"><span class="icon">⚙</span> Settings</a>
+      </nav>
+
+      <div class="system-status">
+        <div class="status-indicator">
+          <span class="pulse-dot"></span> System Online
+        </div>
+        <p class="mono-text dim">v2.1.0-cyber</p>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      
+      <!-- Topbar -->
+      <header class="topbar">
+        <div>
+          <h1>Command Center</h1>
+          <p class="subtitle">Real-time global grid analytics</p>
+        </div>
+        <div class="time-display mono-text" id="clock">00:00:00</div>
+      </header>
+
+      <!-- Alert Bar -->
+      <div id="alert" class="alert-bar">
+        ⚠ CRITICAL ENERGY FAILURE <span class="mono-text">| BATTERY < 15%</span>
+      </div>
+
+      <!-- Telemetry Cards -->
+      <section class="cards-grid">
+        <div class="glass-card metric-card">
+          <div class="card-header">
+            <h3>Battery Core</h3>
+            <span class="icon cyan">🔋</span>
+          </div>
+          <div class="value" id="battery">--<span class="unit">%</span></div>
+          <div class="progress-bar-container"><div id="battery-bar" class="progress-bar cyan-fill"></div></div>
+        </div>
+
+        <div class="glass-card metric-card">
+          <div class="card-header">
+            <h3>Output Power</h3>
+            <span class="icon neon">⚡</span>
+          </div>
+          <div class="value" id="power">--<span class="unit">kW</span></div>
+          <div class="trend up">▲ 2.4% vs last hour</div>
+        </div>
+
+        <div class="glass-card metric-card">
+          <div class="card-header">
+            <h3>Efficiency</h3>
+            <span class="icon emerald">⟳</span>
+          </div>
+          <div class="value" id="efficiency">--<span class="unit">%</span></div>
+          <div class="trend stable">▶ Optimal range</div>
+        </div>
+
+        <div class="glass-card metric-card caution-border" id="load-card">
+          <div class="card-header">
+            <h3>Grid Load</h3>
+            <span class="icon red">☢</span>
+          </div>
+          <div class="value" id="load">--<span class="unit">%</span></div>
+          <div class="progress-bar-container"><div id="load-bar" class="progress-bar red-fill"></div></div>
+        </div>
+      </section>
+
+      <!-- Chart and AI Section -->
+      <section class="lower-grid">
+        
+        <!-- Live Chart -->
+        <div class="glass-card chart-container">
+          <div class="card-header space-between">
+            <h3>Energy Flow Live</h3>
+            <span class="mono-text dim">1s interval</span>
+          </div>
+          <div class="canvas-wrapper">
+             <canvas id="chart"></canvas>
+          </div>
+        </div>
+
+        <!-- AI Assistant Chat -->
+        <div class="glass-card ai-container">
+          <div class="card-header">
+            <h3>🤖 Neural Core Assistant</h3>
+            <span class="status-indicator small"><span class="pulse-dot"></span> API Link Active</span>
+          </div>
+          
+          <div class="chat-window" id="chat">
+            <div class="chat-message ai">
+              <div class="avatar">🤖</div>
+              <div class="bubble">System booted. Energy streams stabilized. How can I assist you with the grid diagnostics today?</div>
+            </div>
+          </div>
+
+          <div class="input-area">
+            <input type="text" id="chat-input" placeholder="Query the AI Matrix..." autocomplete="off">
+            <button id="send-btn" class="glow-button">Send</button>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "name": "gridlens",
+  "version": "1.0.0",
+  "description": "GridLens — Integration of AI and IoT for Smart Renewable Energy Management (Solar, Wind, Battery BMS, Forecasting, Fault Detection & Dispatch Optimization)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "main": "backend/src/server.js",
+  "scripts": {
+    "start": "node backend/src/server.js",
+    "dev": "node --watch backend/src/server.js",
+    "seed": "node backend/src/db/seed.js --reset",
+    "test": "node --test tests/*.test.js",
+    "check": "node --check backend/src/server.js"
+  },
+  "keywords": [
+    "renewable-energy",
+    "iot",
+    "smart-grid",
+    "solar",
+    "wind",
+    "battery-management",
+    "time-series-forecasting",
+    "fault-detection",
+    "energy-optimization"
+  ],
+  "license": "MIT"
+}

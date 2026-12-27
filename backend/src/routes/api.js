@@ -1,0 +1,338 @@
+import {
+  AppError,
+  optionalEnum,
+  optionalNumber,
+  optionalString,
+  parseSafeInt,
+  requireEnum,
+  requireNumber,
+  requireObject,
+  requireString,
+} from '../http/validate.js';
+import { computeFleetOverview, getAssetQualityAudit } from '../services/analytics.js';
+import { evaluateReadingFaults, listFaults, summarizeFaults, updateFaultStatus } from '../services/faults.js';
+import { runForecastEvaluation } from '../services/forecasting.js';
+import { ingestTelemetryBatch, parseCsv } from '../services/ingestion.js';
+import { buildExecutiveAuditReport, exportFaultsCsv, exportTelemetryCsv } from '../services/reports.js';
+import { runStorageSimulation } from '../services/storageOptimizer.js';
+import {
+  getAssetById,
+  getLatestTelemetryByAsset,
+  getSettings,
+  listAssets,
+  queryTelemetry,
+  runSimulationTick,
+  saveSettings,
+} from '../services/telemetry.js';
+
+export function registerApiRoutes(router, { db, config, weatherService, assistantService }) {
+  // ---------------- HEALTH & SYSTEM STATUS ----------------
+  router.get('/api/health', ({ sendJson }) => {
+    const dbCheck = db.prepare('SELECT COUNT(*) AS assets FROM assets').get();
+    const telCount = db.prepare('SELECT COUNT(*) AS rows FROM telemetry').get();
+    const faultSummary = summarizeFaults(db);
+    sendJson(200, {
+      status: 'ok',
+      service: 'gridlens-backend',
+      version: '1.0.0',
+      timestamp: new Date().toISOString(),
+      database: { status: 'connected', assets: dbCheck.assets, telemetryRows: telCount.rows },
+      aiAssistant: {
+        mode: config.openaiApiKey ? 'llm_openai' : 'rule_based_offline',
+        model: config.openaiApiKey ? config.openaiModel : 'deterministic-grounding-v1',
+        configured: Boolean(config.openaiApiKey),
+      },
+      weatherApi: { enabled: config.weatherApiEnabled, provider: 'open-meteo' },
+      openFaults: faultSummary.open,
+    });
+  });
+
+  // ---------------- FLEET OVERVIEW ----------------
+  router.get('/api/overview', ({ query, sendJson }) => {
+    const windowHours = parseSafeInt(query.hours, 168, { min: 12, max: 720 });
+    sendJson(200, computeFleetOverview(db, { windowHours }));
+  });
+
+  // ---------------- ASSETS & TELEMETRY ----------------
+  router.get('/api/assets', ({ sendJson }) => {
+    const assets = listAssets(db);
+    const latestMap = getLatestTelemetryByAsset(db);
+    const enriched = assets.map((a) => ({
+      ...a,
+      latest: latestMap.get(a.id) || null,
+      openFaults: db.prepare('SELECT COUNT(*) AS cnt FROM faults WHERE asset_id = ? AND status = ?').get(a.id, 'open').cnt,
+    }));
+    sendJson(200, { assets: enriched });
+  });
+
+  router.get('/api/assets/:id', ({ params, sendJson }) => {
+    const asset = getAssetById(db, params.id);
+    if (!asset) throw new AppError(404, 'ASSET_NOT_FOUND', `Asset ${params.id} not found`);
+    const latestMap = getLatestTelemetryByAsset(db);
+    const qualityAudit = getAssetQualityAudit(db, asset.id);
+    const faults = listFaults(db, { assetId: asset.id, limit: 20 });
+    sendJson(200, { asset, latest: latestMap.get(asset.id) || null, qualityAudit, faults });
+  });
+
+  router.get('/api/telemetry', ({ query, sendJson }) => {
+    const assetId = query.assetId ? String(query.assetId) : null;
+    if (assetId && !getAssetById(db, assetId)) {
+      throw new AppError(404, 'ASSET_NOT_FOUND', `Asset ${assetId} not found`);
+    }
+    const limit = parseSafeInt(query.limit, 240, { min: 1, max: 2000 });
+    const rows = queryTelemetry(db, {
+      assetId,
+      from: query.from || null,
+      to: query.to || null,
+      limit,
+    });
+    sendJson(200, { count: rows.length, rows });
+  });
+
+  // Live IoT Ingestion (single reading or batch JSON from MQTT gateway / edge node)
+  router.post(
+    '/api/telemetry/ingest',
+    ({ body, sendJson }) => {
+      const payload = requireObject(body, 'body');
+      const assetId = requireString(payload.assetId, 'assetId', { maxLen: 64 });
+      const asset = getAssetById(db, assetId);
+      if (!asset) throw new AppError(404, 'ASSET_NOT_FOUND', `Asset ${assetId} not found`);
+      const source = optionalEnum(payload.source, 'source', ['live_iot', 'user_upload', 'simulated_iot'], 'live_iot');
+      const records = Array.isArray(payload.records) ? payload.records : (payload.reading ? [payload.reading] : null);
+      if (!records) {
+        throw new AppError(400, 'INVALID_INPUT', 'Provide either `reading` object or `records` array');
+      }
+      const report = ingestTelemetryBatch(db, asset, records, {
+        source,
+        filename: optionalString(payload.filename, 'filename', { maxLen: 120 }),
+      });
+
+      // Evaluate fault rules on newly inserted latest readings
+      const latestMap = getLatestTelemetryByAsset(db);
+      const latest = latestMap.get(asset.id);
+      let faultsTriggered = 0;
+      if (latest) {
+        faultsTriggered = evaluateReadingFaults(db, asset, latest, getSettings(db).alerts);
+      }
+      sendJson(201, { report, faultsTriggered });
+    },
+    { rateLimit: true, maxBodyBytes: 4 * 1024 * 1024 }
+  );
+
+  // CSV Telemetry Upload (raw CSV body or JSON { assetId, csv, filename })
+  router.post(
+    '/api/telemetry/upload-csv',
+    ({ body, rawBody, query, sendJson }) => {
+      let assetId;
+      let csvText;
+      let filename = null;
+      if (body && typeof body === 'object') {
+        assetId = requireString(body.assetId, 'assetId', { maxLen: 64 });
+        csvText = requireString(body.csv, 'csv', { minLen: 1, maxLen: 4 * 1024 * 1024 });
+        filename = optionalString(body.filename, 'filename', { maxLen: 120, fallback: 'upload.csv' });
+      } else {
+        assetId = requireString(query.assetId, 'assetId', { maxLen: 64 });
+        csvText = rawBody;
+        filename = optionalString(query.filename, 'filename', { maxLen: 120, fallback: 'upload.csv' });
+      }
+
+      const asset = getAssetById(db, assetId);
+      if (!asset) throw new AppError(404, 'ASSET_NOT_FOUND', `Asset ${assetId} not found`);
+
+      const records = parseCsv(csvText);
+      const report = ingestTelemetryBatch(db, asset, records, { source: 'user_upload', filename });
+      sendJson(201, { report });
+    },
+    { rateLimit: true, maxBodyBytes: 5 * 1024 * 1024 }
+  );
+
+  router.get('/api/ingestion/runs', ({ sendJson }) => {
+    const runs = db.prepare('SELECT id, asset_id, filename, source, rows_received, rows_inserted, rows_duplicate, rows_imputed, rows_suspect, rows_rejected, created_at FROM ingestion_runs ORDER BY id DESC LIMIT 25').all();
+    sendJson(200, { runs });
+  });
+
+  // Trigger a single physics-continuous IoT simulator tick on demand
+  router.post(
+    '/api/simulator/tick',
+    ({ sendJson }) => {
+      const latestRow = db.prepare('SELECT MAX(ts) AS max_ts FROM telemetry').get();
+      const baseMs = latestRow?.max_ts ? Date.parse(latestRow.max_ts) + 300_000 : Date.now();
+      const generated = runSimulationTick(db, {
+        timestampMs: baseMs,
+        dtHours: 1 / 12,
+        evaluateFaults: evaluateReadingFaults,
+      });
+      sendJson(201, {
+        timestamp: new Date(baseMs).toISOString(),
+        source: 'simulated_iot',
+        assetsUpdated: generated.length,
+      });
+    },
+    { rateLimit: true }
+  );
+
+  // ---------------- WEATHER ----------------
+  router.get('/api/weather', async ({ query, sendJson }) => {
+    const settings = getSettings(db);
+    const lat = optionalNumber(query.lat, 'lat', { min: -90, max: 90, fallback: settings.site.latitude });
+    const lon = optionalNumber(query.lon, 'lon', { min: -180, max: 180, fallback: settings.site.longitude });
+    const hours = parseSafeInt(query.hours, 48, { min: 6, max: 120 });
+    const weather = await weatherService.getWeather({ latitude: lat, longitude: lon, hours });
+    sendJson(200, weather);
+  });
+
+  // ---------------- AI FORECASTING ----------------
+  router.get('/api/forecast', async ({ query, sendJson }) => {
+    const assetId = requireString(query.assetId || 'PV-NORTH-01', 'assetId', { maxLen: 64 });
+    const trainRatio = optionalNumber(query.trainRatio, 'trainRatio', { min: 0.55, max: 0.85, fallback: 0.75 });
+    const ridgeLambda = optionalNumber(query.lambda, 'lambda', { min: 0.01, max: 100, fallback: 1.5 });
+    const settings = getSettings(db);
+    const weather = await weatherService.getWeather({
+      latitude: settings.site.latitude,
+      longitude: settings.site.longitude,
+      hours: 24,
+    });
+    const evaluation = runForecastEvaluation(db, {
+      assetId,
+      trainRatio,
+      ridgeLambda,
+      futureWeather: weather.hourly || [],
+    });
+    sendJson(200, {
+      ...evaluation,
+      weatherContext: {
+        source: weather.source,
+        fallbackReason: weather.fallbackReason,
+        location: weather.location,
+      },
+    });
+  });
+
+  // ---------------- BATTERY STORAGE & DISPATCH OPTIMIZER ----------------
+  router.post('/api/storage/simulate', ({ body, sendJson }) => {
+    const p = body ? requireObject(body) : {};
+    const result = runStorageSimulation(db, {
+      windowHours: optionalNumber(p.windowHours, 'windowHours', { min: 24, max: 720, fallback: 168 }),
+      batteryCapacityKwh: optionalNumber(p.batteryCapacityKwh, 'batteryCapacityKwh', { min: 10, max: 2000, fallback: 120 }),
+      maxPowerKw: optionalNumber(p.maxPowerKw, 'maxPowerKw', { min: 5, max: 1000, fallback: 40 }),
+      minSocPct: optionalNumber(p.minSocPct, 'minSocPct', { min: 5, max: 45, fallback: 15 }),
+      maxSocPct: optionalNumber(p.maxSocPct, 'maxSocPct', { min: 55, max: 100, fallback: 95 }),
+      initialSocPct: optionalNumber(p.initialSocPct, 'initialSocPct', { min: 5, max: 100, fallback: 55 }),
+      roundTripEfficiencyPct: optionalNumber(p.roundTripEfficiencyPct, 'roundTripEfficiencyPct', { min: 70, max: 98, fallback: 90 }),
+      peakShaveTargetKw: p.peakShaveTargetKw === null || p.peakShaveTargetKw === '' || p.peakShaveTargetKw === undefined
+        ? null
+        : requireNumber(p.peakShaveTargetKw, 'peakShaveTargetKw', { min: 5, max: 500 }),
+      tariffMode: optionalEnum(p.tariffMode, 'tariffMode', ['flat', 'tou'], 'tou'),
+      enableOffPeakCharge: p.enableOffPeakCharge === undefined ? true : Boolean(p.enableOffPeakCharge),
+      capexPerKwh: optionalNumber(p.capexPerKwh, 'capexPerKwh', { min: 5000, max: 100000, fallback: 26000 }),
+    });
+    sendJson(200, result);
+  });
+
+  // ---------------- FAULTS & MAINTENANCE ----------------
+  router.get('/api/faults', ({ query, sendJson }) => {
+    const status = optionalEnum(query.status, 'status', ['all', 'open', 'acknowledged', 'resolved'], 'all');
+    const severity = optionalEnum(query.severity, 'severity', ['all', 'info', 'warning', 'critical'], 'all');
+    const assetId = query.assetId ? String(query.assetId) : 'all';
+    const limit = parseSafeInt(query.limit, 100, { min: 1, max: 500 });
+    sendJson(200, {
+      summary: summarizeFaults(db),
+      faults: listFaults(db, { status, severity, assetId, limit }),
+    });
+  });
+
+  router.patch('/api/faults/:id', ({ params, body, sendJson }) => {
+    const id = Number.parseInt(params.id, 10);
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new AppError(400, 'INVALID_ID', 'Fault ID must be a positive integer');
+    }
+    const p = requireObject(body);
+    const status = requireEnum(p.status, 'status', ['open', 'acknowledged', 'resolved']);
+    const note = optionalString(p.note, 'note', { maxLen: 500 });
+    const updated = updateFaultStatus(db, id, { status, note });
+    if (!updated) throw new AppError(404, 'FAULT_NOT_FOUND', `Fault ${id} not found`);
+    sendJson(200, { fault: updated, summary: summarizeFaults(db) });
+  });
+
+  // ---------------- GROUNDED AI ASSISTANT ----------------
+  router.get('/api/assistant/history', ({ sendJson }) => {
+    sendJson(200, {
+      mode: config.openaiApiKey ? 'llm_openai' : 'rule_based_offline',
+      messages: assistantService.history(db, 40),
+    });
+  });
+
+  async function handleAssistantAsk({ body, sendJson }) {
+    const p = requireObject(body);
+    const message = requireString(p.message, 'message', { minLen: 1, maxLen: 1000 });
+    const result = await assistantService.ask({ db, message });
+    sendJson(200, result);
+  }
+
+  router.post('/api/assistant', handleAssistantAsk, { rateLimit: true });
+  // Backwards-compatibility shim preserving the original SIP frontend contract (`POST /ai`)
+  router.post('/ai', handleAssistantAsk, { rateLimit: true });
+
+  // ---------------- SETTINGS ----------------
+  router.get('/api/settings', ({ sendJson }) => {
+    sendJson(200, { settings: getSettings(db) });
+  });
+
+  router.patch('/api/settings', ({ body, sendJson }) => {
+    const p = requireObject(body);
+    const patch = {};
+    if (p.flatTariffPerKwh !== undefined) patch.flatTariffPerKwh = requireNumber(p.flatTariffPerKwh, 'flatTariffPerKwh', { min: 0.1, max: 100 });
+    if (p.touPeakRatePerKwh !== undefined) patch.touPeakRatePerKwh = requireNumber(p.touPeakRatePerKwh, 'touPeakRatePerKwh', { min: 0.1, max: 150 });
+    if (p.touShoulderRatePerKwh !== undefined) patch.touShoulderRatePerKwh = requireNumber(p.touShoulderRatePerKwh, 'touShoulderRatePerKwh', { min: 0.1, max: 150 });
+    if (p.touOffPeakRatePerKwh !== undefined) patch.touOffPeakRatePerKwh = requireNumber(p.touOffPeakRatePerKwh, 'touOffPeakRatePerKwh', { min: 0.1, max: 150 });
+    if (p.demandChargePerKwMonth !== undefined) patch.demandChargePerKwMonth = requireNumber(p.demandChargePerKwMonth, 'demandChargePerKwMonth', { min: 0, max: 5000 });
+    if (p.gridEmissionFactorKgPerKwh !== undefined) patch.gridEmissionFactorKgPerKwh = requireNumber(p.gridEmissionFactorKgPerKwh, 'gridEmissionFactorKgPerKwh', { min: 0, max: 2.0 });
+    if (p.currency !== undefined) patch.currency = optionalEnum(p.currency, 'currency', ['INR', 'USD', 'EUR'], 'INR');
+    if (p.currencySymbol !== undefined) patch.currencySymbol = requireString(p.currencySymbol, 'currencySymbol', { maxLen: 5 });
+
+    if (p.alerts && typeof p.alerts === 'object') {
+      patch.alerts = {};
+      if (p.alerts.batteryLowSocPct !== undefined) patch.alerts.batteryLowSocPct = requireNumber(p.alerts.batteryLowSocPct, 'batteryLowSocPct', { min: 10, max: 60 });
+      if (p.alerts.batteryCriticalSocPct !== undefined) patch.alerts.batteryCriticalSocPct = requireNumber(p.alerts.batteryCriticalSocPct, 'batteryCriticalSocPct', { min: 5, max: 40 });
+      if (p.alerts.batteryHighTempC !== undefined) patch.alerts.batteryHighTempC = requireNumber(p.alerts.batteryHighTempC, 'batteryHighTempC', { min: 25, max: 65 });
+      if (p.alerts.pvUnderperformancePct !== undefined) patch.alerts.pvUnderperformancePct = requireNumber(p.alerts.pvUnderperformancePct, 'pvUnderperformancePct', { min: 5, max: 60 });
+      if (p.alerts.windUnderperformancePct !== undefined) patch.alerts.windUnderperformancePct = requireNumber(p.alerts.windUnderperformancePct, 'windUnderperformancePct', { min: 5, max: 60 });
+      if (p.alerts.gridHighLoadPct !== undefined) patch.alerts.gridHighLoadPct = requireNumber(p.alerts.gridHighLoadPct, 'gridHighLoadPct', { min: 40, max: 100 });
+    }
+
+    if (p.site && typeof p.site === 'object') {
+      patch.site = {};
+      if (p.site.name !== undefined) patch.site.name = requireString(p.site.name, 'site.name', { maxLen: 120 });
+      if (p.site.latitude !== undefined) patch.site.latitude = requireNumber(p.site.latitude, 'site.latitude', { min: -90, max: 90 });
+      if (p.site.longitude !== undefined) patch.site.longitude = requireNumber(p.site.longitude, 'site.longitude', { min: -180, max: 180 });
+    }
+
+    const updated = saveSettings(db, patch);
+    sendJson(200, { settings: updated });
+  });
+
+  // ---------------- REPORTS & EXPORTS ----------------
+  router.get('/api/reports/audit', ({ query, sendJson }) => {
+    const windowHours = parseSafeInt(query.hours, 168, { min: 24, max: 720 });
+    sendJson(200, buildExecutiveAuditReport(db, { windowHours }));
+  });
+
+  router.get('/api/reports/telemetry.csv', ({ query, sendText }) => {
+    const assetId = query.assetId ? String(query.assetId) : null;
+    if (assetId && !getAssetById(db, assetId)) {
+      throw new AppError(404, 'ASSET_NOT_FOUND', `Asset ${assetId} not found`);
+    }
+    const limit = parseSafeInt(query.limit, 1000, { min: 1, max: 5000 });
+    const csv = exportTelemetryCsv(db, { assetId, limit });
+    sendText(200, csv, 'text/csv; charset=utf-8', {
+      'Content-Disposition': `attachment; filename="gridlens-telemetry${assetId ? `-${assetId}` : ''}.csv"`,
+    });
+  });
+
+  router.get('/api/reports/faults.csv', ({ sendText }) => {
+    const csv = exportFaultsCsv(db);
+    sendText(200, csv, 'text/csv; charset=utf-8', {
+      'Content-Disposition': 'attachment; filename="gridlens-faults.csv"',
+    });
+  });
+}
