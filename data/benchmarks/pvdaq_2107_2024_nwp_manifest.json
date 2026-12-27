@@ -1,0 +1,351 @@
+{
+  "benchmarkId": "pvdaq_2107_2024_nwp_open_meteo",
+  "siteId": "pvdaq_2107",
+  "coordinates": {
+    "latitude": 38.996306,
+    "longitude": -122.134111,
+    "location": "Arbuckle, CA, USA"
+  },
+  "retrievedAtUtc": "2026-12-27T11:35:44Z",
+  "apiComparison": {
+    "selectedProduct": "Open-Meteo Previous Runs API",
+    "selectedEndpoint": "https://previous-runs-api.open-meteo.com/v1/forecast",
+    "reason": "Only free archived endpoint returning contiguous ~24h lead-time (`*_previous_day1`) solar & weather forecasts across most of 2024 (from 2024-01-19T12:00Z onwards).",
+    "alternativesEvaluated": {
+      "historical_forecast_api": "Stitches earliest 0-3/6h hours of successive runs into a continuous series; does NOT preserve true day-ahead (~24h) lead time.",
+      "single_runs_api": "Returned HTTP 400 ('The requested model run is not available') for all probed 2024 runs (2024-01-10, 2024-03-15, 2024-06-15)."
+    }
+  },
+  "issuedAtConvention": {
+    "leadHours": 24,
+    "precision": "nominal_day_offset_24h",
+    "note": "Previous Runs API exposes fixed daily offset cohorts (`_previous_day1` ~= 24h lead) rather than exact synoptic cycle init times (00Z/06Z/12Z/18Z). `issued_at` is stored nominally as `valid_at - 24h`."
+  },
+  "timestampConvention": {
+    "openMeteoRadiation": "preceding-hour mean (hour-ending) for `shortwave_radiation`, instantaneous for `shortwave_radiation_instant`.",
+    "pvdaqHourlyCsv": "hour-beginning bucket `[t, t+1h)` labeled `t`.",
+    "rawValuesModified": false,
+    "alignmentDiagnosticsGfsVsPvdaqPoa": {
+      "shortwave_radiation_shift_-1h": {
+        "samples": 4008,
+        "pearsonR": 0.70533,
+        "maeWm2": 220.694
+      },
+      "shortwave_radiation_shift_+0h": {
+        "samples": 3725,
+        "pearsonR": 0.87609,
+        "maeWm2": 128.502
+      },
+      "shortwave_radiation_shift_+1h": {
+        "samples": 3625,
+        "pearsonR": 0.9125,
+        "maeWm2": 102.238
+      },
+      "shortwave_radiation_instant_shift_-1h": {
+        "samples": 3947,
+        "pearsonR": 0.81708,
+        "maeWm2": 169.061
+      },
+      "shortwave_radiation_instant_shift_+0h": {
+        "samples": 3663,
+        "pearsonR": 0.92283,
+        "maeWm2": 98.76
+      },
+      "shortwave_radiation_instant_shift_+1h": {
+        "samples": 3640,
+        "pearsonR": 0.86591,
+        "maeWm2": 136.487
+      }
+    }
+  },
+  "licensingAndAttribution": {
+    "weatherDataLicense": "CC-BY-4.0",
+    "weatherDataAttribution": "Weather data by Open-Meteo.com (https://open-meteo.com/), aggregating NOAA NCEP GFS, DWD ICON, and ECMWF IFS outputs.",
+    "apiServiceTerms": "Open-Meteo free API endpoints (`previous-runs-api.open-meteo.com`, `api.open-meteo.com`) are strictly for NON-COMMERCIAL use with daily call limits.",
+    "commercialRequirement": "Commercial use requires a paid Open-Meteo subscription (`customer-api.open-meteo.com`) or self-hosting the AGPLv3 Open-Meteo server.",
+    "redistributionNote": "Raw API JSON files are git-ignored under `data/raw/nwp_open_meteo/`. Compact derived benchmark CSV is retained under CC BY 4.0 attribution."
+  },
+  "models": {
+    "gfs_seamless": {
+      "role": "primary",
+      "upstreamCenter": "NOAA NCEP GFS Seamless",
+      "fetchMode": "fetched_https",
+      "requestUrl": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=38.996306&longitude=-122.134111&start_date=2024-01-01&end_date=2024-11-02&hourly=shortwave_radiation_previous_day1%2Cshortwave_radiation_instant_previous_day1%2Cdirect_normal_irradiance_previous_day1%2Cdiffuse_radiation_previous_day1%2Ctemperature_2m_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cprecipitation_previous_day1&models=gfs_seamless&wind_speed_unit=ms&timezone=UTC",
+      "rawFile": "data/raw/nwp_open_meteo/pvdaq_2107_gfs_seamless_previous_day1_2024.json",
+      "rawBytes": 438627,
+      "rawSha256": "e7dbd6c24859c33307f862235243717c1a27628eb390819b3476ef4fd9c7765e",
+      "gridLatitude": 38.99907,
+      "gridLongitude": -122.133705,
+      "gridElevationM": 110.0,
+      "hourlyUnits": {
+        "time": "iso8601",
+        "shortwave_radiation_previous_day1": "W/m\u00b2",
+        "shortwave_radiation_instant_previous_day1": "W/m\u00b2",
+        "direct_normal_irradiance_previous_day1": "W/m\u00b2",
+        "diffuse_radiation_previous_day1": "W/m\u00b2",
+        "temperature_2m_previous_day1": "\u00b0C",
+        "cloud_cover_previous_day1": "%",
+        "wind_speed_10m_previous_day1": "m/s",
+        "relative_humidity_2m_previous_day1": "%",
+        "precipitation_previous_day1": "mm"
+      },
+      "totalReturnedHours": 7368,
+      "variableCoverage": {
+        "shortwave_radiation_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "shortwave_radiation_instant_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "direct_normal_irradiance_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "diffuse_radiation_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "temperature_2m_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "cloud_cover_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "wind_speed_10m_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "relative_humidity_2m_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "precipitation_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        }
+      }
+    },
+    "icon_seamless": {
+      "role": "secondary_comparison",
+      "upstreamCenter": "DWD ICON Seamless",
+      "fetchMode": "fetched_https",
+      "requestUrl": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=38.996306&longitude=-122.134111&start_date=2024-01-01&end_date=2024-11-02&hourly=shortwave_radiation_previous_day1%2Cshortwave_radiation_instant_previous_day1%2Cdirect_normal_irradiance_previous_day1%2Cdiffuse_radiation_previous_day1%2Ctemperature_2m_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cprecipitation_previous_day1&models=icon_seamless&wind_speed_unit=ms&timezone=UTC",
+      "rawFile": "data/raw/nwp_open_meteo/pvdaq_2107_icon_seamless_previous_day1_2024.json",
+      "rawBytes": 437908,
+      "rawSha256": "ea331b2234aca4cd68bb5d728232a86b50d0894029a6ce2a39f04765134653d5",
+      "gridLatitude": 39.011097,
+      "gridLongitude": -122.20646,
+      "gridElevationM": 110.0,
+      "hourlyUnits": {
+        "time": "iso8601",
+        "shortwave_radiation_previous_day1": "W/m\u00b2",
+        "shortwave_radiation_instant_previous_day1": "W/m\u00b2",
+        "direct_normal_irradiance_previous_day1": "W/m\u00b2",
+        "diffuse_radiation_previous_day1": "W/m\u00b2",
+        "temperature_2m_previous_day1": "\u00b0C",
+        "cloud_cover_previous_day1": "%",
+        "wind_speed_10m_previous_day1": "m/s",
+        "relative_humidity_2m_previous_day1": "%",
+        "precipitation_previous_day1": "mm"
+      },
+      "totalReturnedHours": 7368,
+      "variableCoverage": {
+        "shortwave_radiation_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "shortwave_radiation_instant_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "direct_normal_irradiance_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "diffuse_radiation_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "temperature_2m_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "cloud_cover_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "wind_speed_10m_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "relative_humidity_2m_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "precipitation_previous_day1": {
+          "nonNull": 6924,
+          "total": 7368,
+          "coveragePct": 93.97,
+          "firstValidAt": "2024-01-19T12:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        }
+      }
+    },
+    "ecmwf_ifs025": {
+      "role": "secondary_comparison",
+      "upstreamCenter": "ECMWF IFS 0.25\u00b0",
+      "fetchMode": "fetched_https",
+      "requestUrl": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=38.996306&longitude=-122.134111&start_date=2024-01-01&end_date=2024-11-02&hourly=shortwave_radiation_previous_day1%2Cshortwave_radiation_instant_previous_day1%2Cdirect_normal_irradiance_previous_day1%2Cdiffuse_radiation_previous_day1%2Ctemperature_2m_previous_day1%2Ccloud_cover_previous_day1%2Cwind_speed_10m_previous_day1%2Crelative_humidity_2m_previous_day1%2Cprecipitation_previous_day1&models=ecmwf_ifs025&wind_speed_unit=ms&timezone=UTC",
+      "rawFile": "data/raw/nwp_open_meteo/pvdaq_2107_ecmwf_ifs025_previous_day1_2024.json",
+      "rawBytes": 442677,
+      "rawSha256": "a3729778925de61626ce400ad824a7044d389f8f5137f687121c8b7387db566e",
+      "gridLatitude": 39.0,
+      "gridLongitude": -122.25,
+      "gridElevationM": 110.0,
+      "hourlyUnits": {
+        "time": "iso8601",
+        "shortwave_radiation_previous_day1": "W/m\u00b2",
+        "shortwave_radiation_instant_previous_day1": "W/m\u00b2",
+        "direct_normal_irradiance_previous_day1": "W/m\u00b2",
+        "diffuse_radiation_previous_day1": "W/m\u00b2",
+        "temperature_2m_previous_day1": "\u00b0C",
+        "cloud_cover_previous_day1": "%",
+        "wind_speed_10m_previous_day1": "m/s",
+        "relative_humidity_2m_previous_day1": "%",
+        "precipitation_previous_day1": "mm"
+      },
+      "totalReturnedHours": 7368,
+      "variableCoverage": {
+        "shortwave_radiation_previous_day1": {
+          "nonNull": 5792,
+          "total": 7368,
+          "coveragePct": 78.61,
+          "firstValidAt": "2024-03-06T16:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "shortwave_radiation_instant_previous_day1": {
+          "nonNull": 5792,
+          "total": 7368,
+          "coveragePct": 78.61,
+          "firstValidAt": "2024-03-06T16:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "direct_normal_irradiance_previous_day1": {
+          "nonNull": 5792,
+          "total": 7368,
+          "coveragePct": 78.61,
+          "firstValidAt": "2024-03-06T16:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "diffuse_radiation_previous_day1": {
+          "nonNull": 5792,
+          "total": 7368,
+          "coveragePct": 78.61,
+          "firstValidAt": "2024-03-06T16:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "temperature_2m_previous_day1": {
+          "nonNull": 6552,
+          "total": 7368,
+          "coveragePct": 88.93,
+          "firstValidAt": "2024-02-04T00:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "cloud_cover_previous_day1": {
+          "nonNull": 6552,
+          "total": 7368,
+          "coveragePct": 88.93,
+          "firstValidAt": "2024-02-04T00:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "wind_speed_10m_previous_day1": {
+          "nonNull": 6552,
+          "total": 7368,
+          "coveragePct": 88.93,
+          "firstValidAt": "2024-02-04T00:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "relative_humidity_2m_previous_day1": {
+          "nonNull": 5934,
+          "total": 7368,
+          "coveragePct": 80.54,
+          "firstValidAt": "2024-02-29T18:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        },
+        "precipitation_previous_day1": {
+          "nonNull": 6554,
+          "total": 7368,
+          "coveragePct": 88.95,
+          "firstValidAt": "2024-02-03T22:00:00Z",
+          "lastValidAt": "2024-11-02T23:00:00Z"
+        }
+      }
+    }
+  },
+  "derivedFile": {
+    "path": "data/benchmarks/pvdaq_2107_2024_nwp_hourly.csv",
+    "bytes": 3114667,
+    "sha256": "4bd9798f16adfccd57073a267c3784d35d63b0b7fc9de474cc44db80fd35369e",
+    "totalNonNullRows": 20402,
+    "rowsByModel": {
+      "gfs_seamless": 6924,
+      "icon_seamless": 6924,
+      "ecmwf_ifs025": 6554
+    }
+  }
+}

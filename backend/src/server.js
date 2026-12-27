@@ -26,6 +26,7 @@ export function createGridLensApp(overrides = {}) {
   const weatherService = createWeatherService({
     config,
     logger,
+    db,
     fetchImpl: overrides.fetchImpl ?? globalThis.fetch,
   });
   const assistantService = createAssistantService({

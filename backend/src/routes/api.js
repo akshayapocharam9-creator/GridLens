@@ -11,6 +11,7 @@ import {
 } from '../http/validate.js';
 import { computeFleetOverview, getAssetQualityAudit } from '../services/analytics.js';
 import { loadRealBenchmarksSummary } from '../services/benchmarksApi.js';
+import { listForecastRuns } from '../services/weatherStore.js';
 import { evaluateReadingFaults, listFaults, summarizeFaults, updateFaultStatus } from '../services/faults.js';
 import { runForecastEvaluation } from '../services/forecasting.js';
 import { ingestTelemetryBatch, parseCsv } from '../services/ingestion.js';
@@ -180,6 +181,14 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
     const hours = parseSafeInt(query.hours, 48, { min: 6, max: 120 });
     const weather = await weatherService.getWeather({ latitude: lat, longitude: lon, hours });
     sendJson(200, weather);
+  });
+
+  // Read-only metadata listing of persisted immutable NWP forecast runs
+  router.get('/api/weather/runs', ({ query, sendJson }) => {
+    const siteId = query.siteId ? optionalString(query.siteId, 'siteId', { maxLen: 64 }) : null;
+    const model = query.model ? optionalString(query.model, 'model', { maxLen: 64 }) : null;
+    const limit = parseSafeInt(query.limit, 50, { min: 1, max: 200 });
+    sendJson(200, { runs: listForecastRuns(db, { siteId, model, limit }) });
   });
 
   // ---------------- REAL-WORLD BENCHMARKS (READ-ONLY) ----------------

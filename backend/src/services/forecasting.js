@@ -362,13 +362,17 @@ export function runForecastEvaluation(db, { assetId, trainRatio = 0.75, ridgeLam
     const targetMs = Date.parse(w.ts);
     const lag1 = knownPowerByMs.get(targetMs - HOUR_MS) ?? knownPowerByMs.get(lastHistMs) ?? 0;
     const lag24 = knownPowerByMs.get(targetMs - 24 * HOUR_MS) ?? lag1;
+    const wIrr = Number.isFinite(w.irradianceWm2) ? w.irradianceWm2 : null;
+    const wWind = Number.isFinite(w.windSpeedMs) ? w.windSpeedMs : null;
+    const wTemp = Number.isFinite(w.ambientTempC) ? w.ambientTempC : null;
+    const wCloud = Number.isFinite(w.cloudCoverPct) ? w.cloudCoverPct : null;
     const x = buildFeatureVector(
       {
         ts: w.ts,
-        irradiance_wm2: w.irradianceWm2,
-        wind_speed_ms: w.windSpeedMs,
-        ambient_temp_c: w.ambientTempC,
-        cloud_cover_pct: w.cloudCoverPct,
+        irradiance_wm2: wIrr,
+        wind_speed_ms: wWind,
+        ambient_temp_c: wTemp,
+        cloud_cover_pct: wCloud,
       },
       lag1,
       lag24,
@@ -376,11 +380,11 @@ export function runForecastEvaluation(db, { assetId, trainRatio = 0.75, ridgeLam
     );
     let pred = model.predict(x);
     let physicsRef = null;
-    if (asset.type === 'solar') {
-      physicsRef = computeSolarPowerKw({ ratedCapacityKw: cap, irradianceWm2: w.irradianceWm2, ambientTempC: w.ambientTempC }).powerKw;
-      if (w.irradianceWm2 < 5) pred = 0;
-    } else if (asset.type === 'wind') {
-      physicsRef = computeWindPowerKw({ ratedCapacityKw: cap, windSpeedMs: w.windSpeedMs, ambientTempC: w.ambientTempC }).powerKw;
+    if (asset.type === 'solar' && wIrr !== null) {
+      physicsRef = computeSolarPowerKw({ ratedCapacityKw: cap, irradianceWm2: wIrr, ambientTempC: wTemp ?? 25 }).powerKw;
+      if (wIrr < 5) pred = 0;
+    } else if (asset.type === 'wind' && wWind !== null) {
+      physicsRef = computeWindPowerKw({ ratedCapacityKw: cap, windSpeedMs: wWind, ambientTempC: wTemp ?? 25 }).powerKw;
     }
     pred = round(clamp(pred, 0, cap * 1.05), 2);
     knownPowerByMs.set(targetMs, pred);
@@ -390,9 +394,9 @@ export function runForecastEvaluation(db, { assetId, trainRatio = 0.75, ridgeLam
       physicsRefKw: physicsRef,
       lowerKw: round(clamp(pred + q05, 0, cap * 1.1), 2),
       upperKw: round(clamp(pred + q95, 0, cap * 1.1), 2),
-      irradianceWm2: round(w.irradianceWm2, 1),
-      windSpeedMs: round(w.windSpeedMs, 2),
-      ambientTempC: round(w.ambientTempC, 1),
+      irradianceWm2: wIrr !== null ? round(wIrr, 1) : null,
+      windSpeedMs: wWind !== null ? round(wWind, 2) : null,
+      ambientTempC: wTemp !== null ? round(wTemp, 1) : null,
     });
   }
 

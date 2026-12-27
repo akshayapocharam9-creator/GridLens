@@ -1,0 +1,2024 @@
+{
+  "schemaVersion": "1.0.0",
+  "phase": "6A",
+  "generatedAt": "2026-12-27T11:38:52.745Z",
+  "site": {
+    "datasetName": "NREL PVDAQ 2023 Solar Data Prize (System 2107, 2024 Slice)",
+    "assetId": "Farm Solar Array (System 2107)",
+    "location": "Arbuckle, CA, USA (38.9963° N, -122.1341° W)",
+    "ratedCapacityKw": 893,
+    "doi": "10.25984/1846021",
+    "license": "CC-BY-4.0"
+  },
+  "weatherSource": {
+    "provider": "Open-Meteo Previous Runs API",
+    "endpoint": "https://previous-runs-api.open-meteo.com/v1/forecast",
+    "leadCohort": "previous_day1 (nominal 24h day-ahead)",
+    "dataLicense": "CC-BY-4.0",
+    "apiTerms": "Non-commercial free tier; commercial use requires paid Open-Meteo subscription or AGPLv3 self-host.",
+    "note": "Single Runs API returned HTTP 400 for 2024 runs. Historical Forecast API stitches 0-3/6h hours (not day-ahead)."
+  },
+  "primaryExperiment": {
+    "nwpModelName": "gfs_seamless",
+    "radiationShiftHours": 0,
+    "causalAlignmentNote": "Strictly causal zero-shift alignment: NWP valid_at === PVDAQ target timestamp AND issued_at <= originMs (targetMs - 24h).",
+    "horizonHours": 24,
+    "ratedCapacityKw": 893,
+    "solarNightClampApplied": true,
+    "solarNightThresholdDeg": -2,
+    "identicalTestTimestampsVerified": true,
+    "splitStrategy": "purged 3-way chronological (targetMs <= tEnd; originMs > tEnd & targetMs <= vEnd; originMs > vEnd)",
+    "dataQualityStats": {
+      "totalPvHours": 7343,
+      "alignedHours": 6529,
+      "skippedIncompletePv": 0,
+      "skippedMissingLags": 168,
+      "skippedMissingNwp": 268,
+      "skippedNonCausalOrigin": 0,
+      "skippedMissingObsWeather": 378,
+      "rejectedNonCausalNwp": 0
+    },
+    "periods": {
+      "train": {
+        "samples": 3918,
+        "from": "2024-01-19T12:00:00.000Z",
+        "to": "2024-07-08T16:00:00.000Z"
+      },
+      "validation": {
+        "samples": 1282,
+        "from": "2024-07-09T17:00:00.000Z",
+        "to": "2024-09-03T17:00:00.000Z"
+      },
+      "test": {
+        "samples": 1282,
+        "from": "2024-09-04T18:00:00.000Z",
+        "to": "2024-11-02T06:00:00.000Z"
+      }
+    },
+    "baselineSeasonal24h": {
+      "count": 1282,
+      "mae": 25.901,
+      "rmse": 72.372,
+      "nmaePct": 2.9,
+      "mapePct": 19.7,
+      "r2": 0.8917,
+      "bias": -1.296,
+      "skillScore": null,
+      "skillVsSeasonal24h": 0,
+      "daylightOnlySamples": 662
+    },
+    "tracks": {
+      "historyOnly": {
+        "trackId": "A_history_only_direct_24h",
+        "label": "A. History-Only Direct 24h Ridge (no weather forecast)",
+        "isOracleDiagnostic": false,
+        "horizonHours": 24,
+        "samples": 1282,
+        "count": 1282,
+        "mae": 31.514,
+        "rmse": 65.759,
+        "nmaePct": 3.53,
+        "mapePct": 21.2,
+        "r2": 0.9106,
+        "bias": -16.957,
+        "skillScore": 0.0914,
+        "skillVsSeasonal24h": 0.0914,
+        "skillVsHistoryOnly": 0,
+        "intervals": {
+          "asymmetricQuantileFullVal": {
+            "method": "asymmetric_quantile_full_val",
+            "nominalTargetPct": 90,
+            "calibrationSamples": 1282,
+            "picpPct": 80.66,
+            "meanWidthKw": 69.946,
+            "loOffsetKw": -22.129,
+            "hiOffsetKw": 59.007
+          },
+          "conformalFullVal": {
+            "method": "split_conformal_full_val",
+            "nominalTargetPct": 90,
+            "calibrationSamples": 1282,
+            "picpPct": 76.44,
+            "meanWidthKw": 68.901,
+            "loOffsetKw": -46.5,
+            "hiOffsetKw": 46.5
+          },
+          "conformalRecent30dVal": {
+            "method": "split_conformal_recent_30d_val",
+            "nominalTargetPct": 90,
+            "calibrationSamples": 686,
+            "picpPct": 77.38,
+            "meanWidthKw": 72.001,
+            "loOffsetKw": -48.633,
+            "hiOffsetKw": 48.633
+          }
+        },
+        "daylightOnly": {
+          "samples": 662,
+          "baselineRmse": 100.705,
+          "count": 662,
+          "mae": 60.441,
+          "rmse": 91.46,
+          "nmaePct": 6.77,
+          "mapePct": 21.2,
+          "r2": 0.7929,
+          "bias": -32.271,
+          "skillScore": 0.0918
+        }
+      },
+      "archivedNwpPlusLags": {
+        "trackId": "B1_archived_nwp_plus_lags_24h",
+        "label": "B1. Archived NWP (gfs_seamless, previous_day1) + PV Lags Direct 24h",
+        "isOracleDiagnostic": false,
+        "horizonHours": 24,
+        "samples": 1282,
+        "count": 1282,
+        "mae": 37.431,
+        "rmse": 67.459,
+        "nmaePct": 4.19,
+        "mapePct": 22.81,
+        "r2": 0.9059,
+        "bias": -33.547,
+        "skillScore": 0.0679,
+        "skillVsSeasonal24h": 0.0679,
+        "skillVsHistoryOnly": -0.0259,
+        "intervals": {
+          "asymmetricQuantileFullVal": {
+            "method": "asymmetric_quantile_full_val",
+            "nominalTargetPct": 90,
+            "calibrationSamples": 1282,
+            "picpPct": 73.4,
+            "meanWidthKw": 70.581,
+            "loOffsetKw": -29.919,
+            "hiOffsetKw": 57.117
+          },
+          "conformalFullVal": {
+            "method": "split_conformal_full_val",
+            "nominalTargetPct": 90,
+            "calibrationSamples": 1282,
+            "picpPct": 68.33,
+            "meanWidthKw": 66.946,
+            "loOffsetKw": -46.343,
+            "hiOffsetKw": 46.343
+          },
+          "conformalRecent30dVal": {
+            "method": "split_conformal_recent_30d_val",
+            "nominalTargetPct": 90,
+            "calibrationSamples": 686,
+            "picpPct": 66.22,
+            "meanWidthKw": 63.288,
+            "loOffsetKw": -43.787,
+            "hiOffsetKw": 43.787
+          }
+        },
+        "daylightOnly": {
+          "samples": 662,
+          "baselineRmse": 100.705,
+          "count": 662,
+          "mae": 71.456,
+          "rmse": 93.746,
+          "nmaePct": 8,
+          "mapePct": 22.81,
+          "r2": 0.7824,
+          "bias": -63.935,
+          "skillScore": 0.0691
+        }
+      },
+      "archivedNwpOnly": {
+        "trackId": "B2_archived_nwp_only_24h",
+        "label": "B2. Archived NWP (gfs_seamless, previous_day1) Only (no PV lags)",
+        "isOracleDiagnostic": false,
+        "horizonHours": 24,
+        "samples": 1282,
+        "count": 1282,
+        "mae": 43.225,
+        "rmse": 76.987,
+        "nmaePct": 4.84,
+        "mapePct": 26.07,
+        "r2": 0.8774,
+        "bias": -40.553,
+        "skillScore": -0.0638,
+        "skillVsSeasonal24h": -0.0638,
+        "skillVsHistoryOnly": -0.1707,
+        "intervals": {
+          "asymmetricQuantileFullVal": {
+            "method": "asymmetric_quantile_full_val",
+            "nominalTargetPct": 90,
+            "calibrationSamples": 1282,
+            "picpPct": 72.31,
+            "meanWidthKw": 80.283,
+            "loOffsetKw": -36.47,
+            "hiOffsetKw": 64.114
+          },
+          "conformalFullVal": {
+            "method": "split_conformal_full_val",
+            "nominalTargetPct": 90,
+            "calibrationSamples": 1282,
+            "picpPct": 65.76,
+            "meanWidthKw": 71.53,
+            "loOffsetKw": -49.699,
+            "hiOffsetKw": 49.699
+          },
+          "conformalRecent30dVal": {
+            "method": "split_conformal_recent_30d_val",
+            "nominalTargetPct": 90,
+            "calibrationSamples": 686,
+            "picpPct": 64.98,
+            "meanWidthKw": 70.375,
+            "loOffsetKw": -48.888,
+            "hiOffsetKw": 48.888
+          }
+        },
+        "daylightOnly": {
+          "samples": 662,
+          "baselineRmse": 100.705,
+          "count": 662,
+          "mae": 82.682,
+          "rmse": 107.022,
+          "nmaePct": 9.26,
+          "mapePct": 26.07,
+          "r2": 0.7165,
+          "bias": -77.508,
+          "skillScore": -0.0627
+        }
+      },
+      "weatherOracleDiagnostic": {
+        "trackId": "C_perfect_weather_oracle_diagnostic",
+        "label": "C. Perfect-Future-Weather Oracle Diagnostic (observed POA + temp)",
+        "isOracleDiagnostic": true,
+        "warning": "ORACLE UPPER-BOUND DIAGNOSTIC ONLY — NOT AN OPERATIONAL FORECAST. Uses observed target-hour POA irradiance and ambient temperature unavailable at forecast issue time.",
+        "horizonHours": 24,
+        "samples": 1282,
+        "count": 1282,
+        "mae": 14.719,
+        "rmse": 26.21,
+        "nmaePct": 1.65,
+        "mapePct": 9.55,
+        "r2": 0.9858,
+        "bias": 2.076,
+        "skillScore": 0.6378,
+        "skillVsSeasonal24h": 0.6378,
+        "skillVsHistoryOnly": 0.6014,
+        "intervals": {
+          "asymmetricQuantileFullVal": {
+            "method": "asymmetric_quantile_full_val",
+            "nominalTargetPct": 90,
+            "calibrationSamples": 1282,
+            "picpPct": 90.25,
+            "meanWidthKw": 67.595,
+            "loOffsetKw": -41.787,
+            "hiOffsetKw": 48.192
+          },
+          "conformalFullVal": {
+            "method": "split_conformal_full_val",
+            "nominalTargetPct": 90,
+            "calibrationSamples": 1282,
+            "picpPct": 91.42,
+            "meanWidthKw": 67.161,
+            "loOffsetKw": -45.927,
+            "hiOffsetKw": 45.927
+          },
+          "conformalRecent30dVal": {
+            "method": "split_conformal_recent_30d_val",
+            "nominalTargetPct": 90,
+            "calibrationSamples": 686,
+            "picpPct": 93.06,
+            "meanWidthKw": 72.62,
+            "loOffsetKw": -49.717,
+            "hiOffsetKw": 49.717
+          }
+        },
+        "daylightOnly": {
+          "samples": 662,
+          "baselineRmse": 100.705,
+          "count": 662,
+          "mae": 27.724,
+          "rmse": 36.291,
+          "nmaePct": 3.1,
+          "mapePct": 9.55,
+          "r2": 0.9674,
+          "bias": 4.8,
+          "skillScore": 0.6396
+        }
+      }
+    }
+  },
+  "secondaryModelComparisons": {
+    "icon_seamless_strict": {
+      "nwpModelName": "icon_seamless",
+      "radiationShiftHours": 0,
+      "causalAlignmentNote": "Strictly causal zero-shift alignment: NWP valid_at === PVDAQ target timestamp AND issued_at <= originMs (targetMs - 24h).",
+      "horizonHours": 24,
+      "ratedCapacityKw": 893,
+      "solarNightClampApplied": true,
+      "solarNightThresholdDeg": -2,
+      "identicalTestTimestampsVerified": true,
+      "splitStrategy": "purged 3-way chronological (targetMs <= tEnd; originMs > tEnd & targetMs <= vEnd; originMs > vEnd)",
+      "dataQualityStats": {
+        "totalPvHours": 7343,
+        "alignedHours": 6529,
+        "skippedIncompletePv": 0,
+        "skippedMissingLags": 168,
+        "skippedMissingNwp": 268,
+        "skippedNonCausalOrigin": 0,
+        "skippedMissingObsWeather": 378,
+        "rejectedNonCausalNwp": 0
+      },
+      "periods": {
+        "train": {
+          "samples": 3918,
+          "from": "2024-01-19T12:00:00.000Z",
+          "to": "2024-07-08T16:00:00.000Z"
+        },
+        "validation": {
+          "samples": 1282,
+          "from": "2024-07-09T17:00:00.000Z",
+          "to": "2024-09-03T17:00:00.000Z"
+        },
+        "test": {
+          "samples": 1282,
+          "from": "2024-09-04T18:00:00.000Z",
+          "to": "2024-11-02T06:00:00.000Z"
+        }
+      },
+      "baselineSeasonal24h": {
+        "count": 1282,
+        "mae": 25.901,
+        "rmse": 72.372,
+        "nmaePct": 2.9,
+        "mapePct": 19.7,
+        "r2": 0.8917,
+        "bias": -1.296,
+        "skillScore": null,
+        "skillVsSeasonal24h": 0,
+        "daylightOnlySamples": 662
+      },
+      "tracks": {
+        "historyOnly": {
+          "trackId": "A_history_only_direct_24h",
+          "label": "A. History-Only Direct 24h Ridge (no weather forecast)",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1282,
+          "count": 1282,
+          "mae": 31.514,
+          "rmse": 65.759,
+          "nmaePct": 3.53,
+          "mapePct": 21.2,
+          "r2": 0.9106,
+          "bias": -16.957,
+          "skillScore": 0.0914,
+          "skillVsSeasonal24h": 0.0914,
+          "skillVsHistoryOnly": 0,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1282,
+              "picpPct": 80.66,
+              "meanWidthKw": 69.946,
+              "loOffsetKw": -22.129,
+              "hiOffsetKw": 59.007
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1282,
+              "picpPct": 76.44,
+              "meanWidthKw": 68.901,
+              "loOffsetKw": -46.5,
+              "hiOffsetKw": 46.5
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 686,
+              "picpPct": 77.38,
+              "meanWidthKw": 72.001,
+              "loOffsetKw": -48.633,
+              "hiOffsetKw": 48.633
+            }
+          },
+          "daylightOnly": {
+            "samples": 662,
+            "baselineRmse": 100.705,
+            "count": 662,
+            "mae": 60.441,
+            "rmse": 91.46,
+            "nmaePct": 6.77,
+            "mapePct": 21.2,
+            "r2": 0.7929,
+            "bias": -32.271,
+            "skillScore": 0.0918
+          }
+        },
+        "archivedNwpPlusLags": {
+          "trackId": "B1_archived_nwp_plus_lags_24h",
+          "label": "B1. Archived NWP (icon_seamless, previous_day1) + PV Lags Direct 24h",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1282,
+          "count": 1282,
+          "mae": 29.476,
+          "rmse": 56.789,
+          "nmaePct": 3.3,
+          "mapePct": 17.53,
+          "r2": 0.9333,
+          "bias": -25.085,
+          "skillScore": 0.2153,
+          "skillVsSeasonal24h": 0.2153,
+          "skillVsHistoryOnly": 0.1364,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1282,
+              "picpPct": 82.29,
+              "meanWidthKw": 73.105,
+              "loOffsetKw": -35.064,
+              "hiOffsetKw": 57.027
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1282,
+              "picpPct": 78.94,
+              "meanWidthKw": 68.373,
+              "loOffsetKw": -47.01,
+              "hiOffsetKw": 47.01
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 686,
+              "picpPct": 74.02,
+              "meanWidthKw": 58.296,
+              "loOffsetKw": -40.017,
+              "hiOffsetKw": 40.017
+            }
+          },
+          "daylightOnly": {
+            "samples": 662,
+            "baselineRmse": 100.705,
+            "count": 662,
+            "mae": 56.04,
+            "rmse": 78.87,
+            "nmaePct": 6.28,
+            "mapePct": 17.53,
+            "r2": 0.846,
+            "bias": -47.536,
+            "skillScore": 0.2168
+          }
+        },
+        "archivedNwpOnly": {
+          "trackId": "B2_archived_nwp_only_24h",
+          "label": "B2. Archived NWP (icon_seamless, previous_day1) Only (no PV lags)",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1282,
+          "count": 1282,
+          "mae": 36.849,
+          "rmse": 67.494,
+          "nmaePct": 4.13,
+          "mapePct": 21.93,
+          "r2": 0.9058,
+          "bias": -34.395,
+          "skillScore": 0.0674,
+          "skillVsSeasonal24h": 0.0674,
+          "skillVsHistoryOnly": -0.0264,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1282,
+              "picpPct": 75.82,
+              "meanWidthKw": 73.723,
+              "loOffsetKw": -33.14,
+              "hiOffsetKw": 58.825
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1282,
+              "picpPct": 71.92,
+              "meanWidthKw": 73.415,
+              "loOffsetKw": -50.854,
+              "hiOffsetKw": 50.854
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 686,
+              "picpPct": 69.27,
+              "meanWidthKw": 66.704,
+              "loOffsetKw": -46.153,
+              "hiOffsetKw": 46.153
+            }
+          },
+          "daylightOnly": {
+            "samples": 662,
+            "baselineRmse": 100.705,
+            "count": 662,
+            "mae": 70.318,
+            "rmse": 93.792,
+            "nmaePct": 7.87,
+            "mapePct": 21.93,
+            "r2": 0.7822,
+            "bias": -65.565,
+            "skillScore": 0.0687
+          }
+        },
+        "weatherOracleDiagnostic": {
+          "trackId": "C_perfect_weather_oracle_diagnostic",
+          "label": "C. Perfect-Future-Weather Oracle Diagnostic (observed POA + temp)",
+          "isOracleDiagnostic": true,
+          "warning": "ORACLE UPPER-BOUND DIAGNOSTIC ONLY — NOT AN OPERATIONAL FORECAST. Uses observed target-hour POA irradiance and ambient temperature unavailable at forecast issue time.",
+          "horizonHours": 24,
+          "samples": 1282,
+          "count": 1282,
+          "mae": 14.719,
+          "rmse": 26.21,
+          "nmaePct": 1.65,
+          "mapePct": 9.55,
+          "r2": 0.9858,
+          "bias": 2.076,
+          "skillScore": 0.6378,
+          "skillVsSeasonal24h": 0.6378,
+          "skillVsHistoryOnly": 0.6014,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1282,
+              "picpPct": 90.25,
+              "meanWidthKw": 67.595,
+              "loOffsetKw": -41.787,
+              "hiOffsetKw": 48.192
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1282,
+              "picpPct": 91.42,
+              "meanWidthKw": 67.161,
+              "loOffsetKw": -45.927,
+              "hiOffsetKw": 45.927
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 686,
+              "picpPct": 93.06,
+              "meanWidthKw": 72.62,
+              "loOffsetKw": -49.717,
+              "hiOffsetKw": 49.717
+            }
+          },
+          "daylightOnly": {
+            "samples": 662,
+            "baselineRmse": 100.705,
+            "count": 662,
+            "mae": 27.724,
+            "rmse": 36.291,
+            "nmaePct": 3.1,
+            "mapePct": 9.55,
+            "r2": 0.9674,
+            "bias": 4.8,
+            "skillScore": 0.6396
+          }
+        }
+      }
+    },
+    "ecmwf_ifs025_strict": {
+      "nwpModelName": "ecmwf_ifs025",
+      "radiationShiftHours": 0,
+      "causalAlignmentNote": "Strictly causal zero-shift alignment: NWP valid_at === PVDAQ target timestamp AND issued_at <= originMs (targetMs - 24h).",
+      "horizonHours": 24,
+      "ratedCapacityKw": 893,
+      "solarNightClampApplied": true,
+      "solarNightThresholdDeg": -2,
+      "identicalTestTimestampsVerified": true,
+      "splitStrategy": "purged 3-way chronological (targetMs <= tEnd; originMs > tEnd & targetMs <= vEnd; originMs > vEnd)",
+      "dataQualityStats": {
+        "totalPvHours": 7343,
+        "alignedHours": 5463,
+        "skippedIncompletePv": 0,
+        "skippedMissingLags": 168,
+        "skippedMissingNwp": 1400,
+        "skippedNonCausalOrigin": 0,
+        "skippedMissingObsWeather": 312,
+        "rejectedNonCausalNwp": 0
+      },
+      "periods": {
+        "train": {
+          "samples": 3278,
+          "from": "2024-03-06T16:00:00.000Z",
+          "to": "2024-07-27T08:00:00.000Z"
+        },
+        "validation": {
+          "samples": 1070,
+          "from": "2024-07-28T09:00:00.000Z",
+          "to": "2024-09-12T19:00:00.000Z"
+        },
+        "test": {
+          "samples": 1068,
+          "from": "2024-09-13T20:00:00.000Z",
+          "to": "2024-11-02T06:00:00.000Z"
+        }
+      },
+      "baselineSeasonal24h": {
+        "count": 1068,
+        "mae": 29.757,
+        "rmse": 79.084,
+        "nmaePct": 3.33,
+        "mapePct": 22.97,
+        "r2": 0.8687,
+        "bias": -1.431,
+        "skillScore": null,
+        "skillVsSeasonal24h": 0,
+        "daylightOnlySamples": 543
+      },
+      "tracks": {
+        "historyOnly": {
+          "trackId": "A_history_only_direct_24h",
+          "label": "A. History-Only Direct 24h Ridge (no weather forecast)",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1068,
+          "count": 1068,
+          "mae": 30.475,
+          "rmse": 65.9,
+          "nmaePct": 3.41,
+          "mapePct": 22.54,
+          "r2": 0.9088,
+          "bias": 1.767,
+          "skillScore": 0.1667,
+          "skillVsSeasonal24h": 0.1667,
+          "skillVsHistoryOnly": 0,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1070,
+              "picpPct": 76.87,
+              "meanWidthKw": 52.376,
+              "loOffsetKw": -30.784,
+              "hiOffsetKw": 36.516
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1070,
+              "picpPct": 77.06,
+              "meanWidthKw": 48.973,
+              "loOffsetKw": -32.339,
+              "hiOffsetKw": 32.339
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 691,
+              "picpPct": 77.06,
+              "meanWidthKw": 48.609,
+              "loOffsetKw": -32.096,
+              "hiOffsetKw": 32.096
+            }
+          },
+          "daylightOnly": {
+            "samples": 543,
+            "baselineRmse": 110.901,
+            "count": 543,
+            "mae": 58.666,
+            "rmse": 92.288,
+            "nmaePct": 6.57,
+            "mapePct": 22.54,
+            "r2": 0.7877,
+            "bias": 3.481,
+            "skillScore": 0.1678
+          }
+        },
+        "archivedNwpPlusLags": {
+          "trackId": "B1_archived_nwp_plus_lags_24h",
+          "label": "B1. Archived NWP (ecmwf_ifs025, previous_day1) + PV Lags Direct 24h",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1068,
+          "count": 1068,
+          "mae": 22.588,
+          "rmse": 47.458,
+          "nmaePct": 2.53,
+          "mapePct": 15.1,
+          "r2": 0.9527,
+          "bias": -8.231,
+          "skillScore": 0.3999,
+          "skillVsSeasonal24h": 0.3999,
+          "skillVsHistoryOnly": 0.2798,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1070,
+              "picpPct": 74.63,
+              "meanWidthKw": 39.481,
+              "loOffsetKw": -50.885,
+              "hiOffsetKw": 15.147
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1070,
+              "picpPct": 83.05,
+              "meanWidthKw": 61.813,
+              "loOffsetKw": -41.682,
+              "hiOffsetKw": 41.682
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 691,
+              "picpPct": 83.8,
+              "meanWidthKw": 66.83,
+              "loOffsetKw": -45.119,
+              "hiOffsetKw": 45.119
+            }
+          },
+          "daylightOnly": {
+            "samples": 543,
+            "baselineRmse": 110.901,
+            "count": 543,
+            "mae": 43.532,
+            "rmse": 66.445,
+            "nmaePct": 4.87,
+            "mapePct": 15.1,
+            "r2": 0.89,
+            "bias": -15.791,
+            "skillScore": 0.4009
+          }
+        },
+        "archivedNwpOnly": {
+          "trackId": "B2_archived_nwp_only_24h",
+          "label": "B2. Archived NWP (ecmwf_ifs025, previous_day1) Only (no PV lags)",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1068,
+          "count": 1068,
+          "mae": 24.939,
+          "rmse": 51.185,
+          "nmaePct": 2.79,
+          "mapePct": 15.63,
+          "r2": 0.945,
+          "bias": -12.655,
+          "skillScore": 0.3528,
+          "skillVsSeasonal24h": 0.3528,
+          "skillVsHistoryOnly": 0.2233,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1070,
+              "picpPct": 70.6,
+              "meanWidthKw": 41.748,
+              "loOffsetKw": -54.918,
+              "hiOffsetKw": 15.556
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1070,
+              "picpPct": 82.21,
+              "meanWidthKw": 65.084,
+              "loOffsetKw": -43.908,
+              "hiOffsetKw": 43.908
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 691,
+              "picpPct": 83.43,
+              "meanWidthKw": 69.629,
+              "loOffsetKw": -47.019,
+              "hiOffsetKw": 47.019
+            }
+          },
+          "daylightOnly": {
+            "samples": 543,
+            "baselineRmse": 110.901,
+            "count": 543,
+            "mae": 48.086,
+            "rmse": 71.663,
+            "nmaePct": 5.38,
+            "mapePct": 15.63,
+            "r2": 0.872,
+            "bias": -24.573,
+            "skillScore": 0.3538
+          }
+        },
+        "weatherOracleDiagnostic": {
+          "trackId": "C_perfect_weather_oracle_diagnostic",
+          "label": "C. Perfect-Future-Weather Oracle Diagnostic (observed POA + temp)",
+          "isOracleDiagnostic": true,
+          "warning": "ORACLE UPPER-BOUND DIAGNOSTIC ONLY — NOT AN OPERATIONAL FORECAST. Uses observed target-hour POA irradiance and ambient temperature unavailable at forecast issue time.",
+          "horizonHours": 24,
+          "samples": 1068,
+          "count": 1068,
+          "mae": 15.261,
+          "rmse": 27.257,
+          "nmaePct": 1.71,
+          "mapePct": 10.25,
+          "r2": 0.9844,
+          "bias": 6.708,
+          "skillScore": 0.6553,
+          "skillVsSeasonal24h": 0.6553,
+          "skillVsHistoryOnly": 0.5864,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1070,
+              "picpPct": 93.26,
+              "meanWidthKw": 61.053,
+              "loOffsetKw": -61.203,
+              "hiOffsetKw": 32.941
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1070,
+              "picpPct": 91.76,
+              "meanWidthKw": 73.83,
+              "loOffsetKw": -50.419,
+              "hiOffsetKw": 50.419
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 691,
+              "picpPct": 93.91,
+              "meanWidthKw": 79.666,
+              "loOffsetKw": -54.478,
+              "hiOffsetKw": 54.478
+            }
+          },
+          "daylightOnly": {
+            "samples": 543,
+            "baselineRmse": 110.901,
+            "count": 543,
+            "mae": 29.267,
+            "rmse": 38.071,
+            "nmaePct": 3.28,
+            "mapePct": 10.25,
+            "r2": 0.9639,
+            "bias": 13.829,
+            "skillScore": 0.6567
+          }
+        }
+      }
+    }
+  },
+  "controlledCommonWindowComparison": {
+    "startUtc": "2024-03-07T00:00:00Z",
+    "note": "Controls for ECMWF archive start date (2024-03-06T16:00Z) so GFS, ICON, and ECMWF are compared on identical train, validation, and test timestamps.",
+    "gfs_seamless": {
+      "nwpModelName": "gfs_seamless",
+      "radiationShiftHours": 0,
+      "causalAlignmentNote": "Strictly causal zero-shift alignment: NWP valid_at === PVDAQ target timestamp AND issued_at <= originMs (targetMs - 24h).",
+      "horizonHours": 24,
+      "ratedCapacityKw": 893,
+      "solarNightClampApplied": true,
+      "solarNightThresholdDeg": -2,
+      "identicalTestTimestampsVerified": true,
+      "splitStrategy": "purged 3-way chronological (targetMs <= tEnd; originMs > tEnd & targetMs <= vEnd; originMs > vEnd)",
+      "dataQualityStats": {
+        "totalPvHours": 5767,
+        "alignedHours": 5299,
+        "skippedIncompletePv": 0,
+        "skippedMissingLags": 168,
+        "skippedMissingNwp": 0,
+        "skippedNonCausalOrigin": 0,
+        "skippedMissingObsWeather": 300,
+        "rejectedNonCausalNwp": 0
+      },
+      "periods": {
+        "train": {
+          "samples": 3180,
+          "from": "2024-03-14T00:00:00.000Z",
+          "to": "2024-07-30T03:00:00.000Z"
+        },
+        "validation": {
+          "samples": 1038,
+          "from": "2024-07-31T04:00:00.000Z",
+          "to": "2024-09-14T04:00:00.000Z"
+        },
+        "test": {
+          "samples": 1038,
+          "from": "2024-09-15T05:00:00.000Z",
+          "to": "2024-11-02T06:00:00.000Z"
+        }
+      },
+      "baselineSeasonal24h": {
+        "count": 1038,
+        "mae": 30.416,
+        "rmse": 80.195,
+        "nmaePct": 3.41,
+        "mapePct": 23.64,
+        "r2": 0.8643,
+        "bias": -1.63,
+        "skillScore": null,
+        "skillVsSeasonal24h": 0,
+        "daylightOnlySamples": 523
+      },
+      "tracks": {
+        "historyOnly": {
+          "trackId": "A_history_only_direct_24h",
+          "label": "A. History-Only Direct 24h Ridge (no weather forecast)",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1038,
+          "count": 1038,
+          "mae": 30.762,
+          "rmse": 67.518,
+          "nmaePct": 3.44,
+          "mapePct": 22.73,
+          "r2": 0.9038,
+          "bias": -3.43,
+          "skillScore": 0.1581,
+          "skillVsSeasonal24h": 0.1581,
+          "skillVsHistoryOnly": 0,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 77.46,
+              "meanWidthKw": 52.83,
+              "loOffsetKw": -25.567,
+              "hiOffsetKw": 39.958
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 75.82,
+              "meanWidthKw": 45.547,
+              "loOffsetKw": -30.346,
+              "hiOffsetKw": 30.346
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 692,
+              "picpPct": 77.75,
+              "meanWidthKw": 51.736,
+              "loOffsetKw": -34.52,
+              "hiOffsetKw": 34.52
+            }
+          },
+          "daylightOnly": {
+            "samples": 523,
+            "baselineRmse": 112.969,
+            "count": 523,
+            "mae": 60.06,
+            "rmse": 95.037,
+            "nmaePct": 6.73,
+            "mapePct": 22.73,
+            "r2": 0.7738,
+            "bias": -6.473,
+            "skillScore": 0.1587
+          }
+        },
+        "archivedNwpPlusLags": {
+          "trackId": "B1_archived_nwp_plus_lags_24h",
+          "label": "B1. Archived NWP (gfs_seamless, previous_day1) + PV Lags Direct 24h",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1038,
+          "count": 1038,
+          "mae": 26.352,
+          "rmse": 54.502,
+          "nmaePct": 2.95,
+          "mapePct": 16.83,
+          "r2": 0.9373,
+          "bias": -12,
+          "skillScore": 0.3204,
+          "skillVsSeasonal24h": 0.3204,
+          "skillVsHistoryOnly": 0.1928,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 77.46,
+              "meanWidthKw": 56.49,
+              "loOffsetKw": -45.295,
+              "hiOffsetKw": 34.664
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 79.48,
+              "meanWidthKw": 61.479,
+              "loOffsetKw": -41.422,
+              "hiOffsetKw": 41.422
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 692,
+              "picpPct": 79.48,
+              "meanWidthKw": 61.479,
+              "loOffsetKw": -41.422,
+              "hiOffsetKw": 41.422
+            }
+          },
+          "daylightOnly": {
+            "samples": 523,
+            "baselineRmse": 112.969,
+            "count": 523,
+            "mae": 51.269,
+            "rmse": 76.665,
+            "nmaePct": 5.74,
+            "mapePct": 16.83,
+            "r2": 0.8528,
+            "bias": -23.341,
+            "skillScore": 0.3214
+          }
+        },
+        "archivedNwpOnly": {
+          "trackId": "B2_archived_nwp_only_24h",
+          "label": "B2. Archived NWP (gfs_seamless, previous_day1) Only (no PV lags)",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1038,
+          "count": 1038,
+          "mae": 29.17,
+          "rmse": 57.655,
+          "nmaePct": 3.27,
+          "mapePct": 17.23,
+          "r2": 0.9298,
+          "bias": -12.671,
+          "skillScore": 0.2811,
+          "skillVsSeasonal24h": 0.2811,
+          "skillVsHistoryOnly": 0.1461,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 75.82,
+              "meanWidthKw": 61.819,
+              "loOffsetKw": -60.318,
+              "hiOffsetKw": 32.147
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 80.92,
+              "meanWidthKw": 77.833,
+              "loOffsetKw": -51.981,
+              "hiOffsetKw": 51.981
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 692,
+              "picpPct": 80.35,
+              "meanWidthKw": 76.475,
+              "loOffsetKw": -51.055,
+              "hiOffsetKw": 51.055
+            }
+          },
+          "daylightOnly": {
+            "samples": 523,
+            "baselineRmse": 112.969,
+            "count": 523,
+            "mae": 56.391,
+            "rmse": 80.983,
+            "nmaePct": 6.31,
+            "mapePct": 17.23,
+            "r2": 0.8358,
+            "bias": -25.323,
+            "skillScore": 0.2831
+          }
+        },
+        "weatherOracleDiagnostic": {
+          "trackId": "C_perfect_weather_oracle_diagnostic",
+          "label": "C. Perfect-Future-Weather Oracle Diagnostic (observed POA + temp)",
+          "isOracleDiagnostic": true,
+          "warning": "ORACLE UPPER-BOUND DIAGNOSTIC ONLY — NOT AN OPERATIONAL FORECAST. Uses observed target-hour POA irradiance and ambient temperature unavailable at forecast issue time.",
+          "horizonHours": 24,
+          "samples": 1038,
+          "count": 1038,
+          "mae": 15.287,
+          "rmse": 27.383,
+          "nmaePct": 1.71,
+          "mapePct": 10.4,
+          "r2": 0.9842,
+          "bias": 6.606,
+          "skillScore": 0.6585,
+          "skillVsSeasonal24h": 0.6585,
+          "skillVsHistoryOnly": 0.5944,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 93.16,
+              "meanWidthKw": 59.474,
+              "loOffsetKw": -63.238,
+              "hiOffsetKw": 30.624
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 91.71,
+              "meanWidthKw": 75.065,
+              "loOffsetKw": -51.365,
+              "hiOffsetKw": 51.365
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 692,
+              "picpPct": 93.16,
+              "meanWidthKw": 78.916,
+              "loOffsetKw": -54.048,
+              "hiOffsetKw": 54.048
+            }
+          },
+          "daylightOnly": {
+            "samples": 523,
+            "baselineRmse": 112.969,
+            "count": 523,
+            "mae": 29.565,
+            "rmse": 38.418,
+            "nmaePct": 3.31,
+            "mapePct": 10.4,
+            "r2": 0.963,
+            "bias": 13.741,
+            "skillScore": 0.6599
+          }
+        }
+      }
+    },
+    "icon_seamless": {
+      "nwpModelName": "icon_seamless",
+      "radiationShiftHours": 0,
+      "causalAlignmentNote": "Strictly causal zero-shift alignment: NWP valid_at === PVDAQ target timestamp AND issued_at <= originMs (targetMs - 24h).",
+      "horizonHours": 24,
+      "ratedCapacityKw": 893,
+      "solarNightClampApplied": true,
+      "solarNightThresholdDeg": -2,
+      "identicalTestTimestampsVerified": true,
+      "splitStrategy": "purged 3-way chronological (targetMs <= tEnd; originMs > tEnd & targetMs <= vEnd; originMs > vEnd)",
+      "dataQualityStats": {
+        "totalPvHours": 5767,
+        "alignedHours": 5299,
+        "skippedIncompletePv": 0,
+        "skippedMissingLags": 168,
+        "skippedMissingNwp": 0,
+        "skippedNonCausalOrigin": 0,
+        "skippedMissingObsWeather": 300,
+        "rejectedNonCausalNwp": 0
+      },
+      "periods": {
+        "train": {
+          "samples": 3180,
+          "from": "2024-03-14T00:00:00.000Z",
+          "to": "2024-07-30T03:00:00.000Z"
+        },
+        "validation": {
+          "samples": 1038,
+          "from": "2024-07-31T04:00:00.000Z",
+          "to": "2024-09-14T04:00:00.000Z"
+        },
+        "test": {
+          "samples": 1038,
+          "from": "2024-09-15T05:00:00.000Z",
+          "to": "2024-11-02T06:00:00.000Z"
+        }
+      },
+      "baselineSeasonal24h": {
+        "count": 1038,
+        "mae": 30.416,
+        "rmse": 80.195,
+        "nmaePct": 3.41,
+        "mapePct": 23.64,
+        "r2": 0.8643,
+        "bias": -1.63,
+        "skillScore": null,
+        "skillVsSeasonal24h": 0,
+        "daylightOnlySamples": 523
+      },
+      "tracks": {
+        "historyOnly": {
+          "trackId": "A_history_only_direct_24h",
+          "label": "A. History-Only Direct 24h Ridge (no weather forecast)",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1038,
+          "count": 1038,
+          "mae": 30.762,
+          "rmse": 67.518,
+          "nmaePct": 3.44,
+          "mapePct": 22.73,
+          "r2": 0.9038,
+          "bias": -3.43,
+          "skillScore": 0.1581,
+          "skillVsSeasonal24h": 0.1581,
+          "skillVsHistoryOnly": 0,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 77.46,
+              "meanWidthKw": 52.83,
+              "loOffsetKw": -25.567,
+              "hiOffsetKw": 39.958
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 75.82,
+              "meanWidthKw": 45.547,
+              "loOffsetKw": -30.346,
+              "hiOffsetKw": 30.346
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 692,
+              "picpPct": 77.75,
+              "meanWidthKw": 51.736,
+              "loOffsetKw": -34.52,
+              "hiOffsetKw": 34.52
+            }
+          },
+          "daylightOnly": {
+            "samples": 523,
+            "baselineRmse": 112.969,
+            "count": 523,
+            "mae": 60.06,
+            "rmse": 95.037,
+            "nmaePct": 6.73,
+            "mapePct": 22.73,
+            "r2": 0.7738,
+            "bias": -6.473,
+            "skillScore": 0.1587
+          }
+        },
+        "archivedNwpPlusLags": {
+          "trackId": "B1_archived_nwp_plus_lags_24h",
+          "label": "B1. Archived NWP (icon_seamless, previous_day1) + PV Lags Direct 24h",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1038,
+          "count": 1038,
+          "mae": 25.669,
+          "rmse": 53.057,
+          "nmaePct": 2.87,
+          "mapePct": 15.98,
+          "r2": 0.9406,
+          "bias": -15.13,
+          "skillScore": 0.3384,
+          "skillVsSeasonal24h": 0.3384,
+          "skillVsHistoryOnly": 0.2142,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 79.96,
+              "meanWidthKw": 57.196,
+              "loOffsetKw": -35.843,
+              "hiOffsetKw": 40.325
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 79.48,
+              "meanWidthKw": 55.399,
+              "loOffsetKw": -37.694,
+              "hiOffsetKw": 37.694
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 692,
+              "picpPct": 79.29,
+              "meanWidthKw": 54.702,
+              "loOffsetKw": -37.213,
+              "hiOffsetKw": 37.213
+            }
+          },
+          "daylightOnly": {
+            "samples": 523,
+            "baselineRmse": 112.969,
+            "count": 523,
+            "mae": 49.95,
+            "rmse": 74.625,
+            "nmaePct": 5.59,
+            "mapePct": 15.98,
+            "r2": 0.8606,
+            "bias": -29.048,
+            "skillScore": 0.3394
+          }
+        },
+        "archivedNwpOnly": {
+          "trackId": "B2_archived_nwp_only_24h",
+          "label": "B2. Archived NWP (icon_seamless, previous_day1) Only (no PV lags)",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1038,
+          "count": 1038,
+          "mae": 27.956,
+          "rmse": 56.746,
+          "nmaePct": 3.13,
+          "mapePct": 16.34,
+          "r2": 0.932,
+          "bias": -18.768,
+          "skillScore": 0.2924,
+          "skillVsSeasonal24h": 0.2924,
+          "skillVsHistoryOnly": 0.1595,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 78.81,
+              "meanWidthKw": 60.723,
+              "loOffsetKw": -41.959,
+              "hiOffsetKw": 40.839
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 79.09,
+              "meanWidthKw": 61.589,
+              "loOffsetKw": -41.784,
+              "hiOffsetKw": 41.784
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 692,
+              "picpPct": 79.19,
+              "meanWidthKw": 62.954,
+              "loOffsetKw": -42.724,
+              "hiOffsetKw": 42.724
+            }
+          },
+          "daylightOnly": {
+            "samples": 523,
+            "baselineRmse": 112.969,
+            "count": 523,
+            "mae": 54.561,
+            "rmse": 79.848,
+            "nmaePct": 6.11,
+            "mapePct": 16.34,
+            "r2": 0.8404,
+            "bias": -36.456,
+            "skillScore": 0.2932
+          }
+        },
+        "weatherOracleDiagnostic": {
+          "trackId": "C_perfect_weather_oracle_diagnostic",
+          "label": "C. Perfect-Future-Weather Oracle Diagnostic (observed POA + temp)",
+          "isOracleDiagnostic": true,
+          "warning": "ORACLE UPPER-BOUND DIAGNOSTIC ONLY — NOT AN OPERATIONAL FORECAST. Uses observed target-hour POA irradiance and ambient temperature unavailable at forecast issue time.",
+          "horizonHours": 24,
+          "samples": 1038,
+          "count": 1038,
+          "mae": 15.287,
+          "rmse": 27.383,
+          "nmaePct": 1.71,
+          "mapePct": 10.4,
+          "r2": 0.9842,
+          "bias": 6.606,
+          "skillScore": 0.6585,
+          "skillVsSeasonal24h": 0.6585,
+          "skillVsHistoryOnly": 0.5944,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 93.16,
+              "meanWidthKw": 59.474,
+              "loOffsetKw": -63.238,
+              "hiOffsetKw": 30.624
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 91.71,
+              "meanWidthKw": 75.065,
+              "loOffsetKw": -51.365,
+              "hiOffsetKw": 51.365
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 692,
+              "picpPct": 93.16,
+              "meanWidthKw": 78.916,
+              "loOffsetKw": -54.048,
+              "hiOffsetKw": 54.048
+            }
+          },
+          "daylightOnly": {
+            "samples": 523,
+            "baselineRmse": 112.969,
+            "count": 523,
+            "mae": 29.565,
+            "rmse": 38.418,
+            "nmaePct": 3.31,
+            "mapePct": 10.4,
+            "r2": 0.963,
+            "bias": 13.741,
+            "skillScore": 0.6599
+          }
+        }
+      }
+    },
+    "ecmwf_ifs025": {
+      "nwpModelName": "ecmwf_ifs025",
+      "radiationShiftHours": 0,
+      "causalAlignmentNote": "Strictly causal zero-shift alignment: NWP valid_at === PVDAQ target timestamp AND issued_at <= originMs (targetMs - 24h).",
+      "horizonHours": 24,
+      "ratedCapacityKw": 893,
+      "solarNightClampApplied": true,
+      "solarNightThresholdDeg": -2,
+      "identicalTestTimestampsVerified": true,
+      "splitStrategy": "purged 3-way chronological (targetMs <= tEnd; originMs > tEnd & targetMs <= vEnd; originMs > vEnd)",
+      "dataQualityStats": {
+        "totalPvHours": 5767,
+        "alignedHours": 5299,
+        "skippedIncompletePv": 0,
+        "skippedMissingLags": 168,
+        "skippedMissingNwp": 0,
+        "skippedNonCausalOrigin": 0,
+        "skippedMissingObsWeather": 300,
+        "rejectedNonCausalNwp": 0
+      },
+      "periods": {
+        "train": {
+          "samples": 3180,
+          "from": "2024-03-14T00:00:00.000Z",
+          "to": "2024-07-30T03:00:00.000Z"
+        },
+        "validation": {
+          "samples": 1038,
+          "from": "2024-07-31T04:00:00.000Z",
+          "to": "2024-09-14T04:00:00.000Z"
+        },
+        "test": {
+          "samples": 1038,
+          "from": "2024-09-15T05:00:00.000Z",
+          "to": "2024-11-02T06:00:00.000Z"
+        }
+      },
+      "baselineSeasonal24h": {
+        "count": 1038,
+        "mae": 30.416,
+        "rmse": 80.195,
+        "nmaePct": 3.41,
+        "mapePct": 23.64,
+        "r2": 0.8643,
+        "bias": -1.63,
+        "skillScore": null,
+        "skillVsSeasonal24h": 0,
+        "daylightOnlySamples": 523
+      },
+      "tracks": {
+        "historyOnly": {
+          "trackId": "A_history_only_direct_24h",
+          "label": "A. History-Only Direct 24h Ridge (no weather forecast)",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1038,
+          "count": 1038,
+          "mae": 30.762,
+          "rmse": 67.518,
+          "nmaePct": 3.44,
+          "mapePct": 22.73,
+          "r2": 0.9038,
+          "bias": -3.43,
+          "skillScore": 0.1581,
+          "skillVsSeasonal24h": 0.1581,
+          "skillVsHistoryOnly": 0,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 77.46,
+              "meanWidthKw": 52.83,
+              "loOffsetKw": -25.567,
+              "hiOffsetKw": 39.958
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 75.82,
+              "meanWidthKw": 45.547,
+              "loOffsetKw": -30.346,
+              "hiOffsetKw": 30.346
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 692,
+              "picpPct": 77.75,
+              "meanWidthKw": 51.736,
+              "loOffsetKw": -34.52,
+              "hiOffsetKw": 34.52
+            }
+          },
+          "daylightOnly": {
+            "samples": 523,
+            "baselineRmse": 112.969,
+            "count": 523,
+            "mae": 60.06,
+            "rmse": 95.037,
+            "nmaePct": 6.73,
+            "mapePct": 22.73,
+            "r2": 0.7738,
+            "bias": -6.473,
+            "skillScore": 0.1587
+          }
+        },
+        "archivedNwpPlusLags": {
+          "trackId": "B1_archived_nwp_plus_lags_24h",
+          "label": "B1. Archived NWP (ecmwf_ifs025, previous_day1) + PV Lags Direct 24h",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1038,
+          "count": 1038,
+          "mae": 24.581,
+          "rmse": 50.997,
+          "nmaePct": 2.75,
+          "mapePct": 15.97,
+          "r2": 0.9451,
+          "bias": -13.436,
+          "skillScore": 0.3641,
+          "skillVsSeasonal24h": 0.3641,
+          "skillVsHistoryOnly": 0.2447,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 75.14,
+              "meanWidthKw": 43.938,
+              "loOffsetKw": -42.593,
+              "hiOffsetKw": 23.9
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 78.42,
+              "meanWidthKw": 51.897,
+              "loOffsetKw": -35.199,
+              "hiOffsetKw": 35.199
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 692,
+              "picpPct": 77.84,
+              "meanWidthKw": 50.298,
+              "loOffsetKw": -34.1,
+              "hiOffsetKw": 34.1
+            }
+          },
+          "daylightOnly": {
+            "samples": 523,
+            "baselineRmse": 112.969,
+            "count": 523,
+            "mae": 47.972,
+            "rmse": 71.753,
+            "nmaePct": 5.37,
+            "mapePct": 15.97,
+            "r2": 0.8711,
+            "bias": -26.064,
+            "skillScore": 0.3648
+          }
+        },
+        "archivedNwpOnly": {
+          "trackId": "B2_archived_nwp_only_24h",
+          "label": "B2. Archived NWP (ecmwf_ifs025, previous_day1) Only (no PV lags)",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1038,
+          "count": 1038,
+          "mae": 26.863,
+          "rmse": 54.449,
+          "nmaePct": 3.01,
+          "mapePct": 16.5,
+          "r2": 0.9374,
+          "bias": -16.506,
+          "skillScore": 0.321,
+          "skillVsSeasonal24h": 0.321,
+          "skillVsHistoryOnly": 0.1936,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 73.12,
+              "meanWidthKw": 48.588,
+              "loOffsetKw": -48.58,
+              "hiOffsetKw": 25.653
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 78.71,
+              "meanWidthKw": 59.481,
+              "loOffsetKw": -40.288,
+              "hiOffsetKw": 40.288
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 692,
+              "picpPct": 78.32,
+              "meanWidthKw": 58.021,
+              "loOffsetKw": -39.288,
+              "hiOffsetKw": 39.288
+            }
+          },
+          "daylightOnly": {
+            "samples": 523,
+            "baselineRmse": 112.969,
+            "count": 523,
+            "mae": 52.383,
+            "rmse": 76.603,
+            "nmaePct": 5.87,
+            "mapePct": 16.5,
+            "r2": 0.8531,
+            "bias": -32.333,
+            "skillScore": 0.3219
+          }
+        },
+        "weatherOracleDiagnostic": {
+          "trackId": "C_perfect_weather_oracle_diagnostic",
+          "label": "C. Perfect-Future-Weather Oracle Diagnostic (observed POA + temp)",
+          "isOracleDiagnostic": true,
+          "warning": "ORACLE UPPER-BOUND DIAGNOSTIC ONLY — NOT AN OPERATIONAL FORECAST. Uses observed target-hour POA irradiance and ambient temperature unavailable at forecast issue time.",
+          "horizonHours": 24,
+          "samples": 1038,
+          "count": 1038,
+          "mae": 15.287,
+          "rmse": 27.383,
+          "nmaePct": 1.71,
+          "mapePct": 10.4,
+          "r2": 0.9842,
+          "bias": 6.606,
+          "skillScore": 0.6585,
+          "skillVsSeasonal24h": 0.6585,
+          "skillVsHistoryOnly": 0.5944,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 93.16,
+              "meanWidthKw": 59.474,
+              "loOffsetKw": -63.238,
+              "hiOffsetKw": 30.624
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1038,
+              "picpPct": 91.71,
+              "meanWidthKw": 75.065,
+              "loOffsetKw": -51.365,
+              "hiOffsetKw": 51.365
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 692,
+              "picpPct": 93.16,
+              "meanWidthKw": 78.916,
+              "loOffsetKw": -54.048,
+              "hiOffsetKw": 54.048
+            }
+          },
+          "daylightOnly": {
+            "samples": 523,
+            "baselineRmse": 112.969,
+            "count": 523,
+            "mae": 29.565,
+            "rmse": 38.418,
+            "nmaePct": 3.31,
+            "mapePct": 10.4,
+            "r2": 0.963,
+            "bias": 13.741,
+            "skillScore": 0.6599
+          }
+        }
+      }
+    }
+  },
+  "alignmentSensitivity": {
+    "gfs_seamless_hour_ending_plus1h": {
+      "nwpModelName": "gfs_seamless",
+      "radiationShiftHours": 1,
+      "causalAlignmentNote": "Sensitivity test: preceding-hour mean radiation fields (ghi, dni, dhi) shifted +1h to align Open-Meteo hour-ending averages with PVDAQ hour-beginning buckets (nominal issued_at = targetMs - 23h).",
+      "horizonHours": 24,
+      "ratedCapacityKw": 893,
+      "solarNightClampApplied": true,
+      "solarNightThresholdDeg": -2,
+      "identicalTestTimestampsVerified": true,
+      "splitStrategy": "purged 3-way chronological (targetMs <= tEnd; originMs > tEnd & targetMs <= vEnd; originMs > vEnd)",
+      "dataQualityStats": {
+        "totalPvHours": 7343,
+        "alignedHours": 6529,
+        "skippedIncompletePv": 0,
+        "skippedMissingLags": 168,
+        "skippedMissingNwp": 268,
+        "skippedNonCausalOrigin": 0,
+        "skippedMissingObsWeather": 378,
+        "rejectedNonCausalNwp": 0
+      },
+      "periods": {
+        "train": {
+          "samples": 3918,
+          "from": "2024-01-19T12:00:00.000Z",
+          "to": "2024-07-08T16:00:00.000Z"
+        },
+        "validation": {
+          "samples": 1282,
+          "from": "2024-07-09T17:00:00.000Z",
+          "to": "2024-09-03T17:00:00.000Z"
+        },
+        "test": {
+          "samples": 1282,
+          "from": "2024-09-04T18:00:00.000Z",
+          "to": "2024-11-02T06:00:00.000Z"
+        }
+      },
+      "baselineSeasonal24h": {
+        "count": 1282,
+        "mae": 25.901,
+        "rmse": 72.372,
+        "nmaePct": 2.9,
+        "mapePct": 19.7,
+        "r2": 0.8917,
+        "bias": -1.296,
+        "skillScore": null,
+        "skillVsSeasonal24h": 0,
+        "daylightOnlySamples": 662
+      },
+      "tracks": {
+        "historyOnly": {
+          "trackId": "A_history_only_direct_24h",
+          "label": "A. History-Only Direct 24h Ridge (no weather forecast)",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1282,
+          "count": 1282,
+          "mae": 31.514,
+          "rmse": 65.759,
+          "nmaePct": 3.53,
+          "mapePct": 21.2,
+          "r2": 0.9106,
+          "bias": -16.957,
+          "skillScore": 0.0914,
+          "skillVsSeasonal24h": 0.0914,
+          "skillVsHistoryOnly": 0,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1282,
+              "picpPct": 80.66,
+              "meanWidthKw": 69.946,
+              "loOffsetKw": -22.129,
+              "hiOffsetKw": 59.007
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1282,
+              "picpPct": 76.44,
+              "meanWidthKw": 68.901,
+              "loOffsetKw": -46.5,
+              "hiOffsetKw": 46.5
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 686,
+              "picpPct": 77.38,
+              "meanWidthKw": 72.001,
+              "loOffsetKw": -48.633,
+              "hiOffsetKw": 48.633
+            }
+          },
+          "daylightOnly": {
+            "samples": 662,
+            "baselineRmse": 100.705,
+            "count": 662,
+            "mae": 60.441,
+            "rmse": 91.46,
+            "nmaePct": 6.77,
+            "mapePct": 21.2,
+            "r2": 0.7929,
+            "bias": -32.271,
+            "skillScore": 0.0918
+          }
+        },
+        "archivedNwpPlusLags": {
+          "trackId": "B1_archived_nwp_plus_lags_24h",
+          "label": "B1. Archived NWP (gfs_seamless, previous_day1) + PV Lags Direct 24h",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1282,
+          "count": 1282,
+          "mae": 40.318,
+          "rmse": 71.588,
+          "nmaePct": 4.51,
+          "mapePct": 25.27,
+          "r2": 0.894,
+          "bias": -37.137,
+          "skillScore": 0.0108,
+          "skillVsSeasonal24h": 0.0108,
+          "skillVsHistoryOnly": -0.0886,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1282,
+              "picpPct": 69.97,
+              "meanWidthKw": 69.47,
+              "loOffsetKw": -20.008,
+              "hiOffsetKw": 60.278
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1282,
+              "picpPct": 66.77,
+              "meanWidthKw": 71.216,
+              "loOffsetKw": -49.28,
+              "hiOffsetKw": 49.28
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 686,
+              "picpPct": 66.46,
+              "meanWidthKw": 70,
+              "loOffsetKw": -48.428,
+              "hiOffsetKw": 48.428
+            }
+          },
+          "daylightOnly": {
+            "samples": 662,
+            "baselineRmse": 100.705,
+            "count": 662,
+            "mae": 77.061,
+            "rmse": 99.502,
+            "nmaePct": 8.63,
+            "mapePct": 25.27,
+            "r2": 0.7549,
+            "bias": -70.902,
+            "skillScore": 0.0119
+          }
+        },
+        "archivedNwpOnly": {
+          "trackId": "B2_archived_nwp_only_24h",
+          "label": "B2. Archived NWP (gfs_seamless, previous_day1) Only (no PV lags)",
+          "isOracleDiagnostic": false,
+          "horizonHours": 24,
+          "samples": 1282,
+          "count": 1282,
+          "mae": 46.13,
+          "rmse": 80.961,
+          "nmaePct": 5.17,
+          "mapePct": 28.94,
+          "r2": 0.8644,
+          "bias": -44.039,
+          "skillScore": -0.1187,
+          "skillVsSeasonal24h": -0.1187,
+          "skillVsHistoryOnly": -0.2312,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1282,
+              "picpPct": 67.32,
+              "meanWidthKw": 74.67,
+              "loOffsetKw": -20.768,
+              "hiOffsetKw": 65.129
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1282,
+              "picpPct": 65.29,
+              "meanWidthKw": 78.996,
+              "loOffsetKw": -54.791,
+              "hiOffsetKw": 54.791
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 686,
+              "picpPct": 65.29,
+              "meanWidthKw": 78.755,
+              "loOffsetKw": -54.621,
+              "hiOffsetKw": 54.621
+            }
+          },
+          "daylightOnly": {
+            "samples": 662,
+            "baselineRmse": 100.705,
+            "count": 662,
+            "mae": 88.321,
+            "rmse": 112.56,
+            "nmaePct": 9.89,
+            "mapePct": 28.94,
+            "r2": 0.6864,
+            "bias": -84.272,
+            "skillScore": -0.1177
+          }
+        },
+        "weatherOracleDiagnostic": {
+          "trackId": "C_perfect_weather_oracle_diagnostic",
+          "label": "C. Perfect-Future-Weather Oracle Diagnostic (observed POA + temp)",
+          "isOracleDiagnostic": true,
+          "warning": "ORACLE UPPER-BOUND DIAGNOSTIC ONLY — NOT AN OPERATIONAL FORECAST. Uses observed target-hour POA irradiance and ambient temperature unavailable at forecast issue time.",
+          "horizonHours": 24,
+          "samples": 1282,
+          "count": 1282,
+          "mae": 14.719,
+          "rmse": 26.21,
+          "nmaePct": 1.65,
+          "mapePct": 9.55,
+          "r2": 0.9858,
+          "bias": 2.076,
+          "skillScore": 0.6378,
+          "skillVsSeasonal24h": 0.6378,
+          "skillVsHistoryOnly": 0.6014,
+          "intervals": {
+            "asymmetricQuantileFullVal": {
+              "method": "asymmetric_quantile_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1282,
+              "picpPct": 90.25,
+              "meanWidthKw": 67.595,
+              "loOffsetKw": -41.787,
+              "hiOffsetKw": 48.192
+            },
+            "conformalFullVal": {
+              "method": "split_conformal_full_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 1282,
+              "picpPct": 91.42,
+              "meanWidthKw": 67.161,
+              "loOffsetKw": -45.927,
+              "hiOffsetKw": 45.927
+            },
+            "conformalRecent30dVal": {
+              "method": "split_conformal_recent_30d_val",
+              "nominalTargetPct": 90,
+              "calibrationSamples": 686,
+              "picpPct": 93.06,
+              "meanWidthKw": 72.62,
+              "loOffsetKw": -49.717,
+              "hiOffsetKw": 49.717
+            }
+          },
+          "daylightOnly": {
+            "samples": 662,
+            "baselineRmse": 100.705,
+            "count": 662,
+            "mae": 27.724,
+            "rmse": 36.291,
+            "nmaePct": 3.1,
+            "mapePct": 9.55,
+            "r2": 0.9674,
+            "bias": 4.8,
+            "skillScore": 0.6396
+          }
+        }
+      }
+    }
+  }
+}

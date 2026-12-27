@@ -1,11 +1,13 @@
 import { synthesizeSiteWeather } from './physics.js';
+import { persistForecastRun } from './weatherStore.js';
 
 /**
  * Weather & solar irradiance integration service.
  * Uses Open-Meteo (no API key required) when WEATHER_API_ENABLED=true and network is reachable.
- * Caches responses and cleanly falls back to deterministic site climatology when offline.
+ * Caches responses, persists immutable versioned NWP forecast snapshots separately from telemetry,
+ * and cleanly falls back to deterministic site climatology when offline (never stored as NWP).
  */
-export function createWeatherService({ config, logger, fetchImpl = globalThis.fetch }) {
+export function createWeatherService({ config, logger, db = null, fetchImpl = globalThis.fetch }) {
   let cache = {
     key: null,
     expiresAt: 0,
@@ -28,6 +30,9 @@ export function createWeatherService({ config, logger, fetchImpl = globalThis.fe
     }
     return {
       source: 'climatology_fallback',
+      model: null,
+      issuedAt: null,
+      isActualNwpForecast: false,
       fallbackReason: reason,
       fetchedAt: new Date().toISOString(),
       location: { latitude: lat, longitude: lon, name: config.site.name },
@@ -36,7 +41,12 @@ export function createWeatherService({ config, logger, fetchImpl = globalThis.fe
     };
   }
 
-  async function getWeather({ latitude = config.site.latitude, longitude = config.site.longitude, hours = 48 } = {}) {
+  async function getWeather({
+    latitude = config.site.latitude,
+    longitude = config.site.longitude,
+    hours = 48,
+    siteId = 'default_site',
+  } = {}) {
     const cacheKey = `${latitude.toFixed(3)}:${longitude.toFixed(3)}:${hours}`;
     if (cache.key === cacheKey && cache.data && Date.now() < cache.expiresAt) {
       return { ...cache.data, cached: true };
@@ -51,7 +61,10 @@ export function createWeatherService({ config, logger, fetchImpl = globalThis.fe
     const url = new URL('https://api.open-meteo.com/v1/forecast');
     url.searchParams.set('latitude', String(latitude));
     url.searchParams.set('longitude', String(longitude));
-    url.searchParams.set('hourly', 'shortwave_radiation,temperature_2m,wind_speed_10m,cloud_cover');
+    url.searchParams.set(
+      'hourly',
+      'shortwave_radiation,shortwave_radiation_instant,direct_normal_irradiance,diffuse_radiation,temperature_2m,wind_speed_10m,cloud_cover'
+    );
     url.searchParams.set('wind_speed_unit', 'ms');
     url.searchParams.set('timezone', 'UTC');
     url.searchParams.set('forecast_days', String(Math.max(1, Math.min(7, Math.ceil(hours / 24)))));
@@ -71,28 +84,88 @@ export function createWeatherService({ config, logger, fetchImpl = globalThis.fe
         throw new Error('Unexpected Open-Meteo response schema');
       }
 
+      const fetchedAt = new Date().toISOString();
+      const issuedAt = new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000).toISOString();
       const nowMs = Date.now() - 3_600_000;
       const hourly = [];
+      const snapshots = [];
+
       for (let i = 0; i < times.length && hourly.length < hours; i += 1) {
-        const tsMs = Date.parse(`${times[i]}Z`);
+        const rawTs = times[i];
+        if (typeof rawTs !== 'string') continue;
+        const tsMs = Date.parse(/Z$|[+-]\d{2}:?\d{2}$/i.test(rawTs) ? rawTs : `${rawTs}Z`);
         if (!Number.isFinite(tsMs) || tsMs < nowMs) continue;
+        const validIso = new Date(tsMs).toISOString();
+        const optNum = (arr) => {
+          const v = arr?.[i];
+          return v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v);
+        };
+        const ghi = optNum(json.hourly.shortwave_radiation);
+        const ghiInst = optNum(json.hourly.shortwave_radiation_instant);
+        const dni = optNum(json.hourly.direct_normal_irradiance);
+        const dhi = optNum(json.hourly.diffuse_radiation);
+        const tempC = optNum(json.hourly.temperature_2m);
+        const windMs = optNum(json.hourly.wind_speed_10m);
+        const cloudPct = optNum(json.hourly.cloud_cover);
+
+        if (ghi === null && tempC === null && windMs === null) {
+          continue; // Never substitute missing NWP points with constants
+        }
+
         hourly.push({
-          ts: new Date(tsMs).toISOString(),
-          irradianceWm2: Number(json.hourly.shortwave_radiation?.[i] ?? 0),
-          windSpeedMs: Number(json.hourly.wind_speed_10m?.[i] ?? 0),
-          ambientTempC: Number(json.hourly.temperature_2m?.[i] ?? 25),
-          cloudCoverPct: Number(json.hourly.cloud_cover?.[i] ?? 0),
+          ts: validIso,
+          irradianceWm2: ghi,
+          ghiInstantWm2: ghiInst,
+          dniWm2: dni,
+          diffuseWm2: dhi,
+          windSpeedMs: windMs,
+          ambientTempC: tempC,
+          cloudCoverPct: cloudPct,
+        });
+
+        const leadHours = Math.max(0, (tsMs - Date.parse(issuedAt)) / 3_600_000);
+        snapshots.push({
+          issuedAt,
+          validAt: validIso,
+          leadHours,
+          irradianceWm2: ghi,
+          ghiInstantWm2: ghiInst,
+          dniWm2: dni,
+          diffuseWm2: dhi,
+          windSpeedMs: windMs,
+          ambientTempC: tempC,
+          cloudCoverPct: cloudPct,
         });
       }
 
       if (hourly.length === 0) {
-        throw new Error('No upcoming hourly points returned');
+        throw new Error('No complete upcoming hourly points returned');
+      }
+
+      if (db && snapshots.length > 0) {
+        try {
+          persistForecastRun(db, {
+            siteId,
+            latitude,
+            longitude,
+            source: 'live_weather_open_meteo',
+            model: 'open_meteo_best_match',
+            provenance: 'Open-Meteo Forecast API (CC BY 4.0 data attribution; non-commercial free API tier)',
+            retrievedAt: fetchedAt,
+            snapshots,
+          });
+        } catch (storeErr) {
+          logger.warn('weather_snapshot_persist_failed', { err: storeErr.message });
+        }
       }
 
       const live = {
         source: 'live_weather_open_meteo',
+        model: 'open_meteo_best_match',
+        issuedAt,
+        isActualNwpForecast: true,
         fallbackReason: null,
-        fetchedAt: new Date().toISOString(),
+        fetchedAt,
         location: { latitude, longitude, name: config.site.name },
         current: hourly[0],
         hourly,

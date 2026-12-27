@@ -96,5 +96,49 @@ export function applySchema(db) {
       context_summary TEXT,
       created_at TEXT NOT NULL
     );
+
+    -- Phase 6A additive migration: versioned weather forecast snapshots (kept strictly separate from observed telemetry)
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      version INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      applied_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS weather_forecasts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      site_id TEXT NOT NULL,
+      latitude REAL NOT NULL,
+      longitude REAL NOT NULL,
+      issued_at TEXT NOT NULL,
+      valid_at TEXT NOT NULL,
+      lead_hours REAL NOT NULL CHECK (lead_hours >= 0),
+      source TEXT NOT NULL CHECK (source IN (
+        'live_weather_open_meteo',
+        'archived_nwp_open_meteo_previous_runs',
+        'archived_nwp_open_meteo_historical',
+        'user_upload_nwp'
+      )),
+      model TEXT NOT NULL,
+      irradiance_wm2 REAL,
+      ghi_instant_wm2 REAL,
+      dni_wm2 REAL,
+      diffuse_wm2 REAL,
+      ambient_temp_c REAL,
+      cloud_cover_pct REAL,
+      wind_speed_ms REAL,
+      relative_humidity_pct REAL,
+      precipitation_mm REAL,
+      raw_variables_json TEXT NOT NULL DEFAULT '{}',
+      provenance TEXT NOT NULL,
+      retrieved_at TEXT NOT NULL,
+      UNIQUE(site_id, model, issued_at, valid_at)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_wf_site_valid ON weather_forecasts(site_id, valid_at);
+    CREATE INDEX IF NOT EXISTS idx_wf_site_model_issued ON weather_forecasts(site_id, model, issued_at);
   `);
+
+  db.prepare(
+    `INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)`
+  ).run(2, 'phase6a_weather_forecasts', new Date().toISOString());
 }
