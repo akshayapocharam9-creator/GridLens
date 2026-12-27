@@ -3,7 +3,7 @@ import { AppError } from '../http/validate.js';
 import { clamp, computeSolarPowerKw, computeWindPowerKw, DEFAULT_PHYSICS_PARAMS, round, stepBatteryState } from './physics.js';
 import { getSettings } from './telemetry.js';
 import { getTouRate } from './storageOptimizer.js';
-import { getCausalForecast } from './weatherStore.js';
+import { getCausalForecast, haversineDistanceKm } from './weatherStore.js';
 
 const require = createRequire(import.meta.url);
 let highsInstancePromise = null;
@@ -960,18 +960,34 @@ export async function runDbStorageOptimization(db, params = {}) {
   };
 
   // 2. Causal Forecast-Aware Rolling MILP:
-  //    Uses causal `weather_forecasts` (strictly matching `siteId`, NEVER mixing sites or climatology!)
-  //    converted through physics PV/wind models when coverage exists; otherwise honestly falls back
-  //    to causal 24h seasonal-naive forecasts strictly from past telemetry <= originMs.
+  //    Uses causal `weather_forecasts` (strictly matching `siteId`, freshness `maxForecastAgeHours`,
+  //    and geographic proximity `maxSiteDistanceKm` — NEVER mixing sites or climatology!).
+  //    Distinguishes: full_causal_nwp | partial_causal_nwp_with_fallback |
+  //    causal_seasonal_naive_fallback | no_valid_forecast.
   const siteId = typeof params.siteId === 'string' && params.siteId.trim() ? params.siteId.trim() : 'default_site';
+  const maxForecastAgeHours = clamp(Number(params.maxForecastAgeHours ?? 48), 1, 720);
+  const maxSiteDistanceKm = clamp(Number(params.maxSiteDistanceKm ?? 50), 1, 500);
+  const siteLat = params.siteLatitude !== undefined ? params.siteLatitude : settings.site?.latitude;
+  const siteLon = params.siteLongitude !== undefined ? params.siteLongitude : settings.site?.longitude;
+  const hasSiteCoords = siteLat !== null && siteLat !== undefined && siteLon !== null && siteLon !== undefined
+    && Number.isFinite(Number(siteLat)) && Number.isFinite(Number(siteLon));
+
   const genAssets = db.prepare("SELECT type, rated_capacity_kw FROM assets WHERE type IN ('solar', 'wind')").all();
   const solarCapKw = genAssets.filter((a) => a.type === 'solar').reduce((s, a) => s + Number(a.rated_capacity_kw || 0), 0);
   const windCapKw = genAssets.filter((a) => a.type === 'wind').reduce((s, a) => s + Number(a.rated_capacity_kw || 0), 0);
 
   let nwpPointsUsed = 0;
+  let fallbackPointsUsed = 0;
+  let noHistoryPoints = 0;
   let totalForecastPoints = 0;
-  let nwpModelsUsed = new Set();
-  let nwpSourcesUsed = new Set();
+  let rejectedStaleCount = 0;
+  let rejectedCoordMismatchCount = 0;
+  let maxObservedDistanceKm = 0;
+  let coordVerifiedCount = 0;
+  let coordMissingOnForecastCount = 0;
+  const nwpModelsUsed = new Set();
+  const nwpSourcesUsed = new Set();
+  const issuedAtUsed = new Set();
   const hasAnySiteNwp = Boolean(
     db.prepare('SELECT 1 AS ok FROM weather_forecasts WHERE site_id = ? LIMIT 1').get(siteId)
   );
@@ -986,14 +1002,17 @@ export async function runDbStorageOptimization(db, params = {}) {
       for (let k = 0; k < h; k += 1) {
         const targetTs = realizedSteps[t + k].ts;
         const targetMs = Date.parse(targetTs);
-        // Causal lookup: always pull most recent same-hour-of-day <= originMs
+        // Causal fallback lookup: strictly most recent same-hour-of-day <= originMs
         let refMs = targetMs - 24 * 3_600_000;
         while (refMs > originMs) refMs -= 24 * 3_600_000;
-        const ref = byMs.get(refMs) || { genKw: realizedSteps[t].genKw, loadKw: realizedSteps[t].loadKw };
+        const histRef = byMs.get(refMs) || null;
+        const ref = histRef || { genKw: realizedSteps[t].genKw, loadKw: realizedSteps[t].loadKw };
         let fcGenKw = ref.genKw;
+        let usedNwpThisPoint = false;
         totalForecastPoints += 1;
 
         if (hasAnySiteNwp) {
+          // Fetch latest causal forecast (issued_at <= originTs), then enforce freshness & coordinates explicitly
           const nwp = getCausalForecast(db, {
             siteId,
             validAt: targetTs,
@@ -1001,26 +1020,58 @@ export async function runDbStorageOptimization(db, params = {}) {
             maxIssuedAt: originTs,
           });
           if (nwp) {
-            const irr = nwp.ghiInstantWm2 ?? nwp.irradianceWm2;
-            const tempC = Number.isFinite(nwp.ambientTempC) ? nwp.ambientTempC : 25;
-            const windMs = Number.isFinite(nwp.windSpeedMs) ? nwp.windSpeedMs : null;
-            let physGen = 0;
-            let usedAny = false;
-            if (solarCapKw > 0 && Number.isFinite(irr)) {
-              physGen += computeSolarPowerKw({ ratedCapacityKw: solarCapKw, irradianceWm2: irr, ambientTempC: tempC }).powerKw;
-              usedAny = true;
-            }
-            if (windCapKw > 0 && windMs !== null) {
-              physGen += computeWindPowerKw({ ratedCapacityKw: windCapKw, windSpeedMs: windMs, ambientTempC: tempC }).powerKw;
-              usedAny = true;
-            }
-            if (usedAny) {
-              fcGenKw = physGen;
-              nwpPointsUsed += 1;
-              nwpModelsUsed.add(nwp.model);
-              nwpSourcesUsed.add(nwp.source);
+            const issuedMs = Date.parse(nwp.issuedAt);
+            const ageHours = (originMs - issuedMs) / 3_600_000;
+            let coordOk = true;
+            if (ageHours > maxForecastAgeHours) {
+              rejectedStaleCount += 1;
+            } else {
+              const hasFcCoords = nwp.latitude !== null && nwp.latitude !== undefined
+                && nwp.longitude !== null && nwp.longitude !== undefined
+                && Number.isFinite(Number(nwp.latitude)) && Number.isFinite(Number(nwp.longitude));
+              if (hasSiteCoords && hasFcCoords) {
+                const distKm = haversineDistanceKm(Number(siteLat), Number(siteLon), Number(nwp.latitude), Number(nwp.longitude));
+                if (distKm > maxObservedDistanceKm) maxObservedDistanceKm = distKm;
+                if (distKm > maxSiteDistanceKm) {
+                  coordOk = false;
+                  rejectedCoordMismatchCount += 1;
+                } else {
+                  coordVerifiedCount += 1;
+                }
+              } else if (!hasFcCoords) {
+                coordMissingOnForecastCount += 1;
+              }
+
+              if (coordOk) {
+                const irr = nwp.ghiInstantWm2 ?? nwp.irradianceWm2;
+                const tempC = Number.isFinite(nwp.ambientTempC) ? nwp.ambientTempC : 25;
+                const windMs = Number.isFinite(nwp.windSpeedMs) ? nwp.windSpeedMs : null;
+                let physGen = 0;
+                let usedAny = false;
+                if (solarCapKw > 0 && Number.isFinite(irr)) {
+                  physGen += computeSolarPowerKw({ ratedCapacityKw: solarCapKw, irradianceWm2: irr, ambientTempC: tempC }).powerKw;
+                  usedAny = true;
+                }
+                if (windCapKw > 0 && windMs !== null) {
+                  physGen += computeWindPowerKw({ ratedCapacityKw: windCapKw, windSpeedMs: windMs, ambientTempC: tempC }).powerKw;
+                  usedAny = true;
+                }
+                if (usedAny) {
+                  fcGenKw = physGen;
+                  usedNwpThisPoint = true;
+                  nwpPointsUsed += 1;
+                  nwpModelsUsed.add(nwp.model);
+                  nwpSourcesUsed.add(nwp.source);
+                  issuedAtUsed.add(nwp.issuedAt);
+                }
+              }
             }
           }
+        }
+
+        if (!usedNwpThisPoint) {
+          if (histRef) fallbackPointsUsed += 1;
+          else noHistoryPoints += 1;
         }
 
         out.push({
@@ -1036,10 +1087,33 @@ export async function runDbStorageOptimization(db, params = {}) {
   });
 
   const nwpCoveragePct = totalForecastPoints > 0 ? round((nwpPointsUsed / totalForecastPoints) * 100, 1) : 0;
+  let forecastMode;
+  let forecastBasis;
+  if (totalForecastPoints === 0 || (nwpPointsUsed === 0 && fallbackPointsUsed === 0 && noHistoryPoints >= totalForecastPoints)) {
+    forecastMode = 'no_valid_forecast';
+    forecastBasis = 'no_valid_forecast';
+  } else if (nwpPointsUsed === totalForecastPoints) {
+    forecastMode = 'full_causal_nwp';
+    forecastBasis = 'causal_nwp_weather_forecasts_plus_naive_load';
+  } else if (nwpPointsUsed > 0) {
+    forecastMode = 'partial_causal_nwp_with_fallback';
+    forecastBasis = 'partial_causal_nwp_with_fallback';
+  } else {
+    forecastMode = 'causal_seasonal_naive_fallback';
+    forecastBasis = 'causal_24h_seasonal_naive_no_future_leakage';
+  }
   const usedNwp = nwpPointsUsed > 0;
-  const forecastBasis = usedNwp
-    ? 'causal_nwp_weather_forecasts_plus_naive_load'
-    : 'causal_24h_seasonal_naive_no_future_leakage';
+
+  let coordValidationStatus = 'no_nwp_rows';
+  if (hasAnySiteNwp) {
+    if (!hasSiteCoords) coordValidationStatus = 'unconfigured_site_coords';
+    else if (rejectedCoordMismatchCount > 0 && coordVerifiedCount === 0) coordValidationStatus = 'mismatch_rejected';
+    else if (rejectedCoordMismatchCount > 0) coordValidationStatus = 'partial_mismatch_rejected';
+    else if (coordVerifiedCount > 0) coordValidationStatus = 'verified';
+    else if (coordMissingOnForecastCount > 0) coordValidationStatus = 'unconfigured_forecast_coords';
+  }
+  const sortedIssuedAt = [...issuedAtUsed].sort();
+  const maxIssuedShown = 25;
 
   // 3. Perfect-Foresight Oracle MILP Upper Bound (EXPLICITLY NOT OPERATIONAL!)
   const oracle = await solveDispatchHorizon({
@@ -1098,12 +1172,25 @@ export async function runDbStorageOptimization(db, params = {}) {
       forecastBasis,
       weatherContext: {
         siteId,
+        forecastMode,
         usedCausalNwp: usedNwp,
-        nwpCoveragePct,
-        nwpPointsUsed,
+        totalHorizonHours: totalForecastPoints,
+        nwpCoveredHours: nwpPointsUsed,
+        fallbackHours: fallbackPointsUsed + noHistoryPoints,
         totalForecastPoints,
-        models: [...nwpModelsUsed],
-        sources: [...nwpSourcesUsed],
+        nwpPointsUsed,
+        fallbackPointsUsed: fallbackPointsUsed + noHistoryPoints,
+        nwpCoveragePct,
+        models: [...nwpModelsUsed].sort(),
+        sources: [...nwpSourcesUsed].sort(),
+        issuedAtTimestamps: sortedIssuedAt.slice(-maxIssuedShown),
+        issuedAtRunCount: sortedIssuedAt.length,
+        maxForecastAgeHours,
+        maxSiteDistanceKm,
+        rejectedStaleCount,
+        rejectedCoordMismatchCount,
+        maxObservedDistanceKm: coordVerifiedCount > 0 || rejectedCoordMismatchCount > 0 ? round(maxObservedDistanceKm, 2) : null,
+        coordValidationStatus,
       },
       ...rollingForecast,
       costSavedVsBaseline: round(baseTotalCost - rollingForecast.costs.totalOperatingCost, 2),

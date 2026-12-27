@@ -276,6 +276,14 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
       enforceNoSimultaneous: p.enforceNoSimultaneous === undefined ? true : Boolean(p.enforceNoSimultaneous),
       siteId: optionalString(p.siteId, 'siteId', { maxLen: 64, fallback: 'default_site' }),
       nwpModel: optionalString(p.nwpModel, 'nwpModel', { maxLen: 64 }),
+      maxForecastAgeHours: optionalNumber(p.maxForecastAgeHours, 'maxForecastAgeHours', { min: 1, max: 720, fallback: 48 }),
+      maxSiteDistanceKm: optionalNumber(p.maxSiteDistanceKm, 'maxSiteDistanceKm', { min: 1, max: 500, fallback: 50 }),
+      siteLatitude: p.siteLatitude === null || p.siteLatitude === '' || p.siteLatitude === undefined
+        ? undefined
+        : (p.siteLatitude === 'none' ? null : requireNumber(p.siteLatitude, 'siteLatitude', { min: -90, max: 90 })),
+      siteLongitude: p.siteLongitude === null || p.siteLongitude === '' || p.siteLongitude === undefined
+        ? undefined
+        : (p.siteLongitude === 'none' ? null : requireNumber(p.siteLongitude, 'siteLongitude', { min: -180, max: 180 })),
     });
     sendJson(200, result);
   });

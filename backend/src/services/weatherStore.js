@@ -243,17 +243,36 @@ export function queryForecastSnapshots(db, {
 }
 
 /**
- * Strictly causal lookup: returns the most recent forecast issued AT OR BEFORE `maxIssuedAt`
- * for a given `(siteId, validAt)` (never leaks future-issued runs).
+ * Great-circle distance in kilometers between two WGS84 coordinates (Haversine formula).
  */
-export function getCausalForecast(db, { siteId, validAt, model = null, maxIssuedAt }) {
+export function haversineDistanceKm(lat1, lon1, lat2, lon2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371.0;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+}
+
+/**
+ * Strictly causal lookup: returns the most recent forecast issued AT OR BEFORE `maxIssuedAt`
+ * (and optionally AT OR AFTER `minIssuedAt` for freshness enforcement) for a given `(siteId, validAt)`.
+ * Never leaks future-issued runs.
+ */
+export function getCausalForecast(db, { siteId, validAt, model = null, maxIssuedAt, minIssuedAt = null }) {
   if (!siteId || !validAt || !maxIssuedAt) {
     throw new Error('siteId, validAt, and maxIssuedAt are required for causal lookup');
   }
+  const clauses = ['site_id = ?', 'valid_at = ?', 'issued_at <= ?'];
   const params = [siteId, validAt, maxIssuedAt];
-  let modelClause = '';
+  if (minIssuedAt) {
+    clauses.push('issued_at >= ?');
+    params.push(minIssuedAt);
+  }
   if (model) {
-    modelClause = 'AND model = ?';
+    clauses.push('model = ?');
     params.push(model);
   }
   return db.prepare(`
@@ -266,7 +285,7 @@ export function getCausalForecast(db, { siteId, validAt, model = null, maxIssued
       relative_humidity_pct AS relativeHumidityPct, precipitation_mm AS precipitationMm,
       provenance, retrieved_at AS retrievedAt
     FROM weather_forecasts
-    WHERE site_id = ? AND valid_at = ? AND issued_at <= ? ${modelClause}
+    WHERE ${clauses.join(' AND ')}
     ORDER BY issued_at DESC
     LIMIT 1
   `).get(...params) || null;

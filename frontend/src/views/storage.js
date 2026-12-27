@@ -259,20 +259,35 @@ export async function renderStorage(root) {
           ${renderModeTabs()}
         </div>
 
-        <div class="banner ${isOracle ? 'banner-warn' : 'banner-info'}" style="margin-bottom:12px;">
+        <div class="banner ${isOracle ? 'banner-warn' : (active.weatherContext?.forecastMode === 'partial_causal_nwp_with_fallback' ? 'banner-warn' : 'banner-info')}" style="margin-bottom:12px;">
           <span>
-            <span class="badge ${isOracle ? 'badge-warn' : 'badge-ok'}" style="margin-right:6px;">
+            <span class="badge ${isOracle ? 'badge-warn' : (active.weatherContext?.forecastMode === 'full_causal_nwp' ? 'badge-ok' : (active.weatherContext?.forecastMode === 'partial_causal_nwp_with_fallback' ? 'badge-warn' : 'badge-neutral'))}" style="margin-right:6px;">
               ${isOracle
                 ? 'Oracle Diagnostic — NOT Operational'
-                : (active.weatherContext?.usedCausalNwp
-                  ? `Causal NWP Forecast (${escapeHtml((active.weatherContext.models || []).join(', ') || 'weather_forecasts')})`
-                  : 'Causal 24h Seasonal-Naive Forecast')}
+                : (active.weatherContext?.forecastMode === 'full_causal_nwp'
+                  ? `Full Causal NWP (${escapeHtml((active.weatherContext.models || []).join(', '))})`
+                  : (active.weatherContext?.forecastMode === 'partial_causal_nwp_with_fallback'
+                    ? `Partial Causal NWP + Fallback (${active.weatherContext.nwpCoveragePct}%)`
+                    : (active.weatherContext?.forecastMode === 'no_valid_forecast'
+                      ? 'No Valid Forecast'
+                      : 'Causal Seasonal-Naive Fallback')))}
             </span>
             ${isOracle
               ? 'Uses future realized renewable generation and site load unavailable at decision time. Displayed strictly as a theoretical lower-cost upper bound.'
-              : (active.weatherContext?.usedCausalNwp
-                ? `Using causally available NWP snapshots from <code>weather_forecasts</code> (${active.weatherContext.nwpCoveragePct}% horizon coverage) + naive load forecast. Site ID: <code>${escapeHtml(active.weatherContext.siteId)}</code>.`
-                : 'No matching causal NWP snapshot in <code>weather_forecasts</code> — using strictly past telemetry (24h seasonal-naive forecast, NOT live NWP) inside a rolling 24h MILP, executing only the first step on realized telemetry.')}
+              : (() => {
+                  const wc = active.weatherContext || {};
+                  const models = (wc.models || []).join(', ') || 'none';
+                  const rejectInfo = (wc.rejectedStaleCount || wc.rejectedCoordMismatchCount)
+                    ? ` · Rejected: ${wc.rejectedStaleCount || 0} stale, ${wc.rejectedCoordMismatchCount || 0} coord-mismatch`
+                    : '';
+                  if (wc.forecastMode === 'full_causal_nwp') {
+                    return `Site <code>${escapeHtml(wc.siteId)}</code>: ${wc.nwpCoveredHours}/${wc.totalHorizonHours} horizon-hours covered by fresh causal NWP (models: <code>${escapeHtml(models)}</code>, coord check: <code>${escapeHtml(wc.coordValidationStatus)}</code>, max age ${wc.maxForecastAgeHours}h) + naive load forecast. Simulation only — no physical battery control.`;
+                  }
+                  if (wc.forecastMode === 'partial_causal_nwp_with_fallback') {
+                    return `Site <code>${escapeHtml(wc.siteId)}</code>: <strong>partial</strong> NWP coverage (${wc.nwpCoveredHours}/${wc.totalHorizonHours} hrs = ${wc.nwpCoveragePct}%; ${wc.fallbackHours} hrs fell back to causal 24h seasonal-naive${rejectInfo}). Models: <code>${escapeHtml(models)}</code>. Simulation only — no physical battery control.`;
+                  }
+                  return `Site <code>${escapeHtml(wc.siteId || 'default_site')}</code>: ${wc.fallbackHours ?? 0}/${wc.totalHorizonHours ?? 0} horizon-hours using causal 24h seasonal-naive fallback (NOT live NWP${rejectInfo}, coord status: <code>${escapeHtml(wc.coordValidationStatus || 'no_nwp_rows')}</code>). Simulation only — no physical battery control.`;
+                })()}
           </span>
         </div>
 
