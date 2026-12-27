@@ -1,0 +1,729 @@
+{
+  "generatedAt": "2026-12-27T11:20:44.546Z",
+  "methodologyNotes": [
+    "All two real-world tracks are evaluated completely independently (different sites, climates, years, and asset classes).",
+    "`historyOnlyRecursive` uses ONLY data available at or before forecast origin t0 (zero future observed weather, zero intermediate test actuals).",
+    "`weatherOracleDiagnostic` uses observed target-hour weather and is explicitly NOT an operational forecast.",
+    "90% prediction intervals are calibrated solely from chronological validation residuals; empirical held-out test PICP% is reported honestly."
+  ],
+  "tracks": {
+    "kelmarsh_wt1_2017_wind": {
+      "doi": "10.5281/zenodo.16807551",
+      "license": "CC-BY-4.0",
+      "measurementContext": "Real 10-min turbine SCADA aggregated to hourly UTC (>=5/6 valid samples), Kelmarsh 1 (Senvion MM92, 2050 kW, UK).",
+      "assetType": "wind",
+      "ratedCapacityKw": 2050,
+      "splitStrategy": "3-way chronological (train / validation / held-out test, zero shuffle)",
+      "intervalCalibrationSource": "chronological validation residuals only (never training or test)",
+      "dataQualityStats": {
+        "inputHours": 8760,
+        "usableLagAlignedHours": 8172,
+        "skippedIncompleteHours": 110,
+        "skippedMissingLags": 478,
+        "skippedMissingWeatherForOracle": 0
+      },
+      "periods": {
+        "train": {
+          "samples": 4903,
+          "from": "2017-01-08T13:00:00.000Z",
+          "to": "2017-08-17T10:00:00.000Z"
+        },
+        "validation": {
+          "samples": 1634,
+          "from": "2017-08-17T11:00:00.000Z",
+          "to": "2017-10-24T16:00:00.000Z"
+        },
+        "test": {
+          "samples": 1635,
+          "from": "2017-10-24T17:00:00.000Z",
+          "to": "2017-12-31T23:00:00.000Z"
+        }
+      },
+      "historyOnlyRecursive": {
+        "isOracleDiagnostic": false,
+        "description": "Operational history-only track: strictly past power lags + deterministic calendar features. Recursive h=1..24h without intermediate actuals.",
+        "horizons": {
+          "1h": {
+            "horizonHours": 1,
+            "valCalibrationResiduals": 1631,
+            "allHours": {
+              "samples": 1631,
+              "models": {
+                "ridge_history_recursive": {
+                  "count": 1631,
+                  "mae": 176.495,
+                  "rmse": 243.457,
+                  "nmaePct": 8.61,
+                  "mapePct": 27.58,
+                  "r2": 0.8546,
+                  "bias": -14.034,
+                  "skillScore": 0.6824,
+                  "interval90": {
+                    "picpPct": 84.43,
+                    "meanWidthKw": 631.202,
+                    "q05": -296.702,
+                    "q95": 346.708
+                  }
+                },
+                "seasonal_naive_24h": {
+                  "count": 1631,
+                  "mae": 592.532,
+                  "rmse": 766.441,
+                  "nmaePct": 28.9,
+                  "mapePct": 93.18,
+                  "r2": -0.441,
+                  "bias": -10.934,
+                  "skillScore": 0
+                },
+                "seasonal_naive_168h": {
+                  "count": 1631,
+                  "mae": 695.493,
+                  "rmse": 881.996,
+                  "nmaePct": 33.93,
+                  "mapePct": 103.43,
+                  "r2": -0.9083,
+                  "bias": -54.441,
+                  "skillScore": -0.1508
+                },
+                "persistence_h": {
+                  "count": 1631,
+                  "mae": 172.265,
+                  "rmse": 246.911,
+                  "nmaePct": 8.4,
+                  "mapePct": 28.07,
+                  "r2": 0.8504,
+                  "bias": -1.308,
+                  "skillScore": 0.6778
+                },
+                "moving_avg_24h": {
+                  "count": 1631,
+                  "mae": 383.839,
+                  "rmse": 489.534,
+                  "nmaePct": 18.72,
+                  "mapePct": 59.92,
+                  "r2": 0.4121,
+                  "bias": -5.73,
+                  "skillScore": 0.3613
+                }
+              }
+            },
+            "faultFreeOnly": {
+              "samples": 1615,
+              "models": {
+                "ridge_history_recursive": {
+                  "count": 1615,
+                  "mae": 175.718,
+                  "rmse": 242.509,
+                  "nmaePct": 8.57,
+                  "mapePct": 27.37,
+                  "r2": 0.8563,
+                  "bias": -16.428,
+                  "skillScore": 0.6833,
+                  "interval90": {
+                    "picpPct": 84.52,
+                    "meanWidthKw": 631.154,
+                    "q05": -296.702,
+                    "q95": 346.708
+                  }
+                },
+                "seasonal_naive_24h": {
+                  "count": 1615,
+                  "mae": 592.131,
+                  "rmse": 765.685,
+                  "nmaePct": 28.88,
+                  "mapePct": 93.25,
+                  "r2": -0.4325,
+                  "bias": -15.572,
+                  "skillScore": 0
+                },
+                "seasonal_naive_168h": {
+                  "count": 1615,
+                  "mae": 697.186,
+                  "rmse": 883.892,
+                  "nmaePct": 34.01,
+                  "mapePct": 103.56,
+                  "r2": -0.909,
+                  "bias": -58.359,
+                  "skillScore": -0.1544
+                },
+                "persistence_h": {
+                  "count": 1615,
+                  "mae": 171.384,
+                  "rmse": 245.658,
+                  "nmaePct": 8.36,
+                  "mapePct": 27.83,
+                  "r2": 0.8525,
+                  "bias": -3.554,
+                  "skillScore": 0.6792
+                },
+                "moving_avg_24h": {
+                  "count": 1615,
+                  "mae": 383.358,
+                  "rmse": 488.766,
+                  "nmaePct": 18.7,
+                  "mapePct": 59.92,
+                  "r2": 0.4163,
+                  "bias": -9.394,
+                  "skillScore": 0.3617
+                }
+              }
+            }
+          },
+          "6h": {
+            "horizonHours": 6,
+            "valCalibrationResiduals": 1621,
+            "allHours": {
+              "samples": 1616,
+              "models": {
+                "ridge_history_recursive": {
+                  "count": 1616,
+                  "mae": 378.479,
+                  "rmse": 481.319,
+                  "nmaePct": 18.46,
+                  "mapePct": 53.84,
+                  "r2": 0.4322,
+                  "bias": -63.849,
+                  "skillScore": 0.3704,
+                  "interval90": {
+                    "picpPct": 81.56,
+                    "meanWidthKw": 1246.022,
+                    "q05": -493.088,
+                    "q95": 783.12
+                  }
+                },
+                "seasonal_naive_24h": {
+                  "count": 1616,
+                  "mae": 590.383,
+                  "rmse": 764.459,
+                  "nmaePct": 28.8,
+                  "mapePct": 93.34,
+                  "r2": -0.4324,
+                  "bias": -11.39,
+                  "skillScore": 0
+                },
+                "seasonal_naive_168h": {
+                  "count": 1616,
+                  "mae": 692.543,
+                  "rmse": 878.799,
+                  "nmaePct": 33.78,
+                  "mapePct": 103.65,
+                  "r2": -0.893,
+                  "bias": -50.317,
+                  "skillScore": -0.1496
+                },
+                "persistence_h": {
+                  "count": 1616,
+                  "mae": 379.689,
+                  "rmse": 515.465,
+                  "nmaePct": 18.52,
+                  "mapePct": 61.74,
+                  "r2": 0.3487,
+                  "bias": -4.421,
+                  "skillScore": 0.3257
+                },
+                "moving_avg_24h": {
+                  "count": 1616,
+                  "mae": 453.231,
+                  "rmse": 575.887,
+                  "nmaePct": 22.11,
+                  "mapePct": 70.32,
+                  "r2": 0.1871,
+                  "bias": -9.558,
+                  "skillScore": 0.2467
+                }
+              }
+            },
+            "faultFreeOnly": {
+              "samples": 1600,
+              "models": {
+                "ridge_history_recursive": {
+                  "count": 1600,
+                  "mae": 378.642,
+                  "rmse": 481.348,
+                  "nmaePct": 18.47,
+                  "mapePct": 53.81,
+                  "r2": 0.4344,
+                  "bias": -67.623,
+                  "skillScore": 0.3697,
+                  "interval90": {
+                    "picpPct": 81.69,
+                    "meanWidthKw": 1245.938,
+                    "q05": -493.088,
+                    "q95": 783.12
+                  }
+                },
+                "seasonal_naive_24h": {
+                  "count": 1600,
+                  "mae": 589.957,
+                  "rmse": 763.674,
+                  "nmaePct": 28.78,
+                  "mapePct": 93.41,
+                  "r2": -0.4237,
+                  "bias": -16.075,
+                  "skillScore": 0
+                },
+                "seasonal_naive_168h": {
+                  "count": 1600,
+                  "mae": 694.223,
+                  "rmse": 880.688,
+                  "nmaePct": 33.86,
+                  "mapePct": 103.78,
+                  "r2": -0.8935,
+                  "bias": -54.23,
+                  "skillScore": -0.1532
+                },
+                "persistence_h": {
+                  "count": 1600,
+                  "mae": 378.793,
+                  "rmse": 514.468,
+                  "nmaePct": 18.48,
+                  "mapePct": 61.52,
+                  "r2": 0.3538,
+                  "bias": -7.999,
+                  "skillScore": 0.3263
+                },
+                "moving_avg_24h": {
+                  "count": 1600,
+                  "mae": 452.611,
+                  "rmse": 574.929,
+                  "nmaePct": 22.08,
+                  "mapePct": 70.34,
+                  "r2": 0.193,
+                  "bias": -13.65,
+                  "skillScore": 0.2472
+                }
+              }
+            }
+          },
+          "24h": {
+            "horizonHours": 24,
+            "valCalibrationResiduals": 1587,
+            "allHours": {
+              "samples": 1564,
+              "models": {
+                "ridge_history_recursive": {
+                  "count": 1564,
+                  "mae": 505.282,
+                  "rmse": 626.917,
+                  "nmaePct": 24.65,
+                  "mapePct": 65.58,
+                  "r2": 0.0472,
+                  "bias": -141.784,
+                  "skillScore": 0.1686,
+                  "interval90": {
+                    "picpPct": 86,
+                    "meanWidthKw": 1821.94,
+                    "q05": -626.46,
+                    "q95": 1227.309
+                  }
+                },
+                "seasonal_naive_24h": {
+                  "count": 1564,
+                  "mae": 579.063,
+                  "rmse": 754.043,
+                  "nmaePct": 28.25,
+                  "mapePct": 91,
+                  "r2": -0.3785,
+                  "bias": -32.247,
+                  "skillScore": 0
+                },
+                "seasonal_naive_168h": {
+                  "count": 1564,
+                  "mae": 687.478,
+                  "rmse": 874.311,
+                  "nmaePct": 33.54,
+                  "mapePct": 103.76,
+                  "r2": -0.8532,
+                  "bias": -43.101,
+                  "skillScore": -0.1595
+                },
+                "persistence_h": {
+                  "count": 1564,
+                  "mae": 579.063,
+                  "rmse": 754.043,
+                  "nmaePct": 28.25,
+                  "mapePct": 91,
+                  "r2": -0.3785,
+                  "bias": -32.247,
+                  "skillScore": 0
+                },
+                "moving_avg_24h": {
+                  "count": 1564,
+                  "mae": 546.082,
+                  "rmse": 706.141,
+                  "nmaePct": 26.64,
+                  "mapePct": 81.43,
+                  "r2": -0.2089,
+                  "bias": -34.954,
+                  "skillScore": 0.0635
+                }
+              }
+            },
+            "faultFreeOnly": {
+              "samples": 1549,
+              "models": {
+                "ridge_history_recursive": {
+                  "count": 1549,
+                  "mae": 506.352,
+                  "rmse": 627.953,
+                  "nmaePct": 24.7,
+                  "mapePct": 65.74,
+                  "r2": 0.0475,
+                  "bias": -145.306,
+                  "skillScore": 0.1669,
+                  "interval90": {
+                    "picpPct": 85.99,
+                    "meanWidthKw": 1821.988,
+                    "q05": -626.46,
+                    "q95": 1227.309
+                  }
+                },
+                "seasonal_naive_24h": {
+                  "count": 1549,
+                  "mae": 579.058,
+                  "rmse": 753.75,
+                  "nmaePct": 28.25,
+                  "mapePct": 91.16,
+                  "r2": -0.3723,
+                  "bias": -36.356,
+                  "skillScore": 0
+                },
+                "seasonal_naive_168h": {
+                  "count": 1549,
+                  "mae": 689.6,
+                  "rmse": 876.634,
+                  "nmaePct": 33.64,
+                  "mapePct": 103.99,
+                  "r2": -0.8562,
+                  "bias": -46.158,
+                  "skillScore": -0.163
+                },
+                "persistence_h": {
+                  "count": 1549,
+                  "mae": 579.058,
+                  "rmse": 753.75,
+                  "nmaePct": 28.25,
+                  "mapePct": 91.16,
+                  "r2": -0.3723,
+                  "bias": -36.356,
+                  "skillScore": 0
+                },
+                "moving_avg_24h": {
+                  "count": 1549,
+                  "mae": 546.495,
+                  "rmse": 705.68,
+                  "nmaePct": 26.66,
+                  "mapePct": 81.66,
+                  "r2": -0.2029,
+                  "bias": -38.843,
+                  "skillScore": 0.0638
+                }
+              }
+            }
+          }
+        }
+      },
+      "weatherOracleDiagnostic": {
+        "isOracleDiagnostic": true,
+        "warning": "DIAGNOSTIC ONLY — NOT AN OPERATIONAL FORECAST. Uses observed target-hour weather covariates unavailable at real forecast issue time.",
+        "trainSamples": 4903,
+        "valSamples": 1634,
+        "testSamples": 1635,
+        "skippedMissingWeather": 0,
+        "allHours": {
+          "samples": 1635,
+          "count": 1635,
+          "mae": 121.849,
+          "rmse": 167.926,
+          "nmaePct": 5.94,
+          "mapePct": 17.66,
+          "r2": 0.9307,
+          "bias": -33.726,
+          "skillScore": null,
+          "interval90": {
+            "picpPct": 84.53,
+            "meanWidthKw": 434.619,
+            "q05": -203.074,
+            "q95": 243.407
+          }
+        },
+        "faultFreeOnly": {
+          "samples": 1619,
+          "count": 1619,
+          "mae": 121.064,
+          "rmse": 165.932,
+          "nmaePct": 5.91,
+          "mapePct": 17.45,
+          "r2": 0.9326,
+          "bias": -35.938,
+          "skillScore": null,
+          "interval90": {
+            "picpPct": 84.62,
+            "meanWidthKw": 434.54,
+            "q05": -203.074,
+            "q95": 243.407
+          }
+        }
+      }
+    },
+    "pvdaq_2107_2024_solar": {
+      "doi": "10.25984/1846021",
+      "license": "CC-BY-4.0",
+      "measurementContext": "Real 15-min revenue-grade AC meter & 5-min POA irradiance aggregated to hourly UTC (>=3/4 meter, >=6/12 POA), Farm Solar Array (893 kW DC, Arbuckle CA). Distinct from NIST Roof Array (10.18434/M3S67G).",
+      "assetType": "solar",
+      "ratedCapacityKw": 893,
+      "splitStrategy": "3-way chronological (train / validation / held-out test, zero shuffle)",
+      "intervalCalibrationSource": "chronological validation residuals only (never training or test)",
+      "dataQualityStats": {
+        "inputHours": 7343,
+        "usableLagAlignedHours": 7175,
+        "skippedIncompleteHours": 0,
+        "skippedMissingLags": 168,
+        "skippedMissingWeatherForOracle": 395
+      },
+      "periods": {
+        "train": {
+          "samples": 4305,
+          "from": "2024-01-08T08:00:00.000Z",
+          "to": "2024-07-05T16:00:00.000Z"
+        },
+        "validation": {
+          "samples": 1435,
+          "from": "2024-07-05T17:00:00.000Z",
+          "to": "2024-09-03T11:00:00.000Z"
+        },
+        "test": {
+          "samples": 1435,
+          "from": "2024-09-03T12:00:00.000Z",
+          "to": "2024-11-02T06:00:00.000Z"
+        }
+      },
+      "historyOnlyRecursive": {
+        "isOracleDiagnostic": false,
+        "description": "Operational history-only track: strictly past power lags + deterministic calendar features. Recursive h=1..24h without intermediate actuals.",
+        "horizons": {
+          "1h": {
+            "horizonHours": 1,
+            "valCalibrationResiduals": 1435,
+            "allHours": {
+              "samples": 1434,
+              "models": {
+                "ridge_history_recursive": {
+                  "count": 1434,
+                  "mae": 30.371,
+                  "rmse": 49.926,
+                  "nmaePct": 3.4,
+                  "mapePct": 19.96,
+                  "r2": 0.9464,
+                  "bias": 4.02,
+                  "skillScore": 0.3497,
+                  "interval90": {
+                    "picpPct": 83.68,
+                    "meanWidthKw": 95.577,
+                    "q05": -53.341,
+                    "q95": 65.499
+                  }
+                },
+                "seasonal_naive_24h": {
+                  "count": 1434,
+                  "mae": 25.871,
+                  "rmse": 76.771,
+                  "nmaePct": 2.9,
+                  "mapePct": 19.27,
+                  "r2": 0.8732,
+                  "bias": 1.428,
+                  "skillScore": 0
+                },
+                "seasonal_naive_168h": {
+                  "count": 1434,
+                  "mae": 31.672,
+                  "rmse": 81.623,
+                  "nmaePct": 3.55,
+                  "mapePct": 23.47,
+                  "r2": 0.8567,
+                  "bias": 4.121,
+                  "skillScore": -0.0632
+                },
+                "persistence_h": {
+                  "count": 1434,
+                  "mae": 48.131,
+                  "rmse": 81.279,
+                  "nmaePct": 5.39,
+                  "mapePct": 38.62,
+                  "r2": 0.8579,
+                  "bias": 0,
+                  "skillScore": -0.0587
+                },
+                "moving_avg_24h": {
+                  "count": 1434,
+                  "mae": 187.174,
+                  "rmse": 214.569,
+                  "nmaePct": 20.96,
+                  "mapePct": 54.19,
+                  "r2": 0.0098,
+                  "bias": 0.075,
+                  "skillScore": -1.7949
+                }
+              }
+            }
+          },
+          "6h": {
+            "horizonHours": 6,
+            "valCalibrationResiduals": 1435,
+            "allHours": {
+              "samples": 1429,
+              "models": {
+                "ridge_history_recursive": {
+                  "count": 1429,
+                  "mae": 57.909,
+                  "rmse": 89.435,
+                  "nmaePct": 6.48,
+                  "mapePct": 30.32,
+                  "r2": 0.8281,
+                  "bias": 5.87,
+                  "skillScore": -0.1629,
+                  "interval90": {
+                    "picpPct": 82.09,
+                    "meanWidthKw": 170.825,
+                    "q05": -99.73,
+                    "q95": 112.575
+                  }
+                },
+                "seasonal_naive_24h": {
+                  "count": 1429,
+                  "mae": 25.948,
+                  "rmse": 76.905,
+                  "nmaePct": 2.91,
+                  "mapePct": 19.36,
+                  "r2": 0.8729,
+                  "bias": 1.421,
+                  "skillScore": 0
+                },
+                "seasonal_naive_168h": {
+                  "count": 1429,
+                  "mae": 31.744,
+                  "rmse": 81.762,
+                  "nmaePct": 3.55,
+                  "mapePct": 23.56,
+                  "r2": 0.8563,
+                  "bias": 4.096,
+                  "skillScore": -0.0632
+                },
+                "persistence_h": {
+                  "count": 1429,
+                  "mae": 243.463,
+                  "rmse": 330.205,
+                  "nmaePct": 27.26,
+                  "mapePct": 100.32,
+                  "r2": -1.3432,
+                  "bias": 0.76,
+                  "skillScore": -3.2937
+                },
+                "moving_avg_24h": {
+                  "count": 1429,
+                  "mae": 188.391,
+                  "rmse": 215.953,
+                  "nmaePct": 21.1,
+                  "mapePct": 54.59,
+                  "r2": -0.0022,
+                  "bias": 0.492,
+                  "skillScore": -1.808
+                }
+              }
+            }
+          },
+          "24h": {
+            "horizonHours": 24,
+            "valCalibrationResiduals": 1435,
+            "allHours": {
+              "samples": 1411,
+              "models": {
+                "ridge_history_recursive": {
+                  "count": 1411,
+                  "mae": 56.591,
+                  "rmse": 88.17,
+                  "nmaePct": 6.34,
+                  "mapePct": 29.32,
+                  "r2": 0.8324,
+                  "bias": 4.839,
+                  "skillScore": -0.1393,
+                  "interval90": {
+                    "picpPct": 82.64,
+                    "meanWidthKw": 165.371,
+                    "q05": -94.427,
+                    "q95": 109.709
+                  }
+                },
+                "seasonal_naive_24h": {
+                  "count": 1411,
+                  "mae": 26.245,
+                  "rmse": 77.392,
+                  "nmaePct": 2.94,
+                  "mapePct": 19.59,
+                  "r2": 0.8709,
+                  "bias": 1.472,
+                  "skillScore": 0
+                },
+                "seasonal_naive_168h": {
+                  "count": 1411,
+                  "mae": 32.039,
+                  "rmse": 82.269,
+                  "nmaePct": 3.59,
+                  "mapePct": 23.8,
+                  "r2": 0.8541,
+                  "bias": 4.038,
+                  "skillScore": -0.063
+                },
+                "persistence_h": {
+                  "count": 1411,
+                  "mae": 26.245,
+                  "rmse": 77.392,
+                  "nmaePct": 2.94,
+                  "mapePct": 19.59,
+                  "r2": 0.8709,
+                  "bias": 1.472,
+                  "skillScore": 0
+                },
+                "moving_avg_24h": {
+                  "count": 1411,
+                  "mae": 189.461,
+                  "rmse": 216.525,
+                  "nmaePct": 21.22,
+                  "mapePct": 55.17,
+                  "r2": -0.0107,
+                  "bias": 1.373,
+                  "skillScore": -1.7978
+                }
+              }
+            }
+          }
+        }
+      },
+      "weatherOracleDiagnostic": {
+        "isOracleDiagnostic": true,
+        "warning": "DIAGNOSTIC ONLY — NOT AN OPERATIONAL FORECAST. Uses observed target-hour weather covariates unavailable at real forecast issue time.",
+        "trainSamples": 4068,
+        "valSamples": 1356,
+        "testSamples": 1356,
+        "skippedMissingWeather": 395,
+        "allHours": {
+          "samples": 1356,
+          "count": 1356,
+          "mae": 15.779,
+          "rmse": 28.366,
+          "nmaePct": 1.77,
+          "mapePct": 9.9,
+          "r2": 0.9834,
+          "bias": 4.543,
+          "skillScore": null,
+          "interval90": {
+            "picpPct": 89.6,
+            "meanWidthKw": 69.582,
+            "q05": -49.134,
+            "q95": 46.42
+          }
+        }
+      }
+    }
+  }
+}

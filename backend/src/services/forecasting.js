@@ -349,14 +349,19 @@ export function runForecastEvaluation(db, { assetId, trainRatio = 0.75, ridgeLam
     };
   });
 
-  // Generate forward 24h forecast recursively using provided weather (Open-Meteo live or climatology)
-  const historyTail = rows.slice(-24).map((r) => r.power_kw);
+  // Generate forward 24h forecast recursively using exact timestamp-aligned lags
+  const knownPowerByMs = new Map();
+  for (const r of rows) {
+    knownPowerByMs.set(Date.parse(r.ts), r.power_kw);
+  }
   const forwardHorizon = [];
   const weatherSlice = futureWeather.slice(0, 24);
+  const lastHistMs = Date.parse(rows[rows.length - 1].ts);
   for (let h = 0; h < weatherSlice.length; h += 1) {
     const w = weatherSlice[h];
-    const lag1 = historyTail[historyTail.length - 1] ?? 0;
-    const lag24 = historyTail[historyTail.length - 24] ?? lag1;
+    const targetMs = Date.parse(w.ts);
+    const lag1 = knownPowerByMs.get(targetMs - HOUR_MS) ?? knownPowerByMs.get(lastHistMs) ?? 0;
+    const lag24 = knownPowerByMs.get(targetMs - 24 * HOUR_MS) ?? lag1;
     const x = buildFeatureVector(
       {
         ts: w.ts,
@@ -378,7 +383,7 @@ export function runForecastEvaluation(db, { assetId, trainRatio = 0.75, ridgeLam
       physicsRef = computeWindPowerKw({ ratedCapacityKw: cap, windSpeedMs: w.windSpeedMs, ambientTempC: w.ambientTempC }).powerKw;
     }
     pred = round(clamp(pred, 0, cap * 1.05), 2);
-    historyTail.push(pred);
+    knownPowerByMs.set(targetMs, pred);
     forwardHorizon.push({
       ts: w.ts,
       predictedKw: pred,
