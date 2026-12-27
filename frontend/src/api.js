@@ -45,6 +45,21 @@ export const api = {
   authRegister: (payload) => request('/api/auth/register', { method: 'POST', body: payload }),
   authLogin: (payload) => request('/api/auth/login', { method: 'POST', body: payload }),
   authLogout: () => request('/api/auth/logout', { method: 'POST' }),
+  adminUsers: ({ search = '', role = 'all', status = 'all', limit = 10, offset = 0 } = {}) => {
+    const qs = new URLSearchParams({ role, status, limit: String(limit), offset: String(offset) });
+    if (search) qs.set('search', search);
+    return request(`/api/admin/users?${qs.toString()}`);
+  },
+  adminUpdateUserRole: (id, role) =>
+    request(`/api/admin/users/${encodeURIComponent(id)}/role`, { method: 'PATCH', body: { role } }),
+  adminAudit: ({ action = 'all', q = '', from = '', to = '', limit = 15, offset = 0 } = {}) => {
+    const qs = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (action && action !== 'all') qs.set('action', action);
+    if (q) qs.set('q', q);
+    if (from) qs.set('from', from);
+    if (to) qs.set('to', to);
+    return request(`/api/admin/audit?${qs.toString()}`);
+  },
   overview: (hours = 168) => request(`/api/overview?hours=${encodeURIComponent(hours)}`),
   assets: () => request('/api/assets'),
   assetDetail: (id) => request(`/api/assets/${encodeURIComponent(id)}`),

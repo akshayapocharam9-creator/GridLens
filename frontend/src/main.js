@@ -3,6 +3,7 @@ import { initAuth } from './auth.js';
 import { initPwa } from './pwa.js';
 import { state } from './state.js';
 import { escapeHtml, provenanceLabel, showToast } from './utils.js';
+import { renderAdmin } from './views/admin.js';
 import { renderAssets } from './views/assets.js';
 import { renderAssistant } from './views/assistant.js';
 import { renderFaults } from './views/faults.js';
@@ -21,6 +22,7 @@ const ROUTES = {
   reliability: { title: 'Reliability & Shadow', subtitle: 'Scale-invariant drift monitoring, shadow calibration & decision transparency (advisory only)', render: renderReliability },
   assistant: { title: 'Assistant & Reports', subtitle: 'Context-grounded energy Q&A and traceable CSV/JSON exports', render: renderAssistant },
   settings: { title: 'Settings', subtitle: 'Site coordinates, tariffs, emission factors & alert thresholds', render: renderSettings },
+  admin: { title: 'Administration', subtitle: 'Admin-only user role management & security audit logs', render: renderAdmin },
 };
 
 const mainView = document.getElementById('main-view');
@@ -147,7 +149,7 @@ pollHealth();
 setInterval(pollHealth, 30_000);
 initAuth({
   onAuthChange: () => {
-    if (['assistant', 'settings', 'faults', 'assets'].includes(state.route)) {
+    if (['admin', 'assistant', 'settings', 'faults', 'assets'].includes(state.route)) {
       navigate(state.route);
     }
   },

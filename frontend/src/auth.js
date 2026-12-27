@@ -12,6 +12,10 @@ let onAuthChangeCb = null;
 
 function updateAccountButton() {
   const btn = document.getElementById('btn-account');
+  const adminNav = document.getElementById('nav-admin-link');
+  if (adminNav) {
+    adminNav.hidden = !(state.user && state.user.role === 'admin');
+  }
   if (!btn) return;
   if (state.user) {
     btn.textContent = `${state.user.displayName} (${state.user.role})`;

@@ -241,6 +241,12 @@ export function applySchema(db) {
     db.exec('CREATE INDEX IF NOT EXISTS idx_assistant_user_created ON assistant_messages(user_id, id DESC);');
   }
 
+  // Safe idempotent column addition for account status (v5)
+  const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+  if (!userCols.includes('status')) {
+    db.exec("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'disabled'));");
+  }
+
   db.prepare(
     `INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)`
   ).run(2, 'phase6a_weather_forecasts', new Date().toISOString());
@@ -250,4 +256,7 @@ export function applySchema(db) {
   db.prepare(
     `INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)`
   ).run(4, 'prod_auth_and_isolation', new Date().toISOString());
+  db.prepare(
+    `INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)`
+  ).run(5, 'admin_user_management', new Date().toISOString());
 }

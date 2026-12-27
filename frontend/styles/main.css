@@ -916,6 +916,34 @@ textarea {
   color: var(--grid-accent);
 }
 
+/* ---------------- ADMIN USER MANAGEMENT & AUDIT LOG ---------------- */
+.admin-filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.admin-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.admin-meta-cell {
+  white-space: normal;
+  word-break: break-word;
+  font-size: 12px;
+  color: var(--text-secondary);
+  min-width: 180px;
+  max-width: 360px;
+  line-height: 1.45;
+}
+
 /* Safe-area inset support for notched devices & standalone installed mode */
 .pwa-standalone .topbar {
   padding-top: max(14px, env(safe-area-inset-top));

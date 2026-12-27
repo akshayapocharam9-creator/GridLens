@@ -19,10 +19,14 @@ import {
   enforceMutationAccess,
   getClientIp,
   isHttpsRequest,
+  listAuditLogs,
+  listUsers,
   logAudit,
   parseCookies,
   registerUser,
+  requireAdminAccess,
   resolveSession,
+  updateUserRole,
   validateCsrfOrigin,
 } from '../services/auth.js';
 import { loadRealBenchmarksSummary } from '../services/benchmarksApi.js';
@@ -175,15 +179,72 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
   });
 
   router.get('/api/auth/audit', ({ req, query, sendJson }) => {
-    const user = resolveSession(db, req);
-    if (!user) throw new AppError(401, 'AUTH_REQUIRED', 'Authentication required');
-    if (user.role !== 'admin') throw new AppError(403, 'FORBIDDEN', 'Admin role required');
-    const limit = parseSafeInt(query.limit, 50, { min: 1, max: 200 });
-    const entries = db.prepare(`
-      SELECT id, user_id, action, target, details_json, ip_address, created_at
-      FROM audit_log ORDER BY id DESC LIMIT ?
-    `).all(limit);
-    sendJson(200, { entries });
+    requireAdminAccess(db, req);
+    const limit = parseSafeInt(query.limit, 50, { min: 1, max: 100 });
+    const offset = parseSafeInt(query.offset, 0, { min: 0, max: 100000 });
+    const result = listAuditLogs(db, {
+      action: optionalString(query.action, 'action', { maxLen: 80 }) || '',
+      userId: optionalString(query.userId, 'userId', { maxLen: 64 }) || '',
+      q: optionalString(query.q, 'q', { maxLen: 120 }) || '',
+      from: optionalString(query.from, 'from', { maxLen: 40 }) || '',
+      to: optionalString(query.to, 'to', { maxLen: 40 }) || '',
+      limit,
+      offset,
+    });
+    sendJson(200, result);
+  });
+
+  // ---------------- ADMINISTRATION (STRICTLY ADMIN-ONLY) ----------------
+  router.get('/api/admin/users', ({ req, query, sendJson }) => {
+    requireAdminAccess(db, req);
+    const limit = parseSafeInt(query.limit, 25, { min: 1, max: 100 });
+    const offset = parseSafeInt(query.offset, 0, { min: 0, max: 100000 });
+    const role = optionalEnum(query.role, 'role', ['all', 'admin', 'operator', 'viewer'], 'all');
+    const status = optionalEnum(query.status, 'status', ['all', 'active', 'disabled'], 'all');
+    const search = optionalString(query.search, 'search', { maxLen: 120 }) || '';
+    sendJson(200, listUsers(db, { search, role, status, limit, offset }));
+  });
+
+  router.patch(
+    '/api/admin/users/:id/role',
+    ({ req, params, body, sendJson }) => {
+      const actor = requireAdminAccess(db, req, { checkCsrf: true });
+      const targetUserId = requireString(params.id, 'id', { maxLen: 64 });
+      const p = requireObject(body);
+      const newRole = requireEnum(p.role, 'role', ['viewer', 'operator']);
+      const result = updateUserRole(db, { actor, targetUserId, newRole });
+      if (result.changed) {
+        logAudit(db, {
+          userId: actor.id,
+          action: 'admin_role_change',
+          target: targetUserId,
+          details: {
+            targetEmail: result.user.email,
+            previousRole: result.previousRole,
+            newRole: result.user.role,
+          },
+          ipAddress: getClientIp(req, config),
+        });
+      }
+      sendJson(200, { user: result.user, previousRole: result.previousRole, changed: result.changed });
+    },
+    { rateLimit: true }
+  );
+
+  router.get('/api/admin/audit', ({ req, query, sendJson }) => {
+    requireAdminAccess(db, req);
+    const limit = parseSafeInt(query.limit, 25, { min: 1, max: 100 });
+    const offset = parseSafeInt(query.offset, 0, { min: 0, max: 100000 });
+    const result = listAuditLogs(db, {
+      action: optionalString(query.action, 'action', { maxLen: 80 }) || '',
+      userId: optionalString(query.userId, 'userId', { maxLen: 64 }) || '',
+      q: optionalString(query.q, 'q', { maxLen: 120 }) || '',
+      from: optionalString(query.from, 'from', { maxLen: 40 }) || '',
+      to: optionalString(query.to, 'to', { maxLen: 40 }) || '',
+      limit,
+      offset,
+    });
+    sendJson(200, result);
   });
 
   // ---------------- FLEET OVERVIEW ----------------
