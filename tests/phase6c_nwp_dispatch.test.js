@@ -132,15 +132,31 @@ test('POST /api/storage/optimize enforces strict site separation and causal NWP 
   }
 });
 
-test('Phase 6C Track A pure real-data PVDAQ 2107 dispatch results obey zero-load and validity invariants', () => {
+test('Phase 6C-r1 Track A pure real-data PVDAQ 2107 dispatch results obey contiguous causality and validity invariants', () => {
   const resultsPath = path.resolve('data/benchmarks/phase6c_nwp_dispatch_results.json');
   assert.ok(fs.existsSync(resultsPath), 'Missing phase6c_nwp_dispatch_results.json');
   const res = JSON.parse(fs.readFileSync(resultsPath, 'utf8'));
-  assert.equal(res.phase, '6C');
+  assert.equal(res.phase, '6C-r1');
+  assert.equal(res.schemaVersion, '2.0.0');
   assert.equal(res.site.loadKwEverywhere, 0);
   assert.equal(res.site.noSyntheticLoadUsed, true);
-  assert.equal(res.evaluationWindow.identicalTimestampsVerified, true);
   assert.equal(res.baselineNoStorage.loadKw, 0);
+
+  // Strict contiguous 1,154h UTC timeline & zero causal-leak assertions
+  const ti = res.timelineIntegrity;
+  assert.equal(ti.strictlyContiguousHourlyUtc, true);
+  assert.equal(ti.testHours, 1154);
+  assert.equal(ti.gapCount, 0);
+  assert.equal(ti.duplicateTimestamps, 0);
+  assert.equal(ti.meterCompleteHoursInTest, 1154);
+  assert.equal(ti.auxiliaryPoaPresentHours + ti.auxiliaryPoaMissingHoursPreserved, 1154);
+  assert.equal(ti.hardCausalAssertions.causalViolations, 0);
+  assert.equal(ti.hardCausalAssertions.outOfHorizonEntries, 0);
+  assert.equal(ti.hardCausalAssertions.duplicateTargets, 0);
+  assert.equal(ti.hardCausalAssertions.nwpFallbacksToNaive.gfs_seamless, 0);
+  assert.equal(ti.hardCausalAssertions.nwpFallbacksToNaive.icon_seamless, 0);
+  assert.equal(ti.hardCausalAssertions.nwpFallbacksToNaive.ecmwf_ifs025, 0);
+  assert.ok(ti.hardCausalAssertions.totalHorizonEntriesChecked >= 160000);
 
   const oracles = res.strategies.filter((s) => s.isOracleDiagnostic);
   const ops = res.strategies.filter((s) => !s.isOracleDiagnostic);
@@ -150,7 +166,6 @@ test('Phase 6C Track A pure real-data PVDAQ 2107 dispatch results obey zero-load
     assert.equal(s.valid, true, `Strategy ${s.strategyId} failed validation`);
     assert.equal(s.endSocPct, 50, `Strategy ${s.strategyId} deviated from 50% terminal SoC`);
   }
-  // Oracle must achieve >= every operational strategy net value
   const oracleUsd = oracles[0].netValueUsd;
   for (const s of ops) {
     assert.ok(oracleUsd >= s.netValueUsd - 0.05, `Operational ${s.strategyId} (${s.netValueUsd}) beat oracle (${oracleUsd})`);
