@@ -64,7 +64,14 @@ export function runStorageSimulation(db, params = {}) {
     return { error: 'No aligned telemetry data available for simulation.' };
   }
 
-  let socPct = clamp(Number(params.initialSocPct ?? 55), minSocPct, maxSocPct);
+  const initialSocPct = clamp(Number(params.initialSocPct ?? 55), minSocPct, maxSocPct);
+  let socPct = initialSocPct;
+  // Pre-compute baseline peak grid import so uncapped off-peak charging never creates a new demand spike
+  const observedBaselinePeakKw = rows.reduce(
+    (mx, row) => Math.max(mx, Math.max(0, Number(row.load_kw || 0) - Number(row.gen_kw || 0))),
+    0
+  );
+  const effectiveDemandCapKw = peakShaveTargetKw !== null ? peakShaveTargetKw : observedBaselinePeakKw;
   let baseImportKwh = 0;
   let baseExportKwh = 0;
   let basePeakGridKw = 0;
@@ -104,10 +111,9 @@ export function runStorageSimulation(db, params = {}) {
       // Cover peak-tariff deficit with stored renewable/off-peak energy
       reqBattKw = -netNoStorage;
     } else if (tariffMode === 'tou' && tou.band === 'off_peak' && enableOffPeakCharge && socPct < 70) {
-      // Pre-charge during cheap off-peak window ONLY up to headroom below peak-shave cap
-      // (prevents creating a new off-peak demand spike!)
-      const demandCapKw = peakShaveTargetKw !== null ? peakShaveTargetKw : Infinity;
-      const capHeadroomKw = Math.max(0, demandCapKw - netNoStorage);
+      // Pre-charge during cheap off-peak window ONLY up to headroom below demand cap
+      // (prevents creating a new off-peak demand spike even when peakShaveTargetKw is omitted!)
+      const capHeadroomKw = Math.max(0, effectiveDemandCapKw - netNoStorage);
       reqBattKw = Math.min(maxPowerKw * 0.45, ((70 - socPct) / 100) * capacityKwh, capHeadroomKw);
     } else if (tariffMode === 'flat') {
       // Self-consumption mode: discharge to minimize grid import
@@ -165,6 +171,8 @@ export function runStorageSimulation(db, params = {}) {
   const equivalentCycles = round(totalThroughputKwh / (2 * capacityKwh), 2);
   const co2SavedKg = round((baseImportKwh - optImportKwh) * settings.gridEmissionFactorKgPerKwh, 1);
   const curtailmentAvoidedKwh = round(Math.max(0, baseExportKwh - optExportKwh), 1);
+  const terminalEnergyDeltaKwh = round(((socPct - initialSocPct) / 100) * capacityKwh, 2);
+  const socAdjustedCostSavings = round(windowSavings + terminalEnergyDeltaKwh * settings.flatTariffPerKwh, 0);
 
   return {
     config: {
@@ -203,6 +211,10 @@ export function runStorageSimulation(db, params = {}) {
       gridImportReductionKwh: round(baseImportKwh - optImportKwh, 1),
       curtailmentAvoidedKwh,
       costSavedWindow: round(windowSavings, 0),
+      socAdjustedCostSavings,
+      terminalSocStartPct: round(initialSocPct, 1),
+      terminalSocEndPct: round(socPct, 1),
+      terminalEnergyDeltaKwh,
       demandChargeSavedPerMonth: round(demandSavingPerMonth, 0),
       annualizedCostSavings: round(annualizedSavings, 0),
       estimatedCapex: round(totalCapex, 0),

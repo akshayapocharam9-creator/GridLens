@@ -123,6 +123,20 @@ test('full HTTP API integration: health, overview, forecast, storage, CSV upload
     const tickRes = await fetch(`${url}/api/simulator/tick`, { method: 'POST' });
     assert.equal(tickRes.status, 201);
     assert.equal((await tickRes.json()).assetsUpdated, 5);
+
+    // CSP header keeps script-src 'self' strict while allowing inline styles for existing chart/bar UI
+    const csp = htmlRes.headers.get('content-security-policy') || '';
+    assert.ok(csp.includes("script-src 'self'"));
+    assert.ok(!csp.includes("script-src 'self' 'unsafe-inline'"));
+    assert.ok(csp.includes("style-src 'self' 'unsafe-inline'"));
+
+    // Oversized payload returns 413 PAYLOAD_TOO_LARGE
+    const hugeRes = await fetch(`${url}/api/assistant`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'x'.repeat(2.1 * 1024 * 1024) }),
+    });
+    assert.equal(hugeRes.status, 413);
   } finally {
     await app.close();
   }

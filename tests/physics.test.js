@@ -78,3 +78,18 @@ test('deriveElectricals satisfies P ≈ V * I * pf', () => {
   const reconKw = (e.voltageV * e.currentA * e.powerFactor) / 1000;
   assert.ok(Math.abs(reconKw - 20) < 0.05);
 });
+
+test('physics boundary regression: zero dtHours, NaN irradiance, and negative-zero power', () => {
+  const zeroDt = stepBatteryState({ socPct: 50, energyCapacityKwh: 100, ratedPowerKw: 40, requestedNetKw: 20, dtHours: 0 });
+  assert.equal(zeroDt.actualPowerKw, 0);
+  assert.equal(zeroDt.energyThroughputKwh, 0);
+  assert.equal(zeroDt.nextSocPct, 50);
+
+  const nanPv = computeSolarPowerKw({ ratedCapacityKw: 50, irradianceWm2: NaN, ambientTempC: 25 });
+  assert.equal(nanPv.powerKw, 0);
+  assert.equal(nanPv.cellTempC, 25);
+
+  const atFloor = stepBatteryState({ socPct: 10, energyCapacityKwh: 100, ratedPowerKw: 40, requestedNetKw: -20, dtHours: 1, minSocPct: 15 });
+  assert.equal(Object.is(atFloor.actualPowerKw, -0), false);
+  assert.equal(atFloor.actualPowerKw, 0);
+});

@@ -178,6 +178,7 @@ export function evaluateReadingFaults(db, asset, reading, thresholds = {}) {
     SELECT 1 FROM faults
     WHERE asset_id = ? AND fault_type = ? AND status = 'open'
       AND ts >= ? AND ts <= ?
+      AND (severity = 'critical' OR severity = ?)
     LIMIT 1
   `);
   const cooldownMs = 6 * 3_600_000;
@@ -186,8 +187,9 @@ export function evaluateReadingFaults(db, asset, reading, thresholds = {}) {
 
   let inserted = 0;
   for (const c of candidates) {
-    // Anti-alert-fatigue cooldown: suppress repeat identical open fault within 6h
-    if (recentOpenStmt.get(asset.id, c.fault_type, windowStart, reading.ts)) {
+    // Anti-alert-fatigue cooldown: suppress repeat open fault of equal or lower severity within 6h,
+    // while ALWAYS allowing warning -> critical severity escalation.
+    if (recentOpenStmt.get(asset.id, c.fault_type, windowStart, reading.ts, c.severity)) {
       continue;
     }
     const info = insertStmt.run(

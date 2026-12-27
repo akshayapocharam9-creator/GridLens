@@ -61,3 +61,18 @@ test('runForecastEvaluation rejects battery assets cleanly', () => {
   assert.throws(() => runForecastEvaluation(db, { assetId: 'BESS-MAIN-01' }), /UNSUPPORTED_ASSET_TYPE|Forecasting applies/);
   db.close();
 });
+
+test('forecasting regression: skips misaligned lags across missing hour gaps and reports skippedDueToGaps', () => {
+  const db = openDatabase(':memory:');
+  db.prepare(`INSERT INTO assets (id, name, type, site_name, rated_capacity_kw, nominal_voltage_v, created_at) VALUES ('PV-GAP', 'PV Gap', 'solar', 'S', 50, 415, ?)`).run(new Date().toISOString());
+  const ins = db.prepare(`INSERT INTO telemetry (asset_id, ts, power_kw, energy_kwh, irradiance_wm2, ambient_temp_c, cloud_cover_pct, data_quality, quality_flags, source) VALUES ('PV-GAP', ?, ?, ?, ?, 25, 10, 'valid', '[]', 'user_upload')`);
+  for (let h = 0; h < 120; h += 1) {
+    if (h >= 50 && h < 60) continue; // 10-hour missing window
+    const ts = new Date(Date.UTC(2026, 0, 1) + h * 3_600_000).toISOString();
+    const irr = (h % 24 >= 6 && h % 24 <= 18) ? 600 + ((h % 5) * 40) : 0;
+    ins.run(ts, irr * 0.04, irr * 0.04, irr);
+  }
+  const res = runForecastEvaluation(db, { assetId: 'PV-GAP' });
+  assert.ok(res.split.skippedDueToGaps > 0, 'Must skip and count misaligned rows after time gap');
+  db.close();
+});

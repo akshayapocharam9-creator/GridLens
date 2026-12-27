@@ -63,5 +63,38 @@ test('storage optimizer keeps SoC within bounds and reduces peak demand & curtai
   assert.ok(sim.impact.curtailmentAvoidedKwh >= 0);
   assert.ok(sim.optimized.conversionLossesKwh >= 0);
   assert.ok(sim.assumptions.length >= 3);
+  assert.ok(Number.isFinite(sim.impact.terminalEnergyDeltaKwh));
+  assert.ok(Number.isFinite(sim.impact.socAdjustedCostSavings));
+  db.close();
+});
+
+test('fault escalation regression: warning to critical fires during 6h cooldown while duplicate warning is suppressed', () => {
+  const db = openDatabase(':memory:');
+  seedDatabase(db, { reset: true, hours: 96, seed: 7 });
+  db.exec('DELETE FROM faults');
+  const pv = db.prepare('SELECT * FROM assets WHERE id = ?').get('PV-NORTH-01');
+
+  assert.equal(evaluateReadingFaults(db, pv, { ts: '2027-01-01T03:00:00Z', power_kw: 20, expected_power_kw: 30, irradiance_wm2: 700, quality_flags: [] }), 1);
+  assert.equal(evaluateReadingFaults(db, pv, { ts: '2027-01-01T04:00:00Z', power_kw: 20, expected_power_kw: 30, irradiance_wm2: 700, quality_flags: [] }), 0);
+  assert.equal(evaluateReadingFaults(db, pv, { ts: '2027-01-01T05:00:00Z', power_kw: 5, expected_power_kw: 30, irradiance_wm2: 700, quality_flags: [] }), 1);
+  assert.equal(evaluateReadingFaults(db, pv, { ts: '2027-01-01T06:00:00Z', power_kw: 5, expected_power_kw: 30, irradiance_wm2: 700, quality_flags: [] }), 0);
+  db.close();
+});
+
+test('optimizer regression: uncapped large battery off-peak charging never exceeds baseline peak demand', () => {
+  const db = openDatabase(':memory:');
+  seedDatabase(db, { reset: true, hours: 168, seed: 20260416, endTimeMs: Date.UTC(2026, 11, 27, 10) });
+  const sim = runStorageSimulation(db, {
+    windowHours: 168,
+    batteryCapacityKwh: 400,
+    maxPowerKw: 120,
+    tariffMode: 'tou',
+    enableOffPeakCharge: true,
+    peakShaveTargetKw: null,
+  });
+  assert.ok(
+    sim.optimized.peakGridKw <= sim.baseline.peakGridKw + 0.01,
+    `Optimized peak ${sim.optimized.peakGridKw} exceeded baseline peak ${sim.baseline.peakGridKw}`
+  );
   db.close();
 });

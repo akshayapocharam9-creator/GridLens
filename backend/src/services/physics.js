@@ -75,11 +75,12 @@ export function computeSolarPowerKw({
   noctC = DEFAULT_PHYSICS_PARAMS.solar.noctC,
   tempCoeffPerC = DEFAULT_PHYSICS_PARAMS.solar.tempCoeffPerC,
 }) {
-  if (ratedCapacityKw <= 0 || irradianceWm2 <= 0) {
-    return { powerKw: 0, cellTempC: round(ambientTempC, 2), efficiencyPct: 0 };
+  const safeAmb = Number.isFinite(ambientTempC) ? ambientTempC : 25;
+  if (!Number.isFinite(ratedCapacityKw) || ratedCapacityKw <= 0 || !Number.isFinite(irradianceWm2) || irradianceWm2 <= 0) {
+    return { powerKw: 0, cellTempC: round(safeAmb, 2), efficiencyPct: 0 };
   }
   const g = Math.max(0, irradianceWm2);
-  const cellTempC = computeCellTemperature(ambientTempC, g, noctC);
+  const cellTempC = computeCellTemperature(safeAmb, g, noctC);
   const tempFactor = clamp(1 + tempCoeffPerC * (cellTempC - 25), 0.65, 1.12);
   const rawDcKw = ratedCapacityKw * (g / 1000) * tempFactor * soilingFactor * mismatchFactor;
   const acKw = clamp(rawDcKw * inverterEfficiency, 0, ratedCapacityKw);
@@ -163,7 +164,17 @@ export function stepBatteryState({
   selfDischargePerHour = DEFAULT_PHYSICS_PARAMS.battery.selfDischargePerHour,
 }) {
   const cap = Math.max(0.001, energyCapacityKwh);
-  const currentEnergyKwh = clamp(socPct / 100, 0, 1) * cap;
+  const safeSocPct = Number.isFinite(socPct) ? clamp(socPct, 0, 100) : 0;
+  const currentEnergyKwh = (safeSocPct / 100) * cap;
+  if (!Number.isFinite(dtHours) || dtHours <= 0 || !Number.isFinite(ratedPowerKw) || ratedPowerKw <= 0) {
+    return {
+      nextSocPct: round(safeSocPct, 3),
+      actualPowerKw: 0,
+      energyThroughputKwh: 0,
+      conversionLossKwh: 0,
+      energyStoredKwh: round(currentEnergyKwh, 3),
+    };
+  }
   const afterSelfDischarge = currentEnergyKwh * Math.max(0, 1 - selfDischargePerHour * dtHours);
   const minEnergyKwh = (minSocPct / 100) * cap;
   const maxEnergyKwh = (maxSocPct / 100) * cap;
@@ -191,9 +202,10 @@ export function stepBatteryState({
       ? actualBatteryKw * dtHours * (1 - chargeEfficiency)
       : Math.abs(actualBatteryKw) * dtHours * (1 / dischargeEfficiency - 1);
 
+  const normalizedPowerKw = Math.abs(actualBatteryKw) < 1e-9 ? 0 : round(actualBatteryKw, 3);
   return {
     nextSocPct: round(nextSocPct, 3),
-    actualPowerKw: round(actualBatteryKw, 3), // +charge / -discharge
+    actualPowerKw: normalizedPowerKw, // +charge / -discharge
     energyThroughputKwh: round(Math.abs(actualBatteryKw) * dtHours, 4),
     conversionLossKwh: round(lossKwh, 4),
     energyStoredKwh: round(nextEnergyKwh, 3),

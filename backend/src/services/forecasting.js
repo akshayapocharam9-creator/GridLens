@@ -221,15 +221,36 @@ export function runForecastEvaluation(db, { assetId, trainRatio = 0.75, ridgeLam
     throw new AppError(400, 'INSUFFICIENT_HISTORY', `Need at least 72 hourly samples for rigorous train/test evaluation (found ${rows.length}).`);
   }
 
-  // Build lag-aligned dataset starting at index 24 so lag24 always exists strictly in the past
+  // Build exact-timestamp-aligned lag dataset (prevents silent lag misalignment across missing hours)
+  const byHourMs = new Map();
+  for (const r of rows) {
+    byHourMs.set(Date.parse(r.ts), r);
+  }
+  const HOUR_MS = 3_600_000;
   const samples = [];
-  for (let i = 24; i < rows.length; i += 1) {
+  let skippedDueToGaps = 0;
+
+  for (let i = 0; i < rows.length; i += 1) {
     const r = rows[i];
-    const lag1 = rows[i - 1].power_kw;
-    const lag24 = rows[i - 24].power_kw;
-    let ma24 = 0;
-    for (let k = 1; k <= 24; k += 1) ma24 += rows[i - k].power_kw;
-    ma24 /= 24;
+    const tMs = Date.parse(r.ts);
+    const prev1 = byHourMs.get(tMs - HOUR_MS);
+    const prev24 = byHourMs.get(tMs - 24 * HOUR_MS);
+    if (!prev1 || !prev24) {
+      if (i >= 24) skippedDueToGaps += 1;
+      continue;
+    }
+    const lag1 = prev1.power_kw;
+    const lag24 = prev24.power_kw;
+    let maSum = 0;
+    let maCount = 0;
+    for (let k = 1; k <= 24; k += 1) {
+      const hist = byHourMs.get(tMs - k * HOUR_MS);
+      if (hist) {
+        maSum += hist.power_kw;
+        maCount += 1;
+      }
+    }
+    const ma24 = maCount > 0 ? maSum / maCount : lag24;
 
     samples.push({
       ts: r.ts,
@@ -240,6 +261,10 @@ export function runForecastEvaluation(db, { assetId, trainRatio = 0.75, ridgeLam
       movingAvg24: ma24,
       raw: r,
     });
+  }
+
+  if (samples.length < 40) {
+    throw new AppError(400, 'INSUFFICIENT_HISTORY', `Need at least 40 gap-free lag-aligned hourly samples for evaluation (found ${samples.length}, skipped ${skippedDueToGaps} due to gaps).`);
   }
 
   const boundedRatio = clamp(trainRatio, 0.55, 0.85);
@@ -376,6 +401,7 @@ export function runForecastEvaluation(db, { assetId, trainRatio = 0.75, ridgeLam
       trainRatio: round(boundedRatio, 2),
       trainSamples: train.length,
       testSamples: test.length,
+      skippedDueToGaps,
       trainRange: { from: train[0].ts, to: train[train.length - 1].ts },
       testRange: { from: test[0].ts, to: test[test.length - 1].ts },
       ridgeLambda,
