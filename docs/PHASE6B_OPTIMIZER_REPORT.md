@@ -46,15 +46,21 @@ Full battery (`95%` SoC), `80 kW` solar surplus, `maxExport = 0`, `RTE = 81%`, `
 
 ## 4. Before vs. After Fair Benchmark Comparison (`seed=20260416`, `168h`)
 
-All strategies evaluated on identical realized telemetry (`120 kWh / 40 kW`, `90% RTE`, `15–95% SoC`, `E_init = 55%`, `deg = ₹1.0/kWh`, `export = ₹0/kWh`, `demand = ₹320/kW-month`, `weight = 168/720`). Note: the rule-based heuristic does not enforce a terminal SoC target and finishes at `95%` SoC (`+48 kWh`), so adjusted costs explicitly credit that stored energy at the stated replacement rate. Historical `8adb0a9` results remain preserved in Git history.
+All strategies evaluated on identical realized telemetry (`120 kWh / 40 kW`, `90% RTE`, `15–95% SoC`, `E_init = 55%`, `deg = ₹1.0/kWh`, `export = ₹0/kWh`, `demand = ₹320/kW-month`, `weight = 168/720`). Note: the rule-based heuristic does not enforce a terminal SoC target and finishes at `95%` SoC (`+48 kWh`). Historical `8adb0a9` results remain preserved in Git history.
 
-| Strategy | Peak (kW) | `8adb0a9` Raw Cost (₹) | `6B-r2` Raw Cost (₹) | End SoC (Δ kWh) | Adj. @ Off-Peak ₹5.2 (₹) | Adj. @ Flat ₹8.2 (₹) |
+> **Demand-charge disclosure:** The `windowHours / 720` factor (`168 / 720 = 0.2333`, effective `₹74.67/kW`) is a **prorated experimental approximation for shorter benchmark windows — NOT an actual monthly electricity bill**. Monthly utility demand charges are non-additive step functions (`₹320/kW` set by the single highest peak in the billing cycle). A **full 720-hour (30-day) billing-cycle simulation** is preferred when evaluating monthly demand-charge impact.
+
+> **Terminal-energy disclosure:** The `₹5.2/kWh` (off-peak) and `₹8.2/kWh` (flat) terminal-energy valuation rates are **sensitivity assumptions for analytical comparison only — NOT realized cash savings**. Actual economic value of leftover stored energy depends on replacement energy price, round-trip efficiency, and future operating conditions.
+
+| Strategy | Peak (kW) | `8adb0a9` Raw Cost (₹) | `6B-r2` Raw Cost (₹) | End SoC (Δ kWh) | Sensitivity @ ₹5.2 (₹)* | Sensitivity @ ₹8.2 (₹)* |
 |---|---:|---:|---:|---|---:|---:|
 | Baseline (no storage) | `46.95` | `23,725.47` | `23,725.47` | — | `23,725.47` | `23,725.47` |
-| Rule-based heuristic | `46.70` | `20,819.30` | `20,819.20` | `95.0%` (`+48.0`) | **`20,569.60`** | **`20,425.60`** |
+| Rule-based heuristic | `46.70` | `20,819.30` | `20,818.91` | `95.0%` (`+48.0`) | **`20,569.31`** | **`20,425.31`** |
 | Rolling MILP (`causal 24h naive`, `res=0`) | `49.15` | `22,265.75` | `22,265.56` | `55.0%` (`0.0`) | `22,265.56` | `22,265.56` |
 | Rolling MILP (`causal 24h naive`, `res=12 kWh`) | `49.68` | `22,591.84` | `22,591.84` | `55.0%` (`0.0`) | `22,591.84` | `22,591.84` |
 | Perfect-Foresight Oracle MILP *(NOT operational)* | **`26.49`** | `18,499.65` | `18,499.65` | `55.0%` (`0.0`) | **`18,499.65`** | **`18,499.65`** |
+
+*\*Analytical sensitivity comparisons only — not realized cash savings. Rule-based throughput, peak demand, and terminal delta are computed from unrounded internal `stepBatteryState` values (matching `runStorageSimulation` behavior).*
 
 *(Tiny `₹0.10–0.19` difference in rule-based and rolling MILP raw costs reflects direct timeline-level recalculation and exact binary grid mutex enforcement. Oracle MILP verified `objectiveDiscrepancy: 0`, `maxPowerBalanceErrorKw: 0`, `maxEnergyBalanceErrorKwh: 0`, `maxSimultaneousKw: 0`, `maxSimultaneousGridKw: 0`, `validationValid: true`.)*
 

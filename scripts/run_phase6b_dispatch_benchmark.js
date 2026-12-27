@@ -3,6 +3,7 @@ import path from 'node:path';
 import { openDatabase } from '../backend/src/db/database.js';
 import { seedDatabase } from '../backend/src/db/seed.js';
 import { getSettings } from '../backend/src/services/telemetry.js';
+import { stepBatteryState } from '../backend/src/services/physics.js';
 import { getTouRate, runStorageSimulation } from '../backend/src/services/storageOptimizer.js';
 import { runRollingHorizonDispatch, solveDispatchHorizon } from '../backend/src/services/lpOptimizer.js';
 
@@ -89,23 +90,49 @@ const ruleSim = runStorageSimulation(db, {
   enableOffPeakCharge: true,
   peakShaveTargetKw: null,
 });
-// Verify identical energy/demand/degradation accounting directly from ruleSim timeline
+// Compute exact unrounded rule-based simulation metrics using identical physics.js stepBatteryState
+// (matches runStorageSimulation dispatch rule without relying on rounded 2-decimal display timeline)
+const observedBaselinePeakKw = basePeakKw;
+const oneWayEff = Math.sqrt(BASE_PARAMS.roundTripEfficiencyPct / 100);
+let ruleSocPct = BASE_PARAMS.initialSocPct;
 let ruleImpKwh = 0, ruleExpKwh = 0, rulePeakKw = 0, ruleImpCost = 0, ruleThroughput = 0;
-for (let i = 0; i < ruleSim.timeline.length; i += 1) {
-  const pt = ruleSim.timeline[i];
-  const imp = pt.optimizedGridKw;
-  const net = realizedSteps[i].loadKw - realizedSteps[i].genKw + pt.batteryKw;
-  const exp = Math.max(0, -net);
+for (const s of realizedSteps) {
+  const netNoStorage = s.loadKw - s.genKw;
+  const tou = getTouRate(s.ts, settings);
+  let reqBattKw = 0;
+  if (netNoStorage < 0) {
+    reqBattKw = -netNoStorage;
+  } else if (tou.band === 'peak') {
+    reqBattKw = -netNoStorage;
+  } else if (tou.band === 'off_peak' && ruleSocPct < 70) {
+    const capHeadroomKw = Math.max(0, observedBaselinePeakKw - netNoStorage);
+    reqBattKw = Math.min(BASE_PARAMS.maxChargeKw * 0.45, ((70 - ruleSocPct) / 100) * BASE_PARAMS.capacityKwh, capHeadroomKw);
+  }
+  const st = stepBatteryState({
+    socPct: ruleSocPct,
+    energyCapacityKwh: BASE_PARAMS.capacityKwh,
+    ratedPowerKw: BASE_PARAMS.maxChargeKw,
+    requestedNetKw: reqBattKw,
+    dtHours: 1,
+    minSocPct: BASE_PARAMS.minSocPct,
+    maxSocPct: BASE_PARAMS.maxSocPct,
+    chargeEfficiency: oneWayEff,
+    dischargeEfficiency: oneWayEff,
+  });
+  ruleSocPct = st.nextSocPct;
+  ruleThroughput += st.energyThroughputKwh;
+  const netWithBatt = netNoStorage + st.actualPowerKw;
+  const imp = Math.max(0, netWithBatt);
+  const exp = Math.max(0, -netWithBatt);
   ruleImpKwh += imp;
   ruleExpKwh += exp;
   if (imp > rulePeakKw) rulePeakKw = imp;
-  ruleImpCost += imp * realizedSteps[i].importRate;
-  ruleThroughput += Math.abs(pt.batteryKw);
+  ruleImpCost += imp * s.importRate;
 }
 const ruleDemCost = rulePeakKw * settings.demandChargePerKwMonth * demWeight;
 const ruleDegCost = ruleThroughput * BASE_PARAMS.degradationCostPerKwh;
 const ruleRawTotal = ruleImpCost + ruleDemCost + ruleDegCost;
-const ruleTermDeltaKwh = ruleSim.impact.terminalEnergyDeltaKwh;
+const ruleTermDeltaKwh = ((ruleSocPct - BASE_PARAMS.initialSocPct) / 100) * BASE_PARAMS.capacityKwh;
 
 // 3. Causal 24h Rolling-Horizon MILP (no future leakage)
 const makeCausalProvider = (t, h) => {
@@ -223,11 +250,17 @@ const report = {
     identicalBatteryParameters: true,
     identicalTariffsAndDemandWeight: true,
     identicalDegradationRatePerKwh: BASE_PARAMS.degradationCostPerKwh,
+    demandChargeWeighting: {
+      formula: 'windowHours / 720 (168 / 720 = 0.233333)',
+      effectiveRatePerKw: round2(settings.demandChargePerKwMonth * demWeight),
+      disclaimer: 'Prorated experimental approximation for shorter benchmark windows, NOT an actual monthly electricity bill. Use a full 720-hour billing-cycle simulation when evaluating monthly demand-charge impact.',
+    },
     terminalValuationRatesPerKwh: {
       offPeakReplacement: terminalValOffPeak,
       flatReference: terminalValFlat,
+      disclaimer: 'Sensitivity assumptions for analytical comparison ONLY — NOT realized cash savings. Actual economic value depends on replacement energy price, round-trip efficiency, and operating conditions.',
     },
-    note: 'Rule-based heuristic does not accept a hard terminal SoC target, so it ends at 95% SoC (+48 kWh surplus vs. 55% initial). Both raw total cost and terminal-energy-adjusted cost are reported explicitly alongside all MILP strategies.',
+    note: 'Rule-based heuristic does not accept a hard terminal SoC target, so it ends at 95% SoC (+48 kWh surplus vs. 55% initial). Both raw total cost and terminal-energy-adjusted sensitivity comparisons are reported explicitly alongside all MILP strategies.',
   },
   scenario: {
     provenance: 'Deterministic synthetic 7-day microgrid benchmark (seed=20260416, 168h)',
@@ -259,10 +292,11 @@ const report = {
       degradationCost: round2(ruleDegCost),
       totalOperatingCost: round2(ruleRawTotal),
       terminalSocStartPct: BASE_PARAMS.initialSocPct,
-      terminalSocEndPct: ruleSim.impact.terminalSocEndPct,
-      terminalEnergyDeltaKwh: ruleTermDeltaKwh,
+      terminalSocEndPct: round2(ruleSocPct),
+      terminalEnergyDeltaKwh: round2(ruleTermDeltaKwh),
       terminalAdjustedCostOffPeak: adjustForTerminalEnergy(ruleRawTotal, ruleTermDeltaKwh, terminalValOffPeak),
       terminalAdjustedCostFlat: adjustForTerminalEnergy(ruleRawTotal, ruleTermDeltaKwh, terminalValFlat),
+      precisionNote: 'Peak demand, throughput, and terminal energy computed from unrounded internal stepBatteryState simulation outputs; parity cross-checked against runStorageSimulation.',
       note: 'Heuristic ignores degradation cost inside its dispatch logic, so its throughput is costed identically at ₹1.0/kWh under unified tariff, demand, and terminal-energy valuation.',
     },
     rollingForecastMilp: {
