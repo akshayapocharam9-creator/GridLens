@@ -2,6 +2,8 @@
 
 > An industry-grade software engineering and research evolution of the university SIP project **"Integration of AI and IoT for Smart Renewable Energy Management"**.
 
+**Live Demo (Railway, Trial Tier):** [https://gridlens-production-3cc8df39.up.railway.app](https://gridlens-production-3cc8df39.up.railway.app) · **Health Check:** [`/api/health`](https://gridlens-production-3cc8df39.up.railway.app/api/health)
+
 GridLens monitors multi-asset renewable microgrids (**Solar PV, Wind Turbines, LiFePO₄ Battery Storage, and Site Load Feeders**), validates incoming IoT telemetry, detects weather-adjusted faults, evaluates forecasting models on **both** a 30-day physics demo and **real-world public renewable datasets** (`Kelmarsh WT1 2017`, `NREL PVDAQ 2107`, `NREL PVDAQ 9068`), optimizes battery dispatch with a **HiGHS WASM MILP solver**, and monitors drift & forecast reliability in **advisory/shadow mode**.
 
 **Zero fabricated "live" claims.** Every view explicitly separates measured/simulated observations, causal forecasts, advisory simulations, and analytical economic assumptions (`simulated_iot`, `live_iot`, `user_upload`, `climatology_fallback`, `live_weather_open_meteo`, `llm_openai`, `rule_based_offline`, `experimental_shadow`).
@@ -135,7 +137,8 @@ Open **http://127.0.0.1:5000** in your browser.
 
 ## Known Limitations
 - Default seeded fleet telemetry is `simulated_iot` demonstration data (not live field hardware).
-- Live headless Chromium verification for the Stage 2G `#reliability` view was not run because Playwright is not installed in `node_modules/`.
+- The public Railway deployment runs on a **free Trial tier** (`30 days` / `$5.00` credit allocation, `1` replica in EU West with a `/data` SQLite persistent volume). Availability ends if the trial expires or credit is depleted without upgrading.
+- Live headless Chromium verification for the Stage 2G `#reliability` view was not run locally because Playwright is not installed in `node_modules/` (all 8 views were subsequently verified live on Railway).
 - Physical IoT battery control is intentionally disabled (`physicalControlEnabled: false`).
 
 ## License
