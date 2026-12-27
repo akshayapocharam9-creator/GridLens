@@ -274,6 +274,8 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
         : requireNumber(p.maxGridExportKw, 'maxGridExportKw', { min: 0, max: 5000 }),
       reserveEnergyKwh: optionalNumber(p.reserveEnergyKwh, 'reserveEnergyKwh', { min: 0, max: 800, fallback: 0 }),
       enforceNoSimultaneous: p.enforceNoSimultaneous === undefined ? true : Boolean(p.enforceNoSimultaneous),
+      siteId: optionalString(p.siteId, 'siteId', { maxLen: 64, fallback: 'default_site' }),
+      nwpModel: optionalString(p.nwpModel, 'nwpModel', { maxLen: 64 }),
     });
     sendJson(200, result);
   });

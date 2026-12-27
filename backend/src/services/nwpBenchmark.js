@@ -84,6 +84,7 @@ export function evaluateNwpSolarExperiment({
   valFrac = 0.2,
   solarNightThresholdDeg = -2.0,
   radiationShiftHours = 0, // 0 = strictly causal valid_at === targetMs; 1 = hour-ending sensitivity test
+  returnSeries = false,
 }) {
   const pvByMs = new Map();
   for (const r of pvRows) {
@@ -275,6 +276,7 @@ export function evaluateNwpSolarExperiment({
         ...dayMetrics,
       },
       _rmseRaw: fullMetrics.rmse,
+      _testPreds: testPreds,
     };
   }
 
@@ -312,9 +314,25 @@ export function evaluateNwpSolarExperiment({
     historyRefRmse: histRmse,
   });
 
-  // Strip internal _rmseRaw helper
+  const testSeries = returnSeries
+    ? test.map((s, i) => ({
+        originMs: s.originMs,
+        targetMs: s.targetMs,
+        validAtIso: s.validAtIso,
+        nwpIssuedAtIso: s.nwpIssuedAtIso,
+        actualKw: s.y,
+        seasonal24Kw: s.baseline24h,
+        historyOnlyKw: trackA._testPreds[i],
+        archivedNwpPlusLagsKw: trackB1._testPreds[i],
+        archivedNwpOnlyKw: trackB2._testPreds[i],
+        oracleKw: trackC._testPreds[i],
+      }))
+    : null;
+
+  // Strip internal helpers
   for (const t of [trackA, trackB1, trackB2, trackC]) {
     delete t._rmseRaw;
+    delete t._testPreds;
   }
 
   return {
@@ -355,5 +373,6 @@ export function evaluateNwpSolarExperiment({
       archivedNwpOnly: trackB2,
       weatherOracleDiagnostic: trackC,
     },
+    ...(returnSeries ? { testSeries } : {}),
   };
 }

@@ -262,11 +262,17 @@ export async function renderStorage(root) {
         <div class="banner ${isOracle ? 'banner-warn' : 'banner-info'}" style="margin-bottom:12px;">
           <span>
             <span class="badge ${isOracle ? 'badge-warn' : 'badge-ok'}" style="margin-right:6px;">
-              ${isOracle ? 'Oracle Diagnostic — NOT Operational' : 'Causal 24h Seasonal-Naive Forecast'}
+              ${isOracle
+                ? 'Oracle Diagnostic — NOT Operational'
+                : (active.weatherContext?.usedCausalNwp
+                  ? `Causal NWP Forecast (${escapeHtml((active.weatherContext.models || []).join(', ') || 'weather_forecasts')})`
+                  : 'Causal 24h Seasonal-Naive Forecast')}
             </span>
             ${isOracle
               ? 'Uses future realized renewable generation and site load unavailable at decision time. Displayed strictly as a theoretical lower-cost upper bound.'
-              : 'Uses strictly past telemetry (24h seasonal-naive forecast — NOT live NWP unless explicitly integrated) inside a rolling 24h MILP, executing only the first step on realized telemetry.'}
+              : (active.weatherContext?.usedCausalNwp
+                ? `Using causally available NWP snapshots from <code>weather_forecasts</code> (${active.weatherContext.nwpCoveragePct}% horizon coverage) + naive load forecast. Site ID: <code>${escapeHtml(active.weatherContext.siteId)}</code>.`
+                : 'No matching causal NWP snapshot in <code>weather_forecasts</code> — using strictly past telemetry (24h seasonal-naive forecast, NOT live NWP) inside a rolling 24h MILP, executing only the first step on realized telemetry.')}
           </span>
         </div>
 

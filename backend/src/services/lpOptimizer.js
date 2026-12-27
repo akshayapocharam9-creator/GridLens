@@ -1,8 +1,9 @@
 import { createRequire } from 'node:module';
 import { AppError } from '../http/validate.js';
-import { clamp, DEFAULT_PHYSICS_PARAMS, round, stepBatteryState } from './physics.js';
+import { clamp, computeSolarPowerKw, computeWindPowerKw, DEFAULT_PHYSICS_PARAMS, round, stepBatteryState } from './physics.js';
 import { getSettings } from './telemetry.js';
 import { getTouRate } from './storageOptimizer.js';
+import { getCausalForecast } from './weatherStore.js';
 
 const require = createRequire(import.meta.url);
 let highsInstancePromise = null;
@@ -958,12 +959,29 @@ export async function runDbStorageOptimization(db, params = {}) {
     reserveEnergyKwh,
   };
 
-  // 2. Causal Forecast-Aware Rolling MILP (24h seasonal-naive forecast strictly from past telemetry <= t)
+  // 2. Causal Forecast-Aware Rolling MILP:
+  //    Uses causal `weather_forecasts` (strictly matching `siteId`, NEVER mixing sites or climatology!)
+  //    converted through physics PV/wind models when coverage exists; otherwise honestly falls back
+  //    to causal 24h seasonal-naive forecasts strictly from past telemetry <= originMs.
+  const siteId = typeof params.siteId === 'string' && params.siteId.trim() ? params.siteId.trim() : 'default_site';
+  const genAssets = db.prepare("SELECT type, rated_capacity_kw FROM assets WHERE type IN ('solar', 'wind')").all();
+  const solarCapKw = genAssets.filter((a) => a.type === 'solar').reduce((s, a) => s + Number(a.rated_capacity_kw || 0), 0);
+  const windCapKw = genAssets.filter((a) => a.type === 'wind').reduce((s, a) => s + Number(a.rated_capacity_kw || 0), 0);
+
+  let nwpPointsUsed = 0;
+  let totalForecastPoints = 0;
+  let nwpModelsUsed = new Set();
+  let nwpSourcesUsed = new Set();
+  const hasAnySiteNwp = Boolean(
+    db.prepare('SELECT 1 AS ok FROM weather_forecasts WHERE site_id = ? LIMIT 1').get(siteId)
+  );
+
   const rollingForecast = await runRollingHorizonDispatch({
     realizedSteps,
     ...commonOpts,
     forecastProvider: (t, h) => {
-      const originMs = Date.parse(realizedSteps[t].ts);
+      const originTs = realizedSteps[t].ts;
+      const originMs = Date.parse(originTs);
       const out = [];
       for (let k = 0; k < h; k += 1) {
         const targetTs = realizedSteps[t + k].ts;
@@ -972,9 +990,42 @@ export async function runDbStorageOptimization(db, params = {}) {
         let refMs = targetMs - 24 * 3_600_000;
         while (refMs > originMs) refMs -= 24 * 3_600_000;
         const ref = byMs.get(refMs) || { genKw: realizedSteps[t].genKw, loadKw: realizedSteps[t].loadKw };
+        let fcGenKw = ref.genKw;
+        totalForecastPoints += 1;
+
+        if (hasAnySiteNwp) {
+          const nwp = getCausalForecast(db, {
+            siteId,
+            validAt: targetTs,
+            model: params.nwpModel || null,
+            maxIssuedAt: originTs,
+          });
+          if (nwp) {
+            const irr = nwp.ghiInstantWm2 ?? nwp.irradianceWm2;
+            const tempC = Number.isFinite(nwp.ambientTempC) ? nwp.ambientTempC : 25;
+            const windMs = Number.isFinite(nwp.windSpeedMs) ? nwp.windSpeedMs : null;
+            let physGen = 0;
+            let usedAny = false;
+            if (solarCapKw > 0 && Number.isFinite(irr)) {
+              physGen += computeSolarPowerKw({ ratedCapacityKw: solarCapKw, irradianceWm2: irr, ambientTempC: tempC }).powerKw;
+              usedAny = true;
+            }
+            if (windCapKw > 0 && windMs !== null) {
+              physGen += computeWindPowerKw({ ratedCapacityKw: windCapKw, windSpeedMs: windMs, ambientTempC: tempC }).powerKw;
+              usedAny = true;
+            }
+            if (usedAny) {
+              fcGenKw = physGen;
+              nwpPointsUsed += 1;
+              nwpModelsUsed.add(nwp.model);
+              nwpSourcesUsed.add(nwp.source);
+            }
+          }
+        }
+
         out.push({
           ts: targetTs,
-          genKw: ref.genKw,
+          genKw: fcGenKw,
           loadKw: ref.loadKw,
           importRate: realizedSteps[t + k].importRate,
           exportRate: realizedSteps[t + k].exportRate,
@@ -983,6 +1034,12 @@ export async function runDbStorageOptimization(db, params = {}) {
       return out;
     },
   });
+
+  const nwpCoveragePct = totalForecastPoints > 0 ? round((nwpPointsUsed / totalForecastPoints) * 100, 1) : 0;
+  const usedNwp = nwpPointsUsed > 0;
+  const forecastBasis = usedNwp
+    ? 'causal_nwp_weather_forecasts_plus_naive_load'
+    : 'causal_24h_seasonal_naive_no_future_leakage';
 
   // 3. Perfect-Foresight Oracle MILP Upper Bound (EXPLICITLY NOT OPERATIONAL!)
   const oracle = await solveDispatchHorizon({
@@ -1037,7 +1094,17 @@ export async function runDbStorageOptimization(db, params = {}) {
     },
     rollingForecastMilp: {
       isOracleDiagnostic: false,
-      forecastBasis: 'causal_24h_seasonal_naive_no_future_leakage',
+      siteId,
+      forecastBasis,
+      weatherContext: {
+        siteId,
+        usedCausalNwp: usedNwp,
+        nwpCoveragePct,
+        nwpPointsUsed,
+        totalForecastPoints,
+        models: [...nwpModelsUsed],
+        sources: [...nwpSourcesUsed],
+      },
       ...rollingForecast,
       costSavedVsBaseline: round(baseTotalCost - rollingForecast.costs.totalOperatingCost, 2),
     },
