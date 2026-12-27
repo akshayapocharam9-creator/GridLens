@@ -1,0 +1,904 @@
+import { createRequire } from 'node:module';
+import { clamp, DEFAULT_PHYSICS_PARAMS, round, stepBatteryState } from './physics.js';
+import { getSettings } from './telemetry.js';
+import { getTouRate } from './storageOptimizer.js';
+
+const require = createRequire(import.meta.url);
+let highsInstancePromise = null;
+
+/**
+ * Load and cache a single HiGHS 1.16.1 WASM solver instance (MIT, zero transitive deps, offline).
+ */
+export async function getHighsSolver() {
+  if (!highsInstancePromise) {
+    const highsLoader = require('highs');
+    highsInstancePromise = highsLoader();
+  }
+  return highsInstancePromise;
+}
+
+function fmtCoeff(val) {
+  if (!Number.isFinite(val) || Math.abs(val) < 1e-12) return '0';
+  return Number(val.toPrecision(12)).toString();
+}
+
+function addSignedTerm(parts, coeff, varName) {
+  if (!Number.isFinite(coeff) || Math.abs(coeff) < 1e-12) return;
+  const absStr = fmtCoeff(Math.abs(coeff));
+  if (parts.length === 0) {
+    parts.push(coeff < 0 ? `- ${absStr} ${varName}` : `${absStr} ${varName}`);
+  } else {
+    parts.push(coeff < 0 ? `- ${absStr} ${varName}` : `+ ${absStr} ${varName}`);
+  }
+}
+
+/**
+ * Independent post-solve physical constraint validator.
+ * Re-checks every constraint purely from numerical dispatch output without trusting solver status.
+ */
+export function validateDispatchSchedule(schedule, params, { tolerance = 1e-3 } = {}) {
+  const {
+    steps,
+    capacityKwh,
+    initialSocPct,
+    minSocPct,
+    maxSocPct,
+    maxChargeKw,
+    maxDischargeKw,
+    maxGridImportKw,
+    maxGridExportKw,
+    chargeEfficiency,
+    dischargeEfficiency,
+    selfDischargePerHour,
+    dtHours = 1,
+    existingBillingPeakKw = 0,
+    terminalTargetEnergyKwh = null,
+    enforceHardTerminal = true,
+    reportedPeakGridKw = null,
+  } = params;
+
+  const violations = [];
+  const minEnergyKwh = (minSocPct / 100) * capacityKwh;
+  const maxEnergyKwh = (maxSocPct / 100) * capacityKwh;
+  const retention = Math.max(0, 1 - selfDischargePerHour * dtHours);
+
+  let prevEnergyKwh = (initialSocPct / 100) * capacityKwh;
+  let maxPowerBalanceErrorKw = 0;
+  let maxEnergyBalanceErrorKwh = 0;
+  let maxSimultaneousKw = 0;
+  let maxObservedImportKw = 0;
+
+  if (!Array.isArray(schedule) || schedule.length !== steps.length) {
+    return {
+      valid: false,
+      violations: [{ hour: -1, constraint: 'length_mismatch', detail: `Expected ${steps.length} rows, got ${schedule?.length}` }],
+      maxPowerBalanceErrorKw: Infinity,
+      maxEnergyBalanceErrorKwh: Infinity,
+      maxSimultaneousKw: Infinity,
+      terminalTargetMet: false,
+      unmetTerminalTargetKwh: Infinity,
+    };
+  }
+
+  for (let t = 0; t < schedule.length; t += 1) {
+    const row = schedule[t];
+    const s = steps[t];
+    const chg = Number(row.chargeKw);
+    const dis = Number(row.dischargeKw);
+    const imp = Number(row.gridImportKw);
+    const exp = Number(row.gridExportKw);
+    const curt = Number(row.curtailmentKw);
+    const eEnd = Number(row.energyStoredKwh);
+
+    if ([chg, dis, imp, exp, curt, eEnd].some((v) => !Number.isFinite(v))) {
+      violations.push({ hour: t, constraint: 'non_finite', detail: 'Non-finite dispatch value' });
+      continue;
+    }
+
+    // 1. Power balance
+    const lhs = s.genKw - curt + imp - exp + dis - chg;
+    const pErr = Math.abs(lhs - s.loadKw);
+    if (pErr > maxPowerBalanceErrorKw) maxPowerBalanceErrorKw = pErr;
+    if (pErr > tolerance) {
+      violations.push({ hour: t, constraint: 'power_balance', detail: `residual ${pErr.toFixed(5)} kW` });
+    }
+
+    // 2. Energy conservation (including self-discharge & one-way efficiencies)
+    const expectedE = retention * prevEnergyKwh + chargeEfficiency * chg * dtHours - (dis / dischargeEfficiency) * dtHours;
+    const eErr = Math.abs(eEnd - expectedE);
+    if (eErr > maxEnergyBalanceErrorKwh) maxEnergyBalanceErrorKwh = eErr;
+    if (eErr > tolerance) {
+      violations.push({ hour: t, constraint: 'energy_balance', detail: `residual ${eErr.toFixed(5)} kWh` });
+    }
+
+    // 3. SoC bounds
+    if (eEnd < minEnergyKwh - tolerance || eEnd > maxEnergyKwh + tolerance) {
+      violations.push({ hour: t, constraint: 'soc_bounds', detail: `E=${eEnd.toFixed(3)} not in [${minEnergyKwh.toFixed(3)}, ${maxEnergyKwh.toFixed(3)}]` });
+    }
+
+    // 4. Power limits
+    if (chg < -tolerance || chg > maxChargeKw + tolerance) {
+      violations.push({ hour: t, constraint: 'charge_limit', detail: `chg=${chg.toFixed(3)} exceeds ${maxChargeKw}` });
+    }
+    if (dis < -tolerance || dis > maxDischargeKw + tolerance) {
+      violations.push({ hour: t, constraint: 'discharge_limit', detail: `dis=${dis.toFixed(3)} exceeds ${maxDischargeKw}` });
+    }
+
+    // 5. Grid limits
+    if (imp < -tolerance || imp > maxGridImportKw + tolerance) {
+      violations.push({ hour: t, constraint: 'grid_import_limit', detail: `imp=${imp.toFixed(3)} exceeds ${maxGridImportKw}` });
+    }
+    if (exp < -tolerance || exp > maxGridExportKw + tolerance) {
+      violations.push({ hour: t, constraint: 'grid_export_limit', detail: `exp=${exp.toFixed(3)} exceeds ${maxGridExportKw}` });
+    }
+
+    // 6. Curtailment bounds
+    if (curt < -tolerance || curt > Math.max(0, s.genKw) + tolerance) {
+      violations.push({ hour: t, constraint: 'curtailment_bounds', detail: `curt=${curt.toFixed(3)} outside [0, ${Math.max(0, s.genKw)}]` });
+    }
+
+    // 7. Mutual exclusion (no simultaneous charge & discharge)
+    const simKw = Math.min(Math.max(0, chg), Math.max(0, dis));
+    if (simKw > maxSimultaneousKw) maxSimultaneousKw = simKw;
+    if (simKw > tolerance) {
+      violations.push({ hour: t, constraint: 'simultaneous_charge_discharge', detail: `min(chg,dis)=${simKw.toFixed(4)} kW` });
+    }
+
+    if (imp > maxObservedImportKw) maxObservedImportKw = imp;
+    prevEnergyKwh = eEnd;
+  }
+
+  // 8. Peak tracking
+  if (reportedPeakGridKw !== null) {
+    const reqPeak = Math.max(existingBillingPeakKw, maxObservedImportKw);
+    if (reportedPeakGridKw < reqPeak - tolerance) {
+      violations.push({ hour: schedule.length - 1, constraint: 'peak_tracking', detail: `peak=${reportedPeakGridKw} < ${reqPeak}` });
+    }
+  }
+
+  // 9. Terminal SoC requirement (only counted as violation when hard mode requested)
+  const finalE = schedule.length > 0 ? Number(schedule[schedule.length - 1].energyStoredKwh) : prevEnergyKwh;
+  const targetE = terminalTargetEnergyKwh ?? (initialSocPct / 100) * capacityKwh;
+  const unmetTerminalTargetKwh = Math.max(0, targetE - finalE);
+  const terminalTargetMet = unmetTerminalTargetKwh <= tolerance;
+  if (enforceHardTerminal && !terminalTargetMet) {
+    violations.push({
+      hour: schedule.length - 1,
+      constraint: 'terminal_soc',
+      detail: `final E=${finalE.toFixed(3)} kWh < target ${targetE.toFixed(3)} kWh (unmet ${unmetTerminalTargetKwh.toFixed(3)} kWh)`,
+    });
+  }
+
+  return {
+    valid: violations.length === 0,
+    violations,
+    maxPowerBalanceErrorKw: round(maxPowerBalanceErrorKw, 6),
+    maxEnergyBalanceErrorKwh: round(maxEnergyBalanceErrorKwh, 6),
+    maxSimultaneousKw: round(maxSimultaneousKw, 6),
+    terminalTargetMet,
+    unmetTerminalTargetKwh: round(unmetTerminalTargetKwh, 4),
+  };
+}
+
+/**
+ * Solve a single multi-period battery dispatch optimization problem (LP or MILP) using HiGHS WASM.
+ *
+ * Uses CPLEX LP format for reproducible, presolved optimization.
+ * Set `enforceNoSimultaneous: true` (default) to add binary variables z_t ∈ {0,1} preventing
+ * simultaneous charging and discharging even when curtailment penalties or negative tariffs apply.
+ */
+export async function solveDispatchHorizon({
+  steps,
+  capacityKwh = 120,
+  maxChargeKw = 40,
+  maxDischargeKw = 40,
+  minSocPct = 15,
+  maxSocPct = 95,
+  initialSocPct = 55,
+  roundTripEfficiencyPct = 90,
+  chargeEfficiency = null,
+  dischargeEfficiency = null,
+  selfDischargePerHour = DEFAULT_PHYSICS_PARAMS.battery.selfDischargePerHour,
+  dtHours = 1,
+  maxGridImportKw = null,
+  maxGridExportKw = null,
+  exportTariffPerKwh = 0,
+  degradationCostPerKwh = 1.0,
+  curtailmentPenaltyPerKwh = 0.5,
+  demandChargePerKwMonth = 320,
+  demandChargeWeight = null,
+  existingBillingPeakKw = 0,
+  terminalSocTargetPct = null, // null => E_end >= E_init
+  terminalConstraintMode = 'hard', // 'hard' | 'soft'
+  terminalPenaltyPerKwh = 500,
+  enforceNoSimultaneous = true,
+  reserveEnergyKwh = 0,
+  highsOptions = {},
+}) {
+  if (!Array.isArray(steps) || steps.length === 0) {
+    throw new Error('steps must be a non-empty array');
+  }
+  const H = steps.length;
+  const oneWayEff = Math.sqrt(clamp(roundTripEfficiencyPct, 50, 99.9) / 100);
+  const etaC = chargeEfficiency !== null ? clamp(chargeEfficiency, 0.5, 1.0) : oneWayEff;
+  const etaD = dischargeEfficiency !== null ? clamp(dischargeEfficiency, 0.5, 1.0) : oneWayEff;
+  const sigma = Math.max(0, selfDischargePerHour);
+  const retention = Math.max(0, 1 - sigma * dtHours);
+
+  const minE = (minSocPct / 100) * capacityKwh;
+  const maxE = (maxSocPct / 100) * capacityKwh;
+  const initE = (initialSocPct / 100) * capacityKwh;
+  const effMinE = clamp(minE + Math.max(0, reserveEnergyKwh), minE, maxE);
+
+  const targetSocPct = terminalSocTargetPct === null || terminalSocTargetPct === undefined
+    ? initialSocPct
+    : Number(terminalSocTargetPct);
+  const targetE = (targetSocPct / 100) * capacityKwh;
+
+  const maxLoad = steps.reduce((mx, s) => Math.max(mx, Math.max(0, Number(s.loadKw || 0))), 0);
+  const maxGen = steps.reduce((mx, s) => Math.max(mx, Math.max(0, Number(s.genKw || 0))), 0);
+  const gImpMax = maxGridImportKw === null || maxGridImportKw === undefined
+    ? Math.max(1000, maxLoad * 2 + maxChargeKw)
+    : Math.max(0, Number(maxGridImportKw));
+  const gExpMax = maxGridExportKw === null || maxGridExportKw === undefined
+    ? Math.max(1000, maxGen * 2 + maxDischargeKw)
+    : Math.max(0, Number(maxGridExportKw));
+
+  const demWeight = demandChargeWeight === null || demandChargeWeight === undefined
+    ? (H * dtHours) / (24 * 30)
+    : Math.max(0, Number(demandChargeWeight));
+  const demCoeff = Math.max(0, demandChargePerKwMonth) * demWeight;
+
+  // Build CPLEX LP problem string
+  const objTerms = [];
+  const constraints = [];
+  const bounds = [];
+  const binaries = [];
+
+  for (let t = 0; t < H; t += 1) {
+    const s = steps[t];
+    const gen = Math.max(0, Number(s.genKw || 0));
+    const load = Math.max(0, Number(s.loadKw || 0));
+    const cImp = Number(s.importRate ?? 8.2) * dtHours;
+    const cExp = Number(s.exportRate ?? exportTariffPerKwh) * dtHours;
+    const cDeg = Number(degradationCostPerKwh) * dtHours;
+    const cCurt = Number(curtailmentPenaltyPerKwh) * dtHours;
+
+    addSignedTerm(objTerms, cImp, `gi_${t}`);
+    addSignedTerm(objTerms, -cExp, `ge_${t}`);
+    addSignedTerm(objTerms, cDeg, `pc_${t}`);
+    addSignedTerm(objTerms, cDeg, `pd_${t}`);
+    addSignedTerm(objTerms, cCurt, `cu_${t}`);
+
+    // Power balance: gi_t - ge_t + pd_t - pc_t - cu_t = load - gen
+    constraints.push(` bal_${t}: gi_${t} - ge_${t} + pd_${t} - pc_${t} - cu_${t} = ${fmtCoeff(load - gen)}`);
+
+    // SoC dynamics: E_t - retention*E_{t-1} - etaC*dt*pc_t + (dt/etaD)*pd_t = 0
+    const chgCoeff = etaC * dtHours;
+    const disCoeff = dtHours / etaD;
+    if (t === 0) {
+      constraints.push(` soc_${t}: e_${t} - ${fmtCoeff(chgCoeff)} pc_${t} + ${fmtCoeff(disCoeff)} pd_${t} = ${fmtCoeff(retention * initE)}`);
+    } else {
+      constraints.push(` soc_${t}: e_${t} - ${fmtCoeff(retention)} e_${t - 1} - ${fmtCoeff(chgCoeff)} pc_${t} + ${fmtCoeff(disCoeff)} pd_${t} = 0`);
+    }
+
+    // Peak demand tracking: always enforce pk >= gi_t so reported peakGridKw is always exact
+    constraints.push(` pk_${t}: pk - gi_${t} >= 0`);
+
+    // Mutual exclusion via binary variable z_t ∈ {0, 1}: pc_t <= Pchg*z_t, pd_t <= Pdis*(1 - z_t)
+    if (enforceNoSimultaneous) {
+      constraints.push(` mxc_${t}: pc_${t} - ${fmtCoeff(maxChargeKw)} z_${t} <= 0`);
+      constraints.push(` mxd_${t}: pd_${t} + ${fmtCoeff(maxDischargeKw)} z_${t} <= ${fmtCoeff(maxDischargeKw)}`);
+      binaries.push(`z_${t}`);
+    }
+
+    bounds.push(` 0 <= gi_${t} <= ${fmtCoeff(gImpMax)}`);
+    bounds.push(` 0 <= ge_${t} <= ${fmtCoeff(gExpMax)}`);
+    bounds.push(` 0 <= pc_${t} <= ${fmtCoeff(maxChargeKw)}`);
+    bounds.push(` 0 <= pd_${t} <= ${fmtCoeff(maxDischargeKw)}`);
+    bounds.push(` 0 <= cu_${t} <= ${fmtCoeff(gen)}`);
+    bounds.push(` ${fmtCoeff(effMinE)} <= e_${t} <= ${fmtCoeff(maxE)}`);
+  }
+
+  // Peak demand incremental charge relative to existing billing peak
+  if (demCoeff > 0) {
+    addSignedTerm(objTerms, demCoeff, 'pk');
+  }
+  const pkUpper = Math.max(gImpMax, existingBillingPeakKw);
+  bounds.push(` ${fmtCoeff(Math.max(0, existingBillingPeakKw))} <= pk <= ${fmtCoeff(pkUpper)}`);
+
+  // Terminal energy constraint: E_{H-1} (+ s_term if soft) >= targetE
+  if (terminalConstraintMode === 'soft') {
+    addSignedTerm(objTerms, Math.max(0, terminalPenaltyPerKwh), 's_term');
+    constraints.push(` term_e: e_${H - 1} + s_term >= ${fmtCoeff(targetE)}`);
+    bounds.push(` 0 <= s_term <= ${fmtCoeff(Math.max(0, capacityKwh * 2))}`);
+  } else {
+    constraints.push(` term_e: e_${H - 1} >= ${fmtCoeff(targetE)}`);
+  }
+
+  if (objTerms.length === 0) {
+    objTerms.push('0 pk');
+  }
+
+  const sections = [
+    'Minimize',
+    ` obj: ${objTerms.join(' ')}`,
+    'Subject To',
+    ...constraints,
+    'Bounds',
+    ...bounds,
+  ];
+  if (binaries.length > 0) {
+    sections.push('Binary', ...binaries.map((b) => ` ${b}`));
+  }
+  sections.push('End');
+  const lpString = sections.join('\n');
+
+  const highs = await getHighsSolver();
+  const solveOpts = {
+    presolve: 'on',
+    output_flag: false,
+    log_to_console: false,
+    threads: 1,
+    mip_rel_gap: 1e-6,
+    time_limit: 5,
+    ...highsOptions,
+  };
+
+  const t0 = performance.now();
+  const solution = highs.solve(lpString, solveOpts);
+  const solveMs = round(performance.now() - t0, 3);
+
+  if (solution.Status !== 'Optimal') {
+    return {
+      status: solution.Status,
+      feasible: false,
+      solver: 'highs@1.16.1 (WASM)',
+      formulation: enforceNoSimultaneous ? 'MILP' : 'LP',
+      solveMs,
+      objectiveValue: null,
+      schedule: [],
+      validation: { valid: false, violations: [{ hour: -1, constraint: 'solver_status', detail: solution.Status }] },
+    };
+  }
+
+  const cols = solution.Columns || {};
+  const val = (name) => {
+    const x = Number(cols[name]?.Primal ?? 0);
+    return Math.abs(x) < 1e-9 ? 0 : x;
+  };
+
+  const peakGridKw = val('pk');
+  const schedule = [];
+  for (let t = 0; t < H; t += 1) {
+    const chg = val(`pc_${t}`);
+    const dis = val(`pd_${t}`);
+    const imp = val(`gi_${t}`);
+    const exp = val(`ge_${t}`);
+    const curt = val(`cu_${t}`);
+    const eStored = val(`e_${t}`);
+    schedule.push({
+      ts: steps[t].ts,
+      genKw: Number(steps[t].genKw || 0),
+      loadKw: Number(steps[t].loadKw || 0),
+      chargeKw: chg,
+      dischargeKw: dis,
+      batteryNetKw: chg - dis,
+      gridImportKw: imp,
+      gridExportKw: exp,
+      curtailmentKw: curt,
+      energyStoredKwh: eStored,
+      socPct: (eStored / capacityKwh) * 100,
+      importRate: Number(steps[t].importRate ?? 8.2),
+      exportRate: Number(steps[t].exportRate ?? exportTariffPerKwh),
+      zMode: enforceNoSimultaneous ? Math.round(val(`z_${t}`)) : null,
+    });
+  }
+
+  // Independently validate against raw physics constraints (unrounded values!)
+  const validation = validateDispatchSchedule(schedule, {
+    steps,
+    capacityKwh,
+    initialSocPct,
+    minSocPct,
+    maxSocPct,
+    maxChargeKw,
+    maxDischargeKw,
+    maxGridImportKw: gImpMax,
+    maxGridExportKw: gExpMax,
+    chargeEfficiency: etaC,
+    dischargeEfficiency: etaD,
+    selfDischargePerHour: sigma,
+    dtHours,
+    existingBillingPeakKw,
+    terminalTargetEnergyKwh: targetE,
+    enforceHardTerminal: terminalConstraintMode === 'hard',
+    reportedPeakGridKw: peakGridKw,
+  });
+
+  // Breakdown of economic cost components
+  let importEnergyCost = 0;
+  let exportRevenue = 0;
+  let degradationCost = 0;
+  let curtailmentCost = 0;
+  let throughputKwh = 0;
+  let totalImportKwh = 0;
+  let totalExportKwh = 0;
+  let totalCurtailmentKwh = 0;
+
+  for (const r of schedule) {
+    importEnergyCost += r.gridImportKw * r.importRate * dtHours;
+    exportRevenue += r.gridExportKw * r.exportRate * dtHours;
+    const thr = (r.chargeKw + r.dischargeKw) * dtHours;
+    throughputKwh += thr;
+    degradationCost += thr * degradationCostPerKwh;
+    curtailmentCost += r.curtailmentKw * curtailmentPenaltyPerKwh * dtHours;
+    totalImportKwh += r.gridImportKw * dtHours;
+    totalExportKwh += r.gridExportKw * dtHours;
+    totalCurtailmentKwh += r.curtailmentKw * dtHours;
+  }
+  const demandCostComponent = Math.max(0, peakGridKw - existingBillingPeakKw) * demCoeff;
+  const finalEnergyKwh = schedule[H - 1].energyStoredKwh;
+  const unmetTerminalKwh = Math.max(0, targetE - finalEnergyKwh);
+
+  return {
+    status: solution.Status,
+    feasible: true,
+    solver: 'highs@1.16.1 (WASM)',
+    formulation: enforceNoSimultaneous ? 'MILP (binary charge/discharge exclusion)' : 'LP (continuous relaxation)',
+    solveMs,
+    objectiveValue: round(Number(solution.ObjectiveValue), 4),
+    peakGridKw: round(peakGridKw, 4),
+    costs: {
+      importEnergyCost: round(importEnergyCost, 2),
+      exportRevenue: round(exportRevenue, 2),
+      degradationCost: round(degradationCost, 2),
+      curtailmentPenaltyCost: round(curtailmentCost, 2),
+      demandChargeComponent: round(demandCostComponent, 2),
+      totalOperatingCost: round(importEnergyCost - exportRevenue + degradationCost + curtailmentCost + demandCostComponent, 2),
+    },
+    totals: {
+      gridImportKwh: round(totalImportKwh, 3),
+      gridExportKwh: round(totalExportKwh, 3),
+      curtailmentKwh: round(totalCurtailmentKwh, 3),
+      batteryThroughputKwh: round(throughputKwh, 3),
+      equivalentFullCycles: round(throughputKwh / (2 * capacityKwh), 3),
+    },
+    terminal: {
+      constraintMode: terminalConstraintMode,
+      startSocPct: round(initialSocPct, 2),
+      endSocPct: round((finalEnergyKwh / capacityKwh) * 100, 2),
+      targetSocPct: round(targetSocPct, 2),
+      energyDeltaKwh: round(finalEnergyKwh - initE, 3),
+      targetMet: unmetTerminalKwh <= 1e-3,
+      unmetTargetKwh: round(unmetTerminalKwh, 3),
+    },
+    validation,
+    schedule: schedule.map((r) => ({
+      ...r,
+      genKw: round(r.genKw, 3),
+      loadKw: round(r.loadKw, 3),
+      chargeKw: round(r.chargeKw, 3),
+      dischargeKw: round(r.dischargeKw, 3),
+      batteryNetKw: round(r.batteryNetKw, 3),
+      gridImportKw: round(r.gridImportKw, 3),
+      gridExportKw: round(r.gridExportKw, 3),
+      curtailmentKw: round(r.curtailmentKw, 3),
+      energyStoredKwh: round(r.energyStoredKwh, 3),
+      socPct: round(r.socPct, 2),
+    })),
+  };
+}
+
+/**
+ * Closed-loop 24-hour rolling-horizon MPC simulation over aligned hourly series.
+ * At each step t:
+ *   1. Solves a `horizonHours`-step LP/MILP using ONLY forecast inputs available at t.
+ *   2. Applies ONLY the first-step battery action to the REALIZED plant (`stepBatteryState`).
+ *   3. Tracks realized billing-period peak, power balance, energy loss, curtailment, and costs.
+ *
+ * Also handles optional conservative uncertainty reserve (`reserveEnergyKwh`).
+ */
+export async function runRollingHorizonDispatch({
+  realizedSteps, // [{ ts, genKw, loadKw, importRate, exportRate }]
+  forecastProvider, // (t, horizonHours) => [{ ts, genKw, loadKw, importRate, exportRate }]
+  horizonHours = 24,
+  capacityKwh = 120,
+  maxChargeKw = 40,
+  maxDischargeKw = 40,
+  minSocPct = 15,
+  maxSocPct = 95,
+  initialSocPct = 55,
+  roundTripEfficiencyPct = 90,
+  selfDischargePerHour = DEFAULT_PHYSICS_PARAMS.battery.selfDischargePerHour,
+  maxGridImportKw = null,
+  maxGridExportKw = null,
+  exportTariffPerKwh = 0,
+  degradationCostPerKwh = 1.0,
+  curtailmentPenaltyPerKwh = 0.5,
+  demandChargePerKwMonth = 320,
+  terminalSocTargetPct = null,
+  enforceNoSimultaneous = true,
+  reserveEnergyKwh = 0,
+}) {
+  const N = realizedSteps.length;
+  const oneWayEff = Math.sqrt(clamp(roundTripEfficiencyPct, 50, 99.9) / 100);
+  let socPct = clamp(initialSocPct, minSocPct, maxSocPct);
+  let realizedPeakKw = 0;
+
+  let totalImportKwh = 0;
+  let totalExportKwh = 0;
+  let totalCurtailmentKwh = 0;
+  let totalThroughputKwh = 0;
+  let totalLossesKwh = 0;
+  let importEnergyCost = 0;
+  let exportRevenue = 0;
+  let degradationCost = 0;
+  let curtailmentPenaltyCost = 0;
+  let solverFailures = 0;
+  let totalSolveMs = 0;
+  let totalViolations = 0;
+
+  const timeline = [];
+  const demandMonthWeight = N / (24 * 30);
+  const effectiveMaxExport = maxGridExportKw === null ? Infinity : maxGridExportKw;
+
+  for (let t = 0; t < N; t += 1) {
+    const real = realizedSteps[t];
+    const remainingH = Math.min(horizonHours, N - t);
+    const fcSteps = forecastProvider(t, remainingH);
+
+    // Enforce terminal target smoothly on final remaining window; during rolling interior steps
+    // keep end-of-window SoC >= initialSocPct to avoid myopic depletion.
+    const plan = await solveDispatchHorizon({
+      steps: fcSteps,
+      capacityKwh,
+      maxChargeKw,
+      maxDischargeKw,
+      minSocPct,
+      maxSocPct,
+      initialSocPct: socPct,
+      roundTripEfficiencyPct,
+      selfDischargePerHour,
+      maxGridImportKw,
+      maxGridExportKw,
+      exportTariffPerKwh,
+      degradationCostPerKwh,
+      curtailmentPenaltyPerKwh,
+      demandChargePerKwMonth,
+      demandChargeWeight: demandMonthWeight,
+      existingBillingPeakKw: realizedPeakKw,
+      terminalSocTargetPct: terminalSocTargetPct ?? initialSocPct,
+      terminalConstraintMode: 'soft',
+      terminalPenaltyPerKwh: 500,
+      enforceNoSimultaneous,
+      reserveEnergyKwh,
+    });
+
+    totalSolveMs += plan.solveMs || 0;
+    let requestedNetKw = 0;
+    if (plan.feasible && plan.schedule.length > 0) {
+      if (!plan.validation.valid) totalViolations += plan.validation.violations.length;
+      requestedNetKw = plan.schedule[0].chargeKw - plan.schedule[0].dischargeKw;
+    } else {
+      solverFailures += 1;
+      requestedNetKw = 0;
+    }
+
+    // Apply ONLY first-step command to realized plant via physics.js `stepBatteryState`
+    const act = stepBatteryState({
+      socPct,
+      energyCapacityKwh: capacityKwh,
+      ratedPowerKw: Math.max(maxChargeKw, maxDischargeKw),
+      requestedNetKw: clamp(requestedNetKw, -maxDischargeKw, maxChargeKw),
+      dtHours: 1,
+      minSocPct,
+      maxSocPct,
+      chargeEfficiency: oneWayEff,
+      dischargeEfficiency: oneWayEff,
+      selfDischargePerHour,
+    });
+
+    socPct = act.nextSocPct;
+    const netWithBatt = real.loadKw - real.genKw + act.actualPowerKw;
+    const imp = Math.max(0, netWithBatt);
+    const surplus = Math.max(0, -netWithBatt);
+    const exp = Math.min(surplus, effectiveMaxExport);
+    const curt = Math.max(0, surplus - exp);
+
+    if (imp > realizedPeakKw) realizedPeakKw = imp;
+    totalImportKwh += imp;
+    totalExportKwh += exp;
+    totalCurtailmentKwh += curt;
+    totalThroughputKwh += act.energyThroughputKwh;
+    totalLossesKwh += act.conversionLossKwh;
+
+    const impRate = Number(real.importRate ?? 8.2);
+    const expRate = Number(real.exportRate ?? exportTariffPerKwh);
+    importEnergyCost += imp * impRate;
+    exportRevenue += exp * expRate;
+    degradationCost += act.energyThroughputKwh * degradationCostPerKwh;
+    curtailmentPenaltyCost += curt * curtailmentPenaltyPerKwh;
+
+    timeline.push({
+      ts: real.ts,
+      genKw: round(real.genKw, 2),
+      loadKw: round(real.loadKw, 2),
+      batteryKw: round(act.actualPowerKw, 2),
+      gridImportKw: round(imp, 2),
+      gridExportKw: round(exp, 2),
+      curtailmentKw: round(curt, 2),
+      socPct: round(socPct, 2),
+      importRate: impRate,
+    });
+  }
+
+  const demandChargeCost = realizedPeakKw * demandChargePerKwMonth * demandMonthWeight;
+  const totalOperatingCost = importEnergyCost - exportRevenue + degradationCost + curtailmentPenaltyCost + demandChargeCost;
+  const targetPct = terminalSocTargetPct ?? initialSocPct;
+  const startE = (initialSocPct / 100) * capacityKwh;
+  const endE = (socPct / 100) * capacityKwh;
+  const targetE = (targetPct / 100) * capacityKwh;
+  const unmetTerminalKwh = Math.max(0, targetE - endE);
+
+  return {
+    solver: 'highs@1.16.1 (WASM)',
+    formulation: enforceNoSimultaneous ? 'MILP (binary charge/discharge exclusion)' : 'LP (continuous relaxation)',
+    horizonHours,
+    stepsEvaluated: N,
+    solverFailures,
+    validationViolations: totalViolations,
+    totalSolveMs: round(totalSolveMs, 1),
+    meanSolveMsPerStep: round(totalSolveMs / Math.max(1, N), 2),
+    reserveEnergyKwh,
+    peakGridKw: round(realizedPeakKw, 3),
+    totals: {
+      gridImportKwh: round(totalImportKwh, 2),
+      gridExportKwh: round(totalExportKwh, 2),
+      curtailmentKwh: round(totalCurtailmentKwh, 2),
+      batteryThroughputKwh: round(totalThroughputKwh, 2),
+      conversionLossesKwh: round(totalLossesKwh, 2),
+      equivalentFullCycles: round(totalThroughputKwh / (2 * capacityKwh), 3),
+    },
+    costs: {
+      importEnergyCost: round(importEnergyCost, 2),
+      exportRevenue: round(exportRevenue, 2),
+      degradationCost: round(degradationCost, 2),
+      curtailmentPenaltyCost: round(curtailmentPenaltyCost, 2),
+      demandChargeCost: round(demandChargeCost, 2),
+      totalOperatingCost: round(totalOperatingCost, 2),
+    },
+    terminal: {
+      startSocPct: round(initialSocPct, 2),
+      endSocPct: round(socPct, 2),
+      targetSocPct: round(targetPct, 2),
+      energyDeltaKwh: round(endE - startE, 3),
+      targetMet: unmetTerminalKwh <= 0.1,
+      unmetTargetKwh: round(unmetTerminalKwh, 3),
+    },
+    timeline,
+  };
+}
+
+/**
+ * Convenience DB-backed optimization handler for `POST /api/storage/optimize`.
+ * Compares Baseline (no storage), Rule-Based baseline, Forecast-Aware Rolling MILP
+ * (using simple persistence/seasonal-naive operational forecast without future leakage),
+ * and Perfect-Foresight Oracle MILP (explicitly marked non-operational).
+ */
+export async function runDbStorageOptimization(db, params = {}) {
+  const settings = getSettings(db);
+  const windowHours = clamp(Number(params.windowHours ?? 72), 24, 168);
+  const capacityKwh = clamp(Number(params.batteryCapacityKwh ?? 120), 10, 2000);
+  const maxPowerKw = clamp(Number(params.maxPowerKw ?? 40), 5, 1000);
+  const minSocPct = clamp(Number(params.minSocPct ?? 15), 5, 45);
+  const maxSocPct = clamp(Number(params.maxSocPct ?? 95), 55, 100);
+  const initialSocPct = clamp(Number(params.initialSocPct ?? 55), minSocPct, maxSocPct);
+  const roundTripEfficiencyPct = clamp(Number(params.roundTripEfficiencyPct ?? 90), 70, 98);
+  const tariffMode = params.tariffMode === 'flat' ? 'flat' : 'tou';
+  const exportTariffPerKwh = clamp(Number(params.exportTariffPerKwh ?? 0), 0, 50);
+  const degradationCostPerKwh = clamp(Number(params.degradationCostPerKwh ?? 1.0), 0, 50);
+  const curtailmentPenaltyPerKwh = clamp(Number(params.curtailmentPenaltyPerKwh ?? 0.5), 0, 50);
+  const horizonHours = clamp(Number(params.horizonHours ?? 24), 6, 48);
+  const enforceNoSimultaneous = params.enforceNoSimultaneous !== undefined ? Boolean(params.enforceNoSimultaneous) : true;
+  const reserveEnergyKwh = clamp(Number(params.reserveEnergyKwh ?? 0), 0, capacityKwh * 0.4);
+  const terminalSocTargetPct = params.terminalSocTargetPct === undefined || params.terminalSocTargetPct === null || params.terminalSocTargetPct === ''
+    ? initialSocPct
+    : clamp(Number(params.terminalSocTargetPct), minSocPct, maxSocPct);
+  const maxGridImportKw = params.maxGridImportKw !== undefined && params.maxGridImportKw !== null && params.maxGridImportKw !== ''
+    ? clamp(Number(params.maxGridImportKw), 10, 5000)
+    : null;
+  const maxGridExportKw = params.maxGridExportKw !== undefined && params.maxGridExportKw !== null && params.maxGridExportKw !== ''
+    ? clamp(Number(params.maxGridExportKw), 0, 5000)
+    : null;
+
+  const alignedRow = db.prepare(`
+    SELECT MAX(hour_ts) AS max_ts FROM (
+      SELECT substr(t.ts, 1, 13) || ':00:00.000Z' AS hour_ts,
+             SUM(CASE WHEN a.type IN ('solar','wind') THEN 1 ELSE 0 END) AS gen_cnt,
+             SUM(CASE WHEN a.type = 'load' THEN 1 ELSE 0 END) AS load_cnt
+      FROM telemetry t
+      INNER JOIN assets a ON a.id = t.asset_id
+      GROUP BY hour_ts
+      HAVING gen_cnt > 0 AND load_cnt > 0
+    )
+  `).get();
+  const maxTs = alignedRow?.max_ts;
+  if (!maxTs) {
+    return { error: 'No aligned telemetry data available for optimization.' };
+  }
+
+  // Load 24h extra history before window start for causal 24h-seasonal-naive forecasts
+  const evalStartMs = Date.parse(maxTs) - (windowHours - 1) * 3_600_000;
+  const histStartIso = new Date(evalStartMs - 24 * 3_600_000).toISOString();
+  const allRows = db.prepare(`
+    SELECT
+      substr(t.ts, 1, 13) || ':00:00.000Z' AS hour_ts,
+      SUM(CASE WHEN a.type IN ('solar','wind') THEN t.power_kw ELSE 0 END) AS gen_kw,
+      SUM(CASE WHEN a.type = 'load' THEN t.power_kw ELSE 0 END) AS load_kw
+    FROM telemetry t
+    INNER JOIN assets a ON a.id = t.asset_id
+    WHERE t.ts >= ? AND t.ts <= ?
+    GROUP BY hour_ts
+    ORDER BY hour_ts ASC
+  `).all(histStartIso, maxTs);
+
+  const byMs = new Map();
+  for (const r of allRows) {
+    byMs.set(Date.parse(r.hour_ts), { genKw: Number(r.gen_kw || 0), loadKw: Number(r.load_kw || 0) });
+  }
+
+  const evalRows = allRows.filter((r) => Date.parse(r.hour_ts) >= evalStartMs);
+  const realizedSteps = evalRows.map((r) => {
+    const rate = tariffMode === 'flat' ? settings.flatTariffPerKwh : getTouRate(r.hour_ts, settings).rate;
+    return {
+      ts: r.hour_ts,
+      genKw: Number(r.gen_kw || 0),
+      loadKw: Number(r.load_kw || 0),
+      importRate: rate,
+      exportRate: exportTariffPerKwh,
+    };
+  });
+
+  // 1. Baseline (no storage)
+  let baseImportKwh = 0;
+  let baseExportKwh = 0;
+  let baseCurtKwh = 0;
+  let basePeakKw = 0;
+  let baseImpCost = 0;
+  let baseExpRev = 0;
+  const effMaxExp = maxGridExportKw === null ? Infinity : maxGridExportKw;
+  for (const s of realizedSteps) {
+    const net = s.loadKw - s.genKw;
+    const imp = Math.max(0, net);
+    const surplus = Math.max(0, -net);
+    const exp = Math.min(surplus, effMaxExp);
+    const curt = Math.max(0, surplus - exp);
+    baseImportKwh += imp;
+    baseExportKwh += exp;
+    baseCurtKwh += curt;
+    if (imp > basePeakKw) basePeakKw = imp;
+    baseImpCost += imp * s.importRate;
+    baseExpRev += exp * s.exportRate;
+  }
+  const baseDemCost = basePeakKw * settings.demandChargePerKwMonth * (realizedSteps.length / (24 * 30));
+  const baseCurtCost = baseCurtKwh * curtailmentPenaltyPerKwh;
+  const baseTotalCost = baseImpCost - baseExpRev + baseCurtCost + baseDemCost;
+
+  const commonOpts = {
+    horizonHours,
+    capacityKwh,
+    maxChargeKw: maxPowerKw,
+    maxDischargeKw: maxPowerKw,
+    minSocPct,
+    maxSocPct,
+    initialSocPct,
+    roundTripEfficiencyPct,
+    maxGridImportKw,
+    maxGridExportKw,
+    exportTariffPerKwh,
+    degradationCostPerKwh,
+    curtailmentPenaltyPerKwh,
+    demandChargePerKwMonth: settings.demandChargePerKwMonth,
+    terminalSocTargetPct,
+    enforceNoSimultaneous,
+    reserveEnergyKwh,
+  };
+
+  // 2. Causal Forecast-Aware Rolling MILP (24h seasonal-naive forecast strictly from past telemetry <= t)
+  const rollingForecast = await runRollingHorizonDispatch({
+    realizedSteps,
+    ...commonOpts,
+    forecastProvider: (t, h) => {
+      const originMs = Date.parse(realizedSteps[t].ts);
+      const out = [];
+      for (let k = 0; k < h; k += 1) {
+        const targetTs = realizedSteps[t + k].ts;
+        const targetMs = Date.parse(targetTs);
+        // Causal lookup: always pull most recent same-hour-of-day <= originMs
+        let refMs = targetMs - 24 * 3_600_000;
+        while (refMs > originMs) refMs -= 24 * 3_600_000;
+        const ref = byMs.get(refMs) || { genKw: realizedSteps[t].genKw, loadKw: realizedSteps[t].loadKw };
+        out.push({
+          ts: targetTs,
+          genKw: ref.genKw,
+          loadKw: ref.loadKw,
+          importRate: realizedSteps[t + k].importRate,
+          exportRate: realizedSteps[t + k].exportRate,
+        });
+      }
+      return out;
+    },
+  });
+
+  // 3. Perfect-Foresight Oracle MILP Upper Bound (EXPLICITLY NOT OPERATIONAL!)
+  const oracle = await solveDispatchHorizon({
+    steps: realizedSteps,
+    capacityKwh,
+    maxChargeKw: maxPowerKw,
+    maxDischargeKw: maxPowerKw,
+    minSocPct,
+    maxSocPct,
+    initialSocPct,
+    roundTripEfficiencyPct,
+    maxGridImportKw,
+    maxGridExportKw,
+    exportTariffPerKwh,
+    degradationCostPerKwh,
+    curtailmentPenaltyPerKwh,
+    demandChargePerKwMonth: settings.demandChargePerKwMonth,
+    demandChargeWeight: realizedSteps.length / (24 * 30),
+    terminalSocTargetPct,
+    enforceNoSimultaneous,
+    reserveEnergyKwh,
+  });
+
+  return {
+    solver: 'highs@1.16.1 (WASM, MIT)',
+    config: {
+      windowHours: realizedSteps.length,
+      horizonHours,
+      batteryCapacityKwh: capacityKwh,
+      maxPowerKw,
+      minSocPct,
+      maxSocPct,
+      initialSocPct,
+      terminalSocTargetPct,
+      roundTripEfficiencyPct,
+      tariffMode,
+      exportTariffPerKwh,
+      degradationCostPerKwh,
+      curtailmentPenaltyPerKwh,
+      demandChargePerKwMonth: settings.demandChargePerKwMonth,
+      reserveEnergyKwh,
+      enforceNoSimultaneous,
+      currency: settings.currency,
+      currencySymbol: settings.currencySymbol,
+    },
+    baselineNoStorage: {
+      peakGridKw: round(basePeakKw, 3),
+      gridImportKwh: round(baseImportKwh, 2),
+      gridExportKwh: round(baseExportKwh, 2),
+      curtailmentKwh: round(baseCurtKwh, 2),
+      totalOperatingCost: round(baseTotalCost, 2),
+    },
+    rollingForecastMilp: {
+      isOracleDiagnostic: false,
+      forecastBasis: 'causal_24h_seasonal_naive_no_future_leakage',
+      ...rollingForecast,
+      costSavedVsBaseline: round(baseTotalCost - rollingForecast.costs.totalOperatingCost, 2),
+    },
+    perfectForesightOracle: {
+      isOracleDiagnostic: true,
+      warning: 'DIAGNOSTIC UPPER BOUND ONLY — NOT OPERATIONAL. Uses future realized generation and load unavailable at decision time.',
+      ...oracle,
+      costSavedVsBaseline: oracle.feasible ? round(baseTotalCost - oracle.costs.totalOperatingCost, 2) : null,
+    },
+    economicAssumptions: [
+      `Export tariff default: ${settings.currencySymbol}${exportTariffPerKwh}/kWh (configurable; ₹0/kWh reflects zero net-metering credit).`,
+      `Battery degradation cost: ${settings.currencySymbol}${degradationCostPerKwh}/kWh throughput (demonstration assumption; run sensitivity sweep to examine cycling impact).`,
+      `Curtailment penalty: ${settings.currencySymbol}${curtailmentPenaltyPerKwh}/kWh spilled renewable energy (represents opportunity/obligation cost; binary MILP variables prevent artificial loss-burning).`,
+      `Demand charge amortized over window (${realizedSteps.length}h / 720h) and anchored to realized billing-period peak.`,
+    ],
+  };
+}

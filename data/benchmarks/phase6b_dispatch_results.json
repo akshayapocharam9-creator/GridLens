@@ -1,0 +1,290 @@
+{
+  "schemaVersion": "1.0.0",
+  "phase": "6B",
+  "generatedAt": "2026-12-27T11:44:33.935Z",
+  "solver": "highs@1.16.1 (WASM, MIT, zero transitive deps)",
+  "scenario": {
+    "provenance": "Deterministic synthetic 7-day microgrid benchmark (seed=20260416, 168h)",
+    "windowFrom": "2026-05-03T13:00:00.000Z",
+    "windowTo": "2026-05-10T12:00:00.000Z",
+    "currency": "INR",
+    "parameters": {
+      "capacityKwh": 120,
+      "maxChargeKw": 40,
+      "maxDischargeKw": 40,
+      "minSocPct": 15,
+      "maxSocPct": 95,
+      "initialSocPct": 55,
+      "roundTripEfficiencyPct": 90,
+      "exportTariffPerKwh": 0,
+      "degradationCostPerKwh": 1,
+      "curtailmentPenaltyPerKwh": 0.5,
+      "demandChargePerKwMonth": 320,
+      "terminalSocTargetPct": 55,
+      "enforceNoSimultaneous": true
+    }
+  },
+  "comparison": {
+    "baselineNoStorage": {
+      "peakGridKw": 46.95,
+      "gridImportKwh": 2556.84,
+      "gridExportKwh": 548.95,
+      "importEnergyCost": 20220.24,
+      "demandChargeCost": 3505.23,
+      "totalOperatingCost": 23725.47
+    },
+    "ruleBasedHeuristic": {
+      "isOracleDiagnostic": false,
+      "peakGridKw": 46.7,
+      "gridImportKwh": 2445.2,
+      "gridExportKwh": 322.1,
+      "throughputKwh": 1242.3,
+      "equivalentFullCycles": 5.18,
+      "degradationCostAdjusted": 1242.3,
+      "totalOperatingCostWithDegradation": 20819.3,
+      "terminalSocEndPct": 95,
+      "terminalEnergyDeltaKwh": 48,
+      "note": "Original rule-based heuristic does not model degradation inside dispatch; ₹1.0/kWh applied post-hoc for apples-to-apples comparison."
+    },
+    "rollingForecastMilp": {
+      "isOracleDiagnostic": false,
+      "forecastBasis": "causal_24h_seasonal_naive",
+      "peakGridKw": 49.151,
+      "totals": {
+        "gridImportKwh": 2513.34,
+        "gridExportKwh": 412.4,
+        "curtailmentKwh": 0,
+        "batteryThroughputKwh": 1739.32,
+        "conversionLossesKwh": 91.54,
+        "equivalentFullCycles": 7.247
+      },
+      "costs": {
+        "importEnergyCost": 16856.49,
+        "exportRevenue": 0,
+        "degradationCost": 1739.32,
+        "curtailmentPenaltyCost": 0,
+        "demandChargeCost": 3669.94,
+        "totalOperatingCost": 22265.75
+      },
+      "terminal": {
+        "startSocPct": 55,
+        "endSocPct": 55,
+        "targetSocPct": 55,
+        "energyDeltaKwh": 0,
+        "targetMet": true,
+        "unmetTargetKwh": 0
+      },
+      "solverFailures": 0,
+      "validationViolations": 0,
+      "meanSolveMsPerStep": 17.44,
+      "costSavedVsBaseline": 1459.72
+    },
+    "rollingForecastMilpWithReserve12kWh": {
+      "isOracleDiagnostic": false,
+      "forecastBasis": "causal_24h_seasonal_naive_plus_12kwh_reserve",
+      "peakGridKw": 49.678,
+      "totals": {
+        "gridImportKwh": 2524.65,
+        "gridExportKwh": 431.59,
+        "curtailmentKwh": 0,
+        "batteryThroughputKwh": 1587.35,
+        "conversionLossesKwh": 83.54,
+        "equivalentFullCycles": 6.614
+      },
+      "costs": {
+        "importEnergyCost": 17295.2,
+        "exportRevenue": 0,
+        "degradationCost": 1587.35,
+        "curtailmentPenaltyCost": 0,
+        "demandChargeCost": 3709.29,
+        "totalOperatingCost": 22591.84
+      },
+      "terminal": {
+        "startSocPct": 55,
+        "endSocPct": 55,
+        "targetSocPct": 55,
+        "energyDeltaKwh": 0,
+        "targetMet": true,
+        "unmetTargetKwh": 0
+      },
+      "solverFailures": 0,
+      "validationViolations": 0,
+      "meanSolveMsPerStep": 15.04,
+      "costSavedVsBaseline": 1133.63
+    },
+    "perfectForesightOracleMilp": {
+      "isOracleDiagnostic": true,
+      "warning": "ORACLE UPPER BOUND ONLY — NOT OPERATIONAL.",
+      "peakGridKw": 26.491,
+      "totals": {
+        "gridImportKwh": 2246.994,
+        "gridExportKwh": 164.069,
+        "curtailmentKwh": 0,
+        "batteryThroughputKwh": 1400.946,
+        "equivalentFullCycles": 5.837
+      },
+      "costs": {
+        "importEnergyCost": 15120.71,
+        "exportRevenue": 0,
+        "degradationCost": 1400.95,
+        "curtailmentPenaltyCost": 0,
+        "demandChargeComponent": 1977.99,
+        "totalOperatingCost": 18499.65
+      },
+      "terminal": {
+        "constraintMode": "hard",
+        "startSocPct": 55,
+        "endSocPct": 55,
+        "targetSocPct": 55,
+        "energyDeltaKwh": 0,
+        "targetMet": true,
+        "unmetTargetKwh": 0
+      },
+      "validationValid": true,
+      "maxPowerBalanceErrorKw": 0,
+      "maxEnergyBalanceErrorKwh": 0,
+      "maxSimultaneousKw": 0,
+      "solveMs": 229.85,
+      "costSavedVsBaseline": 5225.82
+    }
+  },
+  "simultaneousChargeDischargeProof": {
+    "scenario": "Full battery (95% SoC), excess solar (80 kW surplus), maxExport=0, curtailmentPenalty=₹5/kWh, degradationCost=₹0.2/kWh",
+    "continuousLpRelaxation": {
+      "formulation": "LP (continuous relaxation)",
+      "maxSimultaneousKw": 32.387175,
+      "valid": false,
+      "objectiveValue": 993.0198,
+      "curtailmentKwh": 144.774,
+      "throughputKwh": 144.79
+    },
+    "binaryMilpStrict": {
+      "formulation": "MILP (binary charge/discharge exclusion)",
+      "maxSimultaneousKw": 0,
+      "valid": true,
+      "objectiveValue": 1025.5404,
+      "curtailmentKwh": 155.281,
+      "throughputKwh": 44.735
+    }
+  },
+  "degradationSensitivitySweep": [
+    {
+      "degradationCostPerKwh": 0,
+      "totalOperatingCost": 16944.05,
+      "importEnergyCost": 14531.08,
+      "degradationCost": 0,
+      "demandChargeComponent": 2412.98,
+      "peakGridKw": 32.3166,
+      "throughputKwh": 1669.411,
+      "equivalentFullCycles": 6.956,
+      "curtailmentKwh": 0,
+      "endSocPct": 55,
+      "valid": true,
+      "solveMs": 135.956
+    },
+    {
+      "degradationCostPerKwh": 0.5,
+      "totalOperatingCost": 17747.91,
+      "importEnergyCost": 14782.23,
+      "degradationCost": 787,
+      "demandChargeComponent": 2178.68,
+      "peakGridKw": 29.1788,
+      "throughputKwh": 1574.001,
+      "equivalentFullCycles": 6.558,
+      "curtailmentKwh": 0,
+      "endSocPct": 55,
+      "valid": true,
+      "solveMs": 100.49
+    },
+    {
+      "degradationCostPerKwh": 1,
+      "totalOperatingCost": 18499.65,
+      "importEnergyCost": 15120.71,
+      "degradationCost": 1400.95,
+      "demandChargeComponent": 1977.99,
+      "peakGridKw": 26.491,
+      "throughputKwh": 1400.946,
+      "equivalentFullCycles": 5.837,
+      "curtailmentKwh": 0,
+      "endSocPct": 55,
+      "valid": true,
+      "solveMs": 229.731
+    },
+    {
+      "degradationCostPerKwh": 2,
+      "totalOperatingCost": 19584.81,
+      "importEnergyCost": 15582.2,
+      "degradationCost": 2011.92,
+      "demandChargeComponent": 1990.69,
+      "peakGridKw": 26.661,
+      "throughputKwh": 1005.959,
+      "equivalentFullCycles": 4.191,
+      "curtailmentKwh": 0,
+      "endSocPct": 55,
+      "valid": true,
+      "solveMs": 229.906
+    },
+    {
+      "degradationCostPerKwh": 4,
+      "totalOperatingCost": 21292.87,
+      "importEnergyCost": 16236.76,
+      "degradationCost": 3052.45,
+      "demandChargeComponent": 2003.66,
+      "peakGridKw": 26.8347,
+      "throughputKwh": 763.112,
+      "equivalentFullCycles": 3.18,
+      "curtailmentKwh": 0,
+      "endSocPct": 55,
+      "valid": true,
+      "solveMs": 169.029
+    },
+    {
+      "degradationCostPerKwh": 6,
+      "totalOperatingCost": 22552.52,
+      "importEnergyCost": 18523.28,
+      "degradationCost": 1906.14,
+      "demandChargeComponent": 2123.1,
+      "peakGridKw": 28.4344,
+      "throughputKwh": 317.69,
+      "equivalentFullCycles": 1.324,
+      "curtailmentKwh": 0,
+      "endSocPct": 55,
+      "valid": true,
+      "solveMs": 132.82
+    }
+  ],
+  "curtailmentPenaltySweep": [
+    {
+      "curtailmentPenaltyPerKwh": 0,
+      "totalOperatingCost": 18499.65,
+      "curtailmentKwh": 0,
+      "throughputKwh": 1400.946,
+      "maxSimultaneousKw": 0,
+      "valid": true
+    },
+    {
+      "curtailmentPenaltyPerKwh": 0.5,
+      "totalOperatingCost": 18499.65,
+      "curtailmentKwh": 0,
+      "throughputKwh": 1400.946,
+      "maxSimultaneousKw": 0,
+      "valid": true
+    },
+    {
+      "curtailmentPenaltyPerKwh": 2,
+      "totalOperatingCost": 18499.65,
+      "curtailmentKwh": 0,
+      "throughputKwh": 1400.946,
+      "maxSimultaneousKw": 0,
+      "valid": true
+    },
+    {
+      "curtailmentPenaltyPerKwh": 5,
+      "totalOperatingCost": 18499.65,
+      "curtailmentKwh": 0,
+      "throughputKwh": 1400.946,
+      "maxSimultaneousKw": 0,
+      "valid": true
+    }
+  ]
+}

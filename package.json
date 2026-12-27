@@ -25,5 +25,8 @@
     "fault-detection",
     "energy-optimization"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "highs": "1.16.1"
+  }
 }

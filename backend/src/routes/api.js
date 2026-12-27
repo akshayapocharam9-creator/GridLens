@@ -16,6 +16,7 @@ import { evaluateReadingFaults, listFaults, summarizeFaults, updateFaultStatus }
 import { runForecastEvaluation } from '../services/forecasting.js';
 import { ingestTelemetryBatch, parseCsv } from '../services/ingestion.js';
 import { buildExecutiveAuditReport, exportFaultsCsv, exportTelemetryCsv } from '../services/reports.js';
+import { runDbStorageOptimization } from '../services/lpOptimizer.js';
 import { runStorageSimulation } from '../services/storageOptimizer.js';
 import {
   getAssetById,
@@ -242,6 +243,37 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
       tariffMode: optionalEnum(p.tariffMode, 'tariffMode', ['flat', 'tou'], 'tou'),
       enableOffPeakCharge: p.enableOffPeakCharge === undefined ? true : Boolean(p.enableOffPeakCharge),
       capexPerKwh: optionalNumber(p.capexPerKwh, 'capexPerKwh', { min: 5000, max: 100000, fallback: 26000 }),
+    });
+    sendJson(200, result);
+  });
+
+  // Forecast-aware 24h rolling-horizon LP/MILP battery dispatch optimization (HiGHS WASM)
+  router.post('/api/storage/optimize', async ({ body, sendJson }) => {
+    const p = body ? requireObject(body) : {};
+    const result = await runDbStorageOptimization(db, {
+      windowHours: optionalNumber(p.windowHours, 'windowHours', { min: 24, max: 168, fallback: 72 }),
+      horizonHours: optionalNumber(p.horizonHours, 'horizonHours', { min: 6, max: 48, fallback: 24 }),
+      batteryCapacityKwh: optionalNumber(p.batteryCapacityKwh, 'batteryCapacityKwh', { min: 10, max: 2000, fallback: 120 }),
+      maxPowerKw: optionalNumber(p.maxPowerKw, 'maxPowerKw', { min: 5, max: 1000, fallback: 40 }),
+      minSocPct: optionalNumber(p.minSocPct, 'minSocPct', { min: 5, max: 45, fallback: 15 }),
+      maxSocPct: optionalNumber(p.maxSocPct, 'maxSocPct', { min: 55, max: 100, fallback: 95 }),
+      initialSocPct: optionalNumber(p.initialSocPct, 'initialSocPct', { min: 5, max: 100, fallback: 55 }),
+      terminalSocTargetPct: p.terminalSocTargetPct === null || p.terminalSocTargetPct === '' || p.terminalSocTargetPct === undefined
+        ? null
+        : requireNumber(p.terminalSocTargetPct, 'terminalSocTargetPct', { min: 5, max: 100 }),
+      roundTripEfficiencyPct: optionalNumber(p.roundTripEfficiencyPct, 'roundTripEfficiencyPct', { min: 70, max: 98, fallback: 90 }),
+      tariffMode: optionalEnum(p.tariffMode, 'tariffMode', ['flat', 'tou'], 'tou'),
+      exportTariffPerKwh: optionalNumber(p.exportTariffPerKwh, 'exportTariffPerKwh', { min: 0, max: 50, fallback: 0 }),
+      degradationCostPerKwh: optionalNumber(p.degradationCostPerKwh, 'degradationCostPerKwh', { min: 0, max: 50, fallback: 1.0 }),
+      curtailmentPenaltyPerKwh: optionalNumber(p.curtailmentPenaltyPerKwh, 'curtailmentPenaltyPerKwh', { min: 0, max: 50, fallback: 0.5 }),
+      maxGridImportKw: p.maxGridImportKw === null || p.maxGridImportKw === '' || p.maxGridImportKw === undefined
+        ? null
+        : requireNumber(p.maxGridImportKw, 'maxGridImportKw', { min: 10, max: 5000 }),
+      maxGridExportKw: p.maxGridExportKw === null || p.maxGridExportKw === '' || p.maxGridExportKw === undefined
+        ? null
+        : requireNumber(p.maxGridExportKw, 'maxGridExportKw', { min: 0, max: 5000 }),
+      reserveEnergyKwh: optionalNumber(p.reserveEnergyKwh, 'reserveEnergyKwh', { min: 0, max: 800, fallback: 0 }),
+      enforceNoSimultaneous: p.enforceNoSimultaneous === undefined ? true : Boolean(p.enforceNoSimultaneous),
     });
     sendJson(200, result);
   });
