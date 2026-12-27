@@ -1,0 +1,434 @@
+import { api } from '../api.js';
+import { renderBarChart } from '../charts.js';
+import { escapeHtml, fmtNum, fmtTimeShort, showToast } from '../utils.js';
+
+function statusBadge(status) {
+  if (status === 'normal' || status === 'stable') return 'badge-ok';
+  if (status === 'warning' || status === 'moderate_shift') return 'badge-warn';
+  if (status === 'confirmed_drift' || status === 'major_shift') return 'badge-crit';
+  return 'badge-neutral';
+}
+
+function coverageBadge(label) {
+  if (!label) return 'badge-neutral';
+  if (label.startsWith('CALIBRATED')) return 'badge-ok';
+  if (label.startsWith('OVERCOVERED')) return 'badge-warn';
+  return 'badge-crit';
+}
+
+export async function renderReliability(root) {
+  let selectedAsset = 'PV-NORTH-01';
+  let selectedNorm = 'standardized_baseline';
+  let explainState = {
+    modelUsed: 'seasonal_naive_24h',
+    batterySocPct: 55,
+    forecastLoadKw: 45,
+    aciRadiusKw: 12,
+    decisionKw: -15,
+    exportCapKw: 100,
+  };
+
+  async function loadAndRender({ persist = false } = {}) {
+    root.innerHTML = `<div class="loading-state">Loading advisory reliability &amp; shadow evaluation…</div>`;
+
+    const [overview, drift, history, shadow, explanation] = await Promise.all([
+      api.reliabilityOverview(),
+      api.reliabilityDrift({ assetId: selectedAsset, normalization: selectedNorm, persist }),
+      api.reliabilityDriftHistory({ assetId: selectedAsset, limit: 12 }),
+      api.reliabilityShadow({ assetId: selectedAsset, persist }),
+      api.reliabilityExplain(explainState),
+    ]);
+
+    const assets = overview.fleetStatus || [];
+    if (!assets.some((a) => a.assetId === selectedAsset) && assets.length) {
+      selectedAsset = assets[0].assetId;
+    }
+
+    const rb = overview.researchBenchmarks || {};
+    const calRows = rb.calibrationMatrix || [];
+    const driftComp = rb.driftComparison || [];
+    const detEntries = Object.entries(drift.predictionErrorDrift?.detectors || {});
+
+    const fleetCards = assets.map((a) => `
+      <div class="kpi-card">
+        <div class="kpi-label">${escapeHtml(a.assetId)} · ${escapeHtml(a.type)}</div>
+        <div class="kpi-value" style="font-size:18px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="badge ${statusBadge(a.errorDriftStatus)}">${escapeHtml(a.errorDriftStatus)}</span>
+          ${a.isStale ? '<span class="badge badge-warn">stale</span>' : ''}
+        </div>
+        <div class="kpi-sub">
+          ${fmtNum(a.ratedCapacityKw, 0)} kW · Feature: <strong>${escapeHtml(a.featureShiftSeverity)}</strong> · Episodes: ${a.deduplicatedConfirmedEpisodes}
+          ${a.rmsePctDc !== null ? ` · RMSE: ${fmtNum(a.rmsePctDc, 2)}% DC` : ''}
+        </div>
+      </div>
+    `).join('');
+
+    const detTableRows = detEntries.map(([name, d]) => `
+      <tr>
+        <td class="mono">${escapeHtml(name)}</td>
+        <td><span class="badge ${statusBadge(d.currentState)}">${escapeHtml(d.currentState)}</span></td>
+        <td class="num">${d.confirmedEpisodeCount}</td>
+        <td class="num">${d.warningOnlyCount}</td>
+        <td class="num">${d.unresolvedCount}</td>
+        <td class="num">${d.validSamples} / ${d.missingSamples} miss</td>
+        <td class="mono" style="font-size:11px;">${escapeHtml(JSON.stringify(d.params))}</td>
+      </tr>
+    `).join('');
+
+    const histRows = (history.episodes || []).slice(0, 8).map((ep) => `
+      <tr>
+        <td class="mono">${escapeHtml(ep.detector)}</td>
+        <td><span class="badge ${statusBadge(ep.status)}">${escapeHtml(ep.status)}</span></td>
+        <td>${escapeHtml(ep.direction || '—')}</td>
+        <td>${escapeHtml(ep.kind || '—')}</td>
+        <td>${ep.warning_ts ? escapeHtml(fmtTimeShort(ep.warning_ts)) : '—'}</td>
+        <td>${ep.confirmed_ts ? escapeHtml(fmtTimeShort(ep.confirmed_ts)) : '—'}</td>
+        <td>${ep.recovery_ts ? escapeHtml(fmtTimeShort(ep.recovery_ts)) : 'active'}</td>
+        <td class="num">${fmtNum(ep.peak_stat, 2)}</td>
+      </tr>
+    `).join('');
+
+    const shadowModelRows = (shadow.models || []).map((m) => `
+      <tr>
+        <td><strong>${escapeHtml(m.label)}</strong><br><span class="mono" style="font-size:11px;color:var(--text-muted);">${escapeHtml(m.modelId)}</span></td>
+        <td>
+          <span class="badge ${m.isExperimental ? 'badge-warn' : 'badge-ok'}">
+            ${m.isExperimental ? 'Experimental (Shadow)' : (m.role === 'operational_fallback' ? 'Operational Fallback' : 'Operational (Demo)')}
+          </span>
+        </td>
+        <td style="font-size:12px;">${escapeHtml(m.provenance)}</td>
+        <td class="num">${m.autoPromoted ? 'Yes' : 'No'}</td>
+      </tr>
+    `).join('');
+
+    const calTableRows = calRows.map((c) => `
+      <tr>
+        <td><strong>${escapeHtml(c.siteId)}</strong><br><span style="font-size:11px;color:var(--text-muted);">${escapeHtml(c.location)}</span></td>
+        <td class="mono">${escapeHtml(c.nwpModel)}</td>
+        <td class="mono">${escapeHtml(c.method)}</td>
+        <td class="num">${c.daylightPicp !== null ? `${fmtNum(c.daylightPicp * 100, 1)}%` : '—'}</td>
+        <td class="num">${fmtNum(c.meanWidthKw, 1)} kW</td>
+        <td class="num">${fmtNum(c.winklerScoreKw, 1)} kW</td>
+        <td><span class="badge ${coverageBadge(c.honestCoverageLabel)}">${escapeHtml(c.honestCoverageLabel)}</span></td>
+      </tr>
+    `).join('');
+
+    const sc = shadow.shadowCalibration;
+    const ae = shadow.adaptationEligibility;
+    const ex = explanation.explanationLayers;
+
+    root.innerHTML = `
+      <div class="banner banner-info" role="status" style="margin-bottom:14px;">
+        <span>
+          <strong>Advisory / Shadow Mode Only:</strong>
+          Operational battery dispatch fallback remains <span class="mono">${escapeHtml(overview.operationalBoundaries.operationalFallback)}</span>.
+          Auto-promotion: <strong>Disabled</strong> · Physical battery control: <strong>Disabled</strong> ·
+          Persisted runs: ${overview.persistedCounts.driftMonitorRuns} drift / ${overview.persistedCounts.shadowEvalRuns} shadow.
+        </span>
+      </div>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Fleet Reliability Status (Scale-Invariant Passive Monitor)</h2>
+            <p class="card-desc">Dimensionless standardized SPC monitoring across all assets. Drift alerts never alter dispatch or battery control.</p>
+          </div>
+          <div class="inline-controls">
+            <label for="rel-asset" class="sr-only">Asset</label>
+            <select id="rel-asset" aria-label="Select asset for reliability monitoring">
+              ${assets.map((a) => `<option value="${escapeHtml(a.assetId)}" ${a.assetId === selectedAsset ? 'selected' : ''}>${escapeHtml(a.assetId)} (${escapeHtml(a.type)}, ${fmtNum(a.ratedCapacityKw, 0)} kW)</option>`).join('')}
+            </select>
+            <label for="rel-norm" class="sr-only">Normalization</label>
+            <select id="rel-norm" aria-label="Select drift normalization mode">
+              ${['standardized_baseline', 'capacity_normalized', 'robust_rolling_mad', 'adaptive_regime_standardized'].map((n) => `<option value="${n}" ${n === selectedNorm ? 'selected' : ''}>${n}</option>`).join('')}
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-rel-refresh">Refresh</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-rel-persist">Run &amp; Snapshot</button>
+          </div>
+        </div>
+        <div class="kpi-grid">${fleetCards}</div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Scale-Invariant Drift Diagnostics — ${escapeHtml(drift.asset.id)}</h2>
+            <p class="card-desc">
+              Mode: <span class="mono">${escapeHtml(drift.scaleInvarianceMetadata?.normalization || selectedNorm)}</span> ·
+              Ref Std: ${fmtNum(drift.scaleInvarianceMetadata?.refStdPctDc, 2)}% DC ·
+              Provenance: <span class="badge badge-neutral">${escapeHtml(drift.provenance || drift.dataMode || 'demo')}</span>
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="badge ${statusBadge(drift.featureDistributionDrift?.severity)}">Feature Shift: ${escapeHtml(drift.featureDistributionDrift?.severity || 'n/a')}</span>
+            <span class="badge ${statusBadge(drift.predictionErrorDrift?.status)}">Error Drift: ${escapeHtml(drift.predictionErrorDrift?.status || 'n/a')}</span>
+          </div>
+        </div>
+
+        ${drift.dataQuality?.warnings?.length ? `
+          <div class="banner banner-warn" role="alert" style="margin-bottom:12px;">
+            <span><strong>Data Quality Warnings:</strong> ${drift.dataQuality.warnings.map((w) => escapeHtml(w)).join(' · ')}</span>
+          </div>
+        ` : ''}
+
+        <div class="kpi-grid" style="margin-bottom:12px;">
+          <div class="kpi-card">
+            <div class="kpi-label">Feature-Distribution Drift (Issuance-Time)</div>
+            <div class="kpi-value" style="font-size:18px;">${escapeHtml(drift.featureDistributionDrift?.severity || 'n/a')}</div>
+            <div class="kpi-sub">
+              Irr PSI: ${fmtNum(drift.featureDistributionDrift?.irradiance?.psi, 3)} ·
+              Temp PSI: ${fmtNum(drift.featureDistributionDrift?.ambientTempC?.psi, 3)} ·
+              Regime TVD: ${fmtNum(drift.featureDistributionDrift?.regimeFrequencyShift?.tvd, 3)}
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Prediction-Error Drift (Past Residuals)</div>
+            <div class="kpi-value" style="font-size:18px;">${escapeHtml(drift.predictionErrorDrift?.status || 'n/a')}</div>
+            <div class="kpi-sub">
+              RMSE Ratio: ${fmtNum(drift.predictionErrorDrift?.rmseRatio, 2)}× ·
+              Bias Shift: ${fmtNum(drift.predictionErrorDrift?.biasShiftPctDc, 2)}% DC ·
+              Valid: ${drift.predictionErrorDrift?.validSamples ?? 0}
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Deduplicated Episodes</div>
+            <div class="kpi-value">${drift.predictionErrorDrift?.deduplicatedConfirmedEpisodes ?? 0}</div>
+            <div class="kpi-sub">4-state hysteresis (no repeat alarms per event)</div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Detector</th>
+                <th>Current State</th>
+                <th class="num">Confirmed Ep.</th>
+                <th class="num">Warnings Only</th>
+                <th class="num">Unresolved</th>
+                <th class="num">Valid / Miss</th>
+                <th>SPC Thresholds</th>
+              </tr>
+            </thead>
+            <tbody>${detTableRows || '<tr><td colspan="7">Insufficient telemetry samples (minimum 48 required).</td></tr>'}</tbody>
+          </table>
+        </div>
+
+        <h3 style="margin:14px 0 8px;font-size:14px;">Persisted Drift Episode History (${escapeHtml(selectedAsset)})</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Detector</th>
+                <th>Status</th>
+                <th>Direction</th>
+                <th>Kind</th>
+                <th>Warning</th>
+                <th>Confirmed</th>
+                <th>Recovered</th>
+                <th class="num">Peak Stat</th>
+              </tr>
+            </thead>
+            <tbody>${histRows || '<tr><td colspan="8">No persisted episodes yet. Click "Run &amp; Snapshot" to record an advisory snapshot.</td></tr>'}</tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Forecast Reliability Shadow Layer (Experimental vs. Operational)</h2>
+            <p class="card-desc">Compares operational fallback, demo Ridge, causal ACI uncertainty (24h reveal lag), and cross-site adaptation eligibility.</p>
+          </div>
+          <span class="badge ${ae.eligible ? 'badge-ok' : 'badge-warn'}">Adaptation: ${escapeHtml(ae.status)}</span>
+        </div>
+
+        <div class="banner ${ae.eligible ? 'banner-info' : 'banner-warn'}" style="margin-bottom:12px;">
+          <span><strong>Cross-Site Adaptation Gate:</strong> ${escapeHtml(ae.reason)} <em>${escapeHtml(ae.recommendedAction)}</em></span>
+        </div>
+
+        <div class="table-wrap" style="margin-bottom:14px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Classification</th>
+                <th>Provenance</th>
+                <th class="num">Auto-Promoted</th>
+              </tr>
+            </thead>
+            <tbody>${shadowModelRows}</tbody>
+          </table>
+        </div>
+
+        ${sc ? `
+          <div class="kpi-grid" style="margin-bottom:14px;">
+            <div class="kpi-card">
+              <div class="kpi-label">Shadow Asset Static Conformal</div>
+              <div class="kpi-value">${sc.staticConformal.daylightPicp !== null ? `${fmtNum(sc.staticConformal.daylightPicp * 100, 1)}%` : '—'}</div>
+              <div class="kpi-sub">Width: ${fmtNum(sc.staticConformal.meanWidthKw, 1)} kW · <span class="badge ${coverageBadge(sc.staticConformal.honestCoverageLabel)}">${escapeHtml(sc.staticConformal.honestCoverageLabel)}</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Shadow Asset ACI (24h Feedback Lag)</div>
+              <div class="kpi-value">${sc.adaptiveConformalAci.daylightPicp !== null ? `${fmtNum(sc.adaptiveConformalAci.daylightPicp * 100, 1)}%` : '—'}</div>
+              <div class="kpi-sub">Cal n=${sc.calibrationSamples} · Width: ${fmtNum(sc.adaptiveConformalAci.meanWidthKw, 1)} kW · <span class="badge ${coverageBadge(sc.adaptiveConformalAci.honestCoverageLabel)}">${escapeHtml(sc.adaptiveConformalAci.honestCoverageLabel)}</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Current Solar Operating Regime</div>
+              <div class="kpi-value" style="font-size:18px;">${escapeHtml(shadow.regimeSummary?.currentBucket || 'n/a')}</div>
+              <div class="kpi-sub">Nominal target: ${fmtNum(sc.nominalTarget * 100, 0)}% daylight · Feedback delay: ${sc.revealLagHours}h</div>
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="two-col-charts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:14px;">
+          <div>
+            <h3 style="margin:0 0 8px;font-size:13px;">Stage 2F Drift Alarm Reduction (Real Sites: Legacy Raw-kW vs. Normalized PH)</h3>
+            <div id="chart-drift-comp" style="min-height:200px;"></div>
+          </div>
+          <div>
+            <h3 style="margin:0 0 8px;font-size:13px;">Stage 2E Daylight PICP% (Static vs. ACI, 90% Target)</h3>
+            <div id="chart-cal-comp" style="min-height:200px;"></div>
+          </div>
+        </div>
+
+        <h3 style="margin:0 0 8px;font-size:14px;">Real-World Benchmark Calibration Matrix (PVDAQ 2107 &amp; PVDAQ 9068 — Research Only)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Site</th>
+                <th>NWP</th>
+                <th>Method</th>
+                <th class="num">Daylight PICP</th>
+                <th class="num">Mean Width</th>
+                <th class="num">Winkler</th>
+                <th>Empirical Verdict</th>
+              </tr>
+            </thead>
+            <tbody>${calTableRows}</tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Operational Decision Transparency (4-Layer Epistemic Separation)</h2>
+            <p class="card-desc">Separates measured observations, causal forecasts, advisory dispatch simulations, and analytical economic assumptions.</p>
+          </div>
+          <span class="badge badge-warn">Simulated Estimate — NOT Actual Savings</span>
+        </div>
+
+        <form id="rel-explain-form" class="inline-controls" style="margin-bottom:14px;flex-wrap:wrap;">
+          <label>Model <select name="modelUsed">
+            <option value="seasonal_naive_24h" ${explainState.modelUsed === 'seasonal_naive_24h' ? 'selected' : ''}>seasonal_naive_24h (Fallback)</option>
+            <option value="demo_operational_ridge" ${explainState.modelUsed === 'demo_operational_ridge' ? 'selected' : ''}>demo_operational_ridge (Shadow)</option>
+          </select></label>
+          <label>SoC % <input type="number" name="batterySocPct" min="0" max="100" value="${explainState.batterySocPct}" style="width:70px;"></label>
+          <label>Load kW <input type="number" name="forecastLoadKw" min="0" max="5000" value="${explainState.forecastLoadKw}" style="width:75px;"></label>
+          <label>Action kW <input type="number" name="decisionKw" min="-1000" max="1000" value="${explainState.decisionKw}" style="width:75px;" title="+Charge / -Discharge"></label>
+          <label>Export Cap <input type="number" name="exportCapKw" min="1" max="10000" value="${explainState.exportCapKw}" style="width:75px;"></label>
+          <button type="submit" class="btn btn-secondary btn-sm">Explain Decision</button>
+        </form>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">1. Measured Observations</div>
+            <div class="kpi-value" style="font-size:18px;">${ex.measuredObservations.solarLatestKw !== null ? `${fmtNum(ex.measuredObservations.solarLatestKw, 1)} kW` : '—'}</div>
+            <div class="kpi-sub">Source: <span class="mono">${escapeHtml(ex.measuredObservations.dataProvenance)}</span> · Battery SoC: ${ex.measuredObservations.batteryLatestSocPct ?? '—'}%</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">2. Forecast Input &amp; Uncertainty</div>
+            <div class="kpi-value" style="font-size:18px;">${fmtNum(ex.forecasts.forecastGenKw, 1)} kW</div>
+            <div class="kpi-sub">
+              Model: <span class="mono">${escapeHtml(ex.forecasts.modelIdentity)}</span> ·
+              Band: [${fmtNum(ex.forecasts.uncertaintyIntervalKw.lower, 1)}, ${fmtNum(ex.forecasts.uncertaintyIntervalKw.upper, 1)}] kW ·
+              Regime: ${escapeHtml(ex.forecasts.solarOperatingRegime)}
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">3. Simulated Dispatch</div>
+            <div class="kpi-value" style="font-size:18px;text-transform:capitalize;">${escapeHtml(ex.simulations.recommendedAction)} (${fmtNum(ex.simulations.batteryPowerKw, 1)} kW)</div>
+            <div class="kpi-sub">
+              Import: ${fmtNum(ex.simulations.gridImportKw, 1)} kW · Export: ${fmtNum(ex.simulations.gridExportKw, 1)}/${fmtNum(ex.simulations.exportCapKw, 0)} kW ·
+              Curtail: ${fmtNum(ex.simulations.expectedCurtailmentKw, 1)} kW
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">4. Economic Assumptions (Hourly)</div>
+            <div class="kpi-value" style="font-size:18px;">${escapeHtml(ex.economicAssumptions.currencySymbol)}${fmtNum(ex.economicAssumptions.estimatedNetHourlyCost, 2)}</div>
+            <div class="kpi-sub">Tariff: ${escapeHtml(ex.economicAssumptions.currencySymbol)}${ex.economicAssumptions.appliedTariffPerKwh}/kWh · Deg: ${ex.economicAssumptions.assumedDegradationCostPerKwh}/kWh · <em>Not billed savings</em></div>
+          </div>
+        </div>
+        <p style="margin:10px 0 0;font-size:12px;color:var(--text-muted);">${escapeHtml(ex.economicAssumptions.disclaimer)}</p>
+      </section>
+    `;
+
+    // Render SVG comparison charts using existing zero-dep charts.js
+    const driftEl = root.querySelector('#chart-drift-comp');
+    if (driftEl && driftComp.length) {
+      const driftItems = [];
+      for (const d of driftComp) {
+        const tag = d.siteId.replace('pvdaq_', '').replace('_gfs', '');
+        driftItems.push({ label: `${tag} Legacy Raw-kW PH`, value: d.legacyRawKwAlarms || 0, color: '#dc2626', display: `${d.legacyRawKwAlarms || 0} alarms` });
+        driftItems.push({ label: `${tag} Normalized PH`, value: d.stdBaselinePhEpisodes ?? 0, color: '#0d9488', display: `${d.stdBaselinePhEpisodes ?? 0} ep.` });
+        driftItems.push({ label: `${tag} EWMA Control`, value: d.stdBaselineEwmaEpisodes ?? 0, color: '#2563eb', display: `${d.stdBaselineEwmaEpisodes ?? 0} ep.` });
+      }
+      renderBarChart(driftEl, {
+        items: driftItems,
+        ariaLabel: 'Legacy raw-kW Page-Hinkley alarms versus scale-invariant deduplicated episodes',
+      });
+    }
+
+    const calEl = root.querySelector('#chart-cal-comp');
+    if (calEl && calRows.length) {
+      const calItems = [];
+      for (const c of calRows) {
+        const tag = `${c.siteId.replace('pvdaq_', '')}/${c.nwpModel.split('_')[0].toUpperCase()}`;
+        const isAci = c.method === 'aci_336h_g0_02';
+        const pct = (c.daylightPicp || 0) * 100;
+        calItems.push({
+          label: `${tag} ${isAci ? 'ACI' : 'Static'}`,
+          value: pct,
+          color: isAci ? '#059669' : '#94a3b8',
+          display: `${fmtNum(pct, 1)}%`,
+        });
+      }
+      renderBarChart(calEl, {
+        items: calItems,
+        ariaLabel: 'Daylight prediction interval coverage percentage comparing static conformal versus ACI',
+      });
+    }
+
+    // Bind controls
+    root.querySelector('#rel-asset')?.addEventListener('change', (e) => {
+      selectedAsset = e.target.value;
+      loadAndRender();
+    });
+    root.querySelector('#rel-norm')?.addEventListener('change', (e) => {
+      selectedNorm = e.target.value;
+      loadAndRender();
+    });
+    root.querySelector('#btn-rel-refresh')?.addEventListener('click', () => loadAndRender());
+    root.querySelector('#btn-rel-persist')?.addEventListener('click', async () => {
+      await loadAndRender({ persist: true });
+      showToast(`Advisory drift & shadow snapshot persisted for ${selectedAsset}.`, 'ok');
+    });
+    root.querySelector('#rel-explain-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      explainState = {
+        modelUsed: String(fd.get('modelUsed') || 'seasonal_naive_24h'),
+        batterySocPct: Number(fd.get('batterySocPct') || 55),
+        forecastLoadKw: Number(fd.get('forecastLoadKw') || 45),
+        decisionKw: Number(fd.get('decisionKw') || 0),
+        exportCapKw: Number(fd.get('exportCapKw') || 100),
+        aciRadiusKw: 12,
+      };
+      loadAndRender();
+    });
+  }
+
+  await loadAndRender();
+}

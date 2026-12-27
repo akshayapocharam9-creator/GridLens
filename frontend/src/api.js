@@ -52,6 +52,14 @@ export const api = {
   simulateTick: () => request('/api/simulator/tick', { method: 'POST' }),
   weather: (hours = 48) => request(`/api/weather?hours=${encodeURIComponent(hours)}`),
   benchmarks: () => request('/api/benchmarks'),
+  reliabilityOverview: () => request('/api/reliability/overview'),
+  reliabilityDrift: ({ assetId, normalization = 'standardized_baseline', windowHours = 72, baselineHours = 96, persist = false }) =>
+    request(`/api/reliability/drift?assetId=${encodeURIComponent(assetId)}&normalization=${encodeURIComponent(normalization)}&windowHours=${encodeURIComponent(windowHours)}&baselineHours=${encodeURIComponent(baselineHours)}&persist=${persist ? '1' : '0'}`),
+  reliabilityDriftHistory: ({ assetId = '', limit = 20 } = {}) =>
+    request(`/api/reliability/drift/history?${assetId ? `assetId=${encodeURIComponent(assetId)}&` : ''}limit=${encodeURIComponent(limit)}`),
+  reliabilityShadow: ({ assetId, targetCoverage = 0.9, persist = false }) =>
+    request(`/api/reliability/shadow?assetId=${encodeURIComponent(assetId)}&targetCoverage=${encodeURIComponent(targetCoverage)}&persist=${persist ? '1' : '0'}`),
+  reliabilityExplain: (payload) => request('/api/reliability/explain', { method: 'POST', body: payload }),
   forecast: ({ assetId, trainRatio = 0.75, lambda = 1.5 }) =>
     request(`/api/forecast?assetId=${encodeURIComponent(assetId)}&trainRatio=${encodeURIComponent(trainRatio)}&lambda=${encodeURIComponent(lambda)}`),
   simulateStorage: (params) => request('/api/storage/simulate', { method: 'POST', body: params }),

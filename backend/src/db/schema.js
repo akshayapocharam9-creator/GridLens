@@ -136,9 +136,75 @@ export function applySchema(db) {
 
     CREATE INDEX IF NOT EXISTS idx_wf_site_valid ON weather_forecasts(site_id, valid_at);
     CREATE INDEX IF NOT EXISTS idx_wf_site_model_issued ON weather_forecasts(site_id, model, issued_at);
+    -- Phase 6D Stage 2G additive migration: passive drift monitoring & shadow evaluation records
+    -- Strictly advisory and kept separate from observed telemetry, faults, and live dispatch.
+    CREATE TABLE IF NOT EXISTS drift_monitor_runs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      asset_id TEXT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+      data_mode TEXT NOT NULL DEFAULT 'operational_telemetry' CHECK (data_mode IN ('operational_telemetry', 'research_benchmark')),
+      normalization TEXT NOT NULL,
+      dc_capacity_kw REAL NOT NULL,
+      window_end_ts TEXT NOT NULL,
+      feature_shift_severity TEXT NOT NULL,
+      error_drift_status TEXT NOT NULL CHECK (error_drift_status IN ('normal', 'warning', 'confirmed_drift', 'insufficient_data')),
+      baseline_samples INTEGER NOT NULL,
+      monitored_samples INTEGER NOT NULL,
+      missing_samples INTEGER NOT NULL,
+      active_episodes INTEGER NOT NULL,
+      advisory_only INTEGER NOT NULL DEFAULT 1,
+      payload_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      UNIQUE(asset_id, data_mode, normalization, window_end_ts)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_dmr_asset_created ON drift_monitor_runs(asset_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS drift_episodes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      run_id INTEGER REFERENCES drift_monitor_runs(id) ON DELETE SET NULL,
+      asset_id TEXT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+      data_mode TEXT NOT NULL DEFAULT 'operational_telemetry' CHECK (data_mode IN ('operational_telemetry', 'research_benchmark')),
+      detector TEXT NOT NULL,
+      direction TEXT,
+      kind TEXT,
+      status TEXT NOT NULL,
+      warning_ts TEXT,
+      confirmed_ts TEXT,
+      recovery_ts TEXT,
+      duration_samples INTEGER NOT NULL DEFAULT 0,
+      peak_stat REAL,
+      thresholds_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL,
+      UNIQUE(asset_id, data_mode, detector, warning_ts)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_de_asset_status ON drift_episodes(asset_id, status);
+
+    CREATE TABLE IF NOT EXISTS shadow_eval_runs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      asset_id TEXT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+      data_mode TEXT NOT NULL DEFAULT 'shadow_evaluation' CHECK (data_mode IN ('shadow_evaluation', 'research_benchmark')),
+      operational_fallback TEXT NOT NULL DEFAULT 'seasonal_naive_24h',
+      experimental_model TEXT NOT NULL,
+      calibration_method TEXT NOT NULL,
+      reveal_lag_hours REAL NOT NULL DEFAULT 24,
+      calibration_samples INTEGER NOT NULL DEFAULT 0,
+      daylight_picp REAL,
+      mean_width_kw REAL,
+      honest_coverage_label TEXT NOT NULL,
+      adaptation_eligible INTEGER NOT NULL DEFAULT 0,
+      adaptation_reason TEXT,
+      payload_json TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_ser_asset_created ON shadow_eval_runs(asset_id, created_at DESC);
   `);
 
   db.prepare(
     `INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)`
   ).run(2, 'phase6a_weather_forecasts', new Date().toISOString());
+  db.prepare(
+    `INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)`
+  ).run(3, 'phase6d_2g_reliability_shadow', new Date().toISOString());
 }

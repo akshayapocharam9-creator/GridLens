@@ -11,6 +11,13 @@ import {
 } from '../http/validate.js';
 import { computeFleetOverview, getAssetQualityAudit } from '../services/analytics.js';
 import { loadRealBenchmarksSummary } from '../services/benchmarksApi.js';
+import {
+  buildDecisionExplanation,
+  getReliabilityOverview,
+  getShadowForecastReliability,
+  listDriftHistory,
+  runAssetDriftMonitor,
+} from '../services/reliabilityShadow.js';
 import { listForecastRuns } from '../services/weatherStore.js';
 import { evaluateReadingFaults, listFaults, summarizeFaults, updateFaultStatus } from '../services/faults.js';
 import { runForecastEvaluation } from '../services/forecasting.js';
@@ -196,6 +203,60 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
   router.get('/api/benchmarks', ({ sendJson }) => {
     sendJson(200, loadRealBenchmarksSummary());
   });
+
+  // ---------------- PHASE 6D STAGE 2G: RELIABILITY & SHADOW MONITORING (ADVISORY ONLY) ----------------
+  router.get('/api/reliability/overview', ({ sendJson }) => {
+    sendJson(200, getReliabilityOverview(db));
+  });
+
+  router.get('/api/reliability/drift', ({ query, sendJson }) => {
+    const assetId = requireString(query.assetId || 'PV-NORTH-01', 'assetId', { maxLen: 64 });
+    const normalization = optionalEnum(
+      query.normalization,
+      'normalization',
+      ['standardized_baseline', 'capacity_normalized', 'robust_rolling_mad', 'adaptive_regime_standardized'],
+      'standardized_baseline'
+    );
+    const windowHours = parseSafeInt(query.windowHours, 72, { min: 24, max: 720 });
+    const baselineHours = parseSafeInt(query.baselineHours, 96, { min: 24, max: 720 });
+    const persist = query.persist === 'true' || query.persist === '1';
+    sendJson(200, runAssetDriftMonitor(db, { assetId, normalization, windowHours, baselineHours, persist }));
+  });
+
+  router.get('/api/reliability/drift/history', ({ query, sendJson }) => {
+    const assetId = query.assetId ? optionalString(query.assetId, 'assetId', { maxLen: 64 }) : null;
+    if (assetId && !getAssetById(db, assetId)) {
+      throw new AppError(404, 'ASSET_NOT_FOUND', `Asset ${assetId} not found`);
+    }
+    const limit = parseSafeInt(query.limit, 25, { min: 1, max: 100 });
+    sendJson(200, listDriftHistory(db, { assetId, limit }));
+  });
+
+  router.get('/api/reliability/shadow', ({ query, sendJson }) => {
+    const assetId = requireString(query.assetId || 'PV-NORTH-01', 'assetId', { maxLen: 64 });
+    const targetCoverage = optionalNumber(query.targetCoverage, 'targetCoverage', { min: 0.5, max: 0.99, fallback: 0.90 });
+    const persist = query.persist === 'true' || query.persist === '1';
+    sendJson(200, getShadowForecastReliability(db, { assetId, targetCoverage, persist }));
+  });
+
+  router.post(
+    '/api/reliability/explain',
+    ({ body, sendJson }) => {
+      const p = body ? requireObject(body, 'body') : {};
+      sendJson(200, buildDecisionExplanation(db, {
+        timestamp: optionalString(p.timestamp, 'timestamp', { maxLen: 40 }),
+        modelUsed: optionalString(p.modelUsed, 'modelUsed', { maxLen: 80, fallback: 'seasonal_naive_24h' }),
+        batterySocPct: optionalNumber(p.batterySocPct, 'batterySocPct', { min: 0, max: 100 }),
+        maxPowerKw: optionalNumber(p.maxPowerKw, 'maxPowerKw', { min: 1, max: 5000 }),
+        exportCapKw: optionalNumber(p.exportCapKw, 'exportCapKw', { min: 1, max: 10000 }),
+        forecastGenKw: optionalNumber(p.forecastGenKw, 'forecastGenKw', { min: 0, max: 10000 }),
+        forecastLoadKw: optionalNumber(p.forecastLoadKw, 'forecastLoadKw', { min: 0, max: 10000 }),
+        aciRadiusKw: optionalNumber(p.aciRadiusKw, 'aciRadiusKw', { min: 0, max: 10000 }),
+        decisionKw: optionalNumber(p.decisionKw, 'decisionKw', { min: -5000, max: 5000 }),
+      }));
+    },
+    { rateLimit: true }
+  );
 
   // ---------------- AI FORECASTING ----------------
   router.get('/api/forecast', async ({ query, sendJson }) => {

@@ -6,6 +6,7 @@ import { renderAssistant } from './views/assistant.js';
 import { renderFaults } from './views/faults.js';
 import { renderForecast } from './views/forecast.js';
 import { renderOverview } from './views/overview.js';
+import { renderReliability } from './views/reliability.js';
 import { renderSettings } from './views/settings.js';
 import { renderStorage } from './views/storage.js';
 
@@ -15,6 +16,7 @@ const ROUTES = {
   forecast: { title: 'AI Forecasting', subtitle: 'Multi-model evaluation with strict chronological train/test splits', render: renderForecast },
   storage: { title: 'Storage & Dispatch', subtitle: 'Physically constrained battery peak-shaving & tariff optimizer', render: renderStorage },
   faults: { title: 'Faults & Maintenance', subtitle: 'Automated diagnostics, severity queue & operator workflow', render: renderFaults },
+  reliability: { title: 'Reliability & Shadow', subtitle: 'Scale-invariant drift monitoring, shadow calibration & decision transparency (advisory only)', render: renderReliability },
   assistant: { title: 'Assistant & Reports', subtitle: 'Context-grounded energy Q&A and traceable CSV/JSON exports', render: renderAssistant },
   settings: { title: 'Settings', subtitle: 'Site coordinates, tariffs, emission factors & alert thresholds', render: renderSettings },
 };
