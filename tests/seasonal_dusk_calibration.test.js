@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
+import { createGridLensApp } from '../backend/src/server.js';
 import {
   buildCausalLocalHourEwmaCorrectedSeries,
   buildCausalSeasonLocalHourHybridSeries,
@@ -114,5 +118,38 @@ test('causal hybrid skill-gated calibrator shrinks toward accurate naive on nois
   });
   for (let t = 0; t <= lastIdx; t += 1) {
     assert.equal(outP[t], out[t], `Hybrid future leakage at t=${t}`);
+  }
+});
+
+test('GET /api/reliability/overview exposes Phase 7C/7D shadow comparison honestly without auto-promotion or path leaks', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gridlens-p7d-'));
+  const app = createGridLensApp({
+    env: { DB_PATH: path.join(dir, 'test.db'), WEATHER_API_ENABLED: 'false', LOG_LEVEL: 'error' },
+    seedHours: 168,
+  });
+  const { url } = await app.listen(0, '127.0.0.1');
+  try {
+    const res = await fetch(`${url}/api/reliability/overview`);
+    assert.equal(res.status, 200);
+    const raw = await res.text();
+    assert.equal(raw.includes('OneDrive'), false);
+    assert.equal(raw.includes('C:\\'), false);
+    const json = JSON.parse(raw);
+    const sb = json.researchBenchmarks.seasonalDuskBenchmark;
+    assert.ok(sb, 'seasonalDuskBenchmark must be present');
+    assert.equal(sb.operationalFallback, 'seasonal_naive_24h');
+    assert.equal(sb.autoPromoted, false);
+    assert.equal(sb.summerOutOfSampleAvailable, false);
+    assert.equal(sb.forecast9068_4975h.length, 4);
+    assert.equal(json.operationalBoundaries.operationalFallback, 'seasonal_naive_24h');
+    assert.equal(json.operationalBoundaries.autoPromoteEnabled, false);
+
+    // Ensure frontend reliability view module serves cleanly
+    const vr = await fetch(`${url}/src/views/reliability.js`);
+    await vr.arrayBuffer();
+    assert.equal(vr.status, 200);
+  } finally {
+    await app.close();
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });

@@ -376,6 +376,8 @@ export function loadResearchShadowBenchmarks() {
   const s2f = safeReadJson('data/benchmarks/phase6d_stage2f_results.json');
   const p7b = safeReadJson('data/benchmarks/phase7b_symmetric_safety_results.json');
   const p7 = p7b || safeReadJson('data/benchmarks/phase7_dispatch_safety_results.json');
+  const p7c = safeReadJson('data/benchmarks/phase7c_seasonal_dusk_results.json');
+  const p7d = safeReadJson('data/benchmarks/phase7d_multiseason_dispatch_results.json');
 
   const calibrationMatrix = [];
   if (s2e?.adaptiveCalibration?.pvdaq_2107) {
@@ -506,6 +508,54 @@ export function loadResearchShadowBenchmarks() {
       }
     : null;
 
+  const modelsOfInterest = [
+    'seasonal_naive_24h',
+    'nwp_ridge_legacy_point',
+    'nwp_ridge_envelope_clamped',
+    'nwp_ridge_local_hour_ewma',
+  ];
+  const seasonalDuskBenchmark = p7c
+    ? {
+        phase: p7d ? '7D-MultiSeason' : (p7c.phase || '7C-SeasonalDusk'),
+        operationalFallback: 'seasonal_naive_24h',
+        autoPromoted: false,
+        summerOutOfSampleAvailable: false,
+        datasetCoverageNote: p7d?.datasetCoverageNote
+          || 'PVDAQ 9068 spans 2024-01 to 2025-04 (16 months); Summer 2024 lies strictly inside train/val to avoid leakage, leaving 3 out-of-sample seasons (Autumn, Winter, Spring).',
+        forecast9068_4975h: modelsOfInterest
+          .filter((m) => p7c.pvdaq_9068_forecast_4975h?.[m])
+          .map((m) => ({
+            modelId: m,
+            classification: m === 'seasonal_naive_24h' ? 'operational_fallback' : 'experimental_shadow',
+            allHours: p7c.pvdaq_9068_forecast_4975h[m].allHours,
+            winterPeak: p7c.pvdaq_9068_forecast_4975h[m].winterPeak,
+            autumnPeak: p7c.pvdaq_9068_forecast_4975h[m].autumnPeak,
+            springPeak: p7c.pvdaq_9068_forecast_4975h[m].springPeak,
+          })),
+        forecast2107_1152h: modelsOfInterest
+          .filter((m) => p7c.pvdaq_2107_forecast_1152h?.[m])
+          .map((m) => ({
+            modelId: m,
+            classification: m === 'seasonal_naive_24h' ? 'operational_fallback' : 'experimental_shadow',
+            allHours: p7c.pvdaq_2107_forecast_1152h[m].allHours,
+            peakHoursAll: p7c.pvdaq_2107_forecast_1152h[m].peakHoursAll,
+          })),
+        multiSeasonDispatch9068: p7d?.seasons
+          ? Object.values(p7d.seasons).map((sc) => ({
+              season: sc.season,
+              fromUtc: sc.fromUtc,
+              toUtc: sc.toUtc,
+              hours: sc.hours,
+              pairedDays: sc.pairedDays,
+              oracleNetValueUsd: sc.oracleNetValueUsd,
+              naiveNetUsd: sc.strategies?.seasonal_naive_24h?.netValueUsd ?? null,
+              comparisons: sc.comparisons || [],
+              zeroViolationsAll: Object.values(sc.strategies || {}).every((s) => s.violations === 0),
+            }))
+          : [],
+      }
+    : null;
+
   return {
     available: Boolean(s2e && s2f),
     strictlySeparateSites: true,
@@ -515,6 +565,7 @@ export function loadResearchShadowBenchmarks() {
     crossSiteAdaptation,
     dispatchEvidence,
     dispatchSafetyBenchmark,
+    seasonalDuskBenchmark,
   };
 }
 

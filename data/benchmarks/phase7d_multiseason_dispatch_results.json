@@ -1,0 +1,455 @@
+{
+  "schemaVersion": "1.0.0",
+  "phase": "7D-MultiSeasonDispatch",
+  "generatedAt": "2026-12-28T08:49:28Z",
+  "elapsedSeconds": 104.57,
+  "projectIdentity": "Integration of AI and IoT for Smart Renewable Energy Management",
+  "datasetCoverageNote": "PVDAQ 9068 spans 2024-01-01 to 2025-04-30 (16 months). Summer 2024 lies strictly inside train/val to avoid leakage. Therefore out-of-sample test covers 3 complete seasons (Autumn 2024, Winter 2024-25, Spring 2025); no 4th summer test season is fabricated.",
+  "seasonsEvaluated": [
+    "autumn_2024",
+    "winter_2024_25",
+    "spring_2025"
+  ],
+  "summerOutOfSampleAvailable": false,
+  "holmFamilySize": 9,
+  "seasons": {
+    "autumn_2024": {
+      "season": "autumn_2024",
+      "fromUtc": "2024-11-03T02:00:00.000Z",
+      "toUtc": "2024-11-13T01:00:00.000Z",
+      "hours": 240,
+      "pairedDays": 10,
+      "oracleNetValueUsd": 8220.2,
+      "strategies": {
+        "seasonal_naive_24h": {
+          "netValueUsd": 7993.35,
+          "regretVsOracleUsd": 226.85,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 1,
+            "unguardedExportViolations": 1,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 0,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 25.13,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_legacy_point": {
+          "netValueUsd": 8049.93,
+          "regretVsOracleUsd": 170.27,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 2,
+            "unguardedExportViolations": 2,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 0,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 37.31,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_envelope_clamped": {
+          "netValueUsd": 8049.93,
+          "regretVsOracleUsd": 170.27,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 2,
+            "unguardedExportViolations": 2,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 0,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 37.31,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_local_hour_ewma": {
+          "netValueUsd": 8040.22,
+          "regretVsOracleUsd": 179.98,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 2,
+            "unguardedExportViolations": 2,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 0,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 37.43,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        }
+      },
+      "comparisons": [
+        {
+          "season": "autumn_2024",
+          "strategyId": "nwp_ridge_legacy_point",
+          "deltaVsNaiveUsd": 56.58,
+          "dailyDays": 10,
+          "ac1": -0.4878,
+          "rawWxP": 0.400814,
+          "rawSignP": 0.726563,
+          "boot3dCi95": [
+            -61.8,
+            160.77
+          ],
+          "peakBiasKw": 36.99,
+          "peakRmseKw": 101.93,
+          "peakSkillVsNaive": 0.5112,
+          "globalHolm9AdjP": 1.0,
+          "globalHolm9Sig05": false
+        },
+        {
+          "season": "autumn_2024",
+          "strategyId": "nwp_ridge_envelope_clamped",
+          "deltaVsNaiveUsd": 56.58,
+          "dailyDays": 10,
+          "ac1": -0.4878,
+          "rawWxP": 0.400814,
+          "rawSignP": 0.726563,
+          "boot3dCi95": [
+            -61.8,
+            160.77
+          ],
+          "peakBiasKw": 36.99,
+          "peakRmseKw": 101.93,
+          "peakSkillVsNaive": 0.5112,
+          "globalHolm9AdjP": 1.0,
+          "globalHolm9Sig05": false
+        },
+        {
+          "season": "autumn_2024",
+          "strategyId": "nwp_ridge_local_hour_ewma",
+          "deltaVsNaiveUsd": 46.87,
+          "dailyDays": 10,
+          "ac1": -0.3974,
+          "rawWxP": 0.674424,
+          "rawSignP": 1,
+          "boot3dCi95": [
+            -69.28,
+            161.06
+          ],
+          "peakBiasKw": 57.24,
+          "peakRmseKw": 162.16,
+          "peakSkillVsNaive": 0.2223,
+          "globalHolm9AdjP": 1.0,
+          "globalHolm9Sig05": false
+        }
+      ]
+    },
+    "winter_2024_25": {
+      "season": "winter_2024_25",
+      "fromUtc": "2024-12-01T00:00:00.000Z",
+      "toUtc": "2025-01-17T23:00:00.000Z",
+      "hours": 1152,
+      "pairedDays": 48,
+      "oracleNetValueUsd": 41073.46,
+      "strategies": {
+        "seasonal_naive_24h": {
+          "netValueUsd": 40254.01,
+          "regretVsOracleUsd": 819.45,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 3,
+            "unguardedExportViolations": 3,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 0,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 260.48,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_legacy_point": {
+          "netValueUsd": 40066.93,
+          "regretVsOracleUsd": 1006.53,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 5,
+            "unguardedExportViolations": 5,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 0,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 341.41,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_envelope_clamped": {
+          "netValueUsd": 40066.93,
+          "regretVsOracleUsd": 1006.53,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 5,
+            "unguardedExportViolations": 5,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 0,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 341.41,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_local_hour_ewma": {
+          "netValueUsd": 40266.95,
+          "regretVsOracleUsd": 806.51,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 5,
+            "unguardedExportViolations": 5,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 0,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 341.41,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        }
+      },
+      "comparisons": [
+        {
+          "season": "winter_2024_25",
+          "strategyId": "nwp_ridge_legacy_point",
+          "deltaVsNaiveUsd": -187.08,
+          "dailyDays": 48,
+          "ac1": -0.0223,
+          "rawWxP": 0.314667,
+          "rawSignP": 0.867939,
+          "boot3dCi95": [
+            -472.71,
+            55.34
+          ],
+          "peakBiasKw": 52.81,
+          "peakRmseKw": 143.28,
+          "peakSkillVsNaive": -1.3546,
+          "globalHolm9AdjP": 1.0,
+          "globalHolm9Sig05": false
+        },
+        {
+          "season": "winter_2024_25",
+          "strategyId": "nwp_ridge_envelope_clamped",
+          "deltaVsNaiveUsd": -187.08,
+          "dailyDays": 48,
+          "ac1": -0.0223,
+          "rawWxP": 0.314667,
+          "rawSignP": 0.867939,
+          "boot3dCi95": [
+            -472.71,
+            55.34
+          ],
+          "peakBiasKw": 51.83,
+          "peakRmseKw": 142.89,
+          "peakSkillVsNaive": -1.3483,
+          "globalHolm9AdjP": 1.0,
+          "globalHolm9Sig05": false
+        },
+        {
+          "season": "winter_2024_25",
+          "strategyId": "nwp_ridge_local_hour_ewma",
+          "deltaVsNaiveUsd": 12.94,
+          "dailyDays": 48,
+          "ac1": -0.3115,
+          "rawWxP": 0.285377,
+          "rawSignP": 0.132498,
+          "boot3dCi95": [
+            -141.32,
+            151.75
+          ],
+          "peakBiasKw": 17.73,
+          "peakRmseKw": 77.6,
+          "peakSkillVsNaive": -0.2753,
+          "globalHolm9AdjP": 1.0,
+          "globalHolm9Sig05": false
+        }
+      ]
+    },
+    "spring_2025": {
+      "season": "spring_2025",
+      "fromUtc": "2025-04-09T19:00:00.000Z",
+      "toUtc": "2025-04-30T18:00:00.000Z",
+      "hours": 504,
+      "pairedDays": 21,
+      "oracleNetValueUsd": 42404.03,
+      "strategies": {
+        "seasonal_naive_24h": {
+          "netValueUsd": 41538.92,
+          "regretVsOracleUsd": 865.11,
+          "curtailmentKwh": 14108.75,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 124,
+            "unguardedExportViolations": 124,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 16336.15,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 35708.24,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 14108.75,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_legacy_point": {
+          "netValueUsd": 42171.83,
+          "regretVsOracleUsd": 232.2,
+          "curtailmentKwh": 13834.16,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 133,
+            "unguardedExportViolations": 133,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 16516.2,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 41941.32,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 13834.16,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_envelope_clamped": {
+          "netValueUsd": 42171.85,
+          "regretVsOracleUsd": 232.18,
+          "curtailmentKwh": 13834.16,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 133,
+            "unguardedExportViolations": 133,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 16516.2,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 41941.32,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 13834.16,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_local_hour_ewma": {
+          "netValueUsd": 42161.63,
+          "regretVsOracleUsd": 242.4,
+          "curtailmentKwh": 14299.09,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 130,
+            "unguardedExportViolations": 130,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 13293.45,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 41492.27,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 14299.09,
+            "unmitigatedImportExcessKwh": 0
+          }
+        }
+      },
+      "comparisons": [
+        {
+          "season": "spring_2025",
+          "strategyId": "nwp_ridge_legacy_point",
+          "deltaVsNaiveUsd": 632.91,
+          "dailyDays": 21,
+          "ac1": -0.1482,
+          "rawWxP": 0.156004,
+          "rawSignP": 0.503445,
+          "boot3dCi95": [
+            141.96,
+            1177.36
+          ],
+          "peakBiasKw": -153.8,
+          "peakRmseKw": 692.25,
+          "peakSkillVsNaive": 0.3868,
+          "globalHolm9AdjP": 1.0,
+          "globalHolm9Sig05": false
+        },
+        {
+          "season": "spring_2025",
+          "strategyId": "nwp_ridge_envelope_clamped",
+          "deltaVsNaiveUsd": 632.93,
+          "dailyDays": 21,
+          "ac1": -0.1482,
+          "rawWxP": 0.159225,
+          "rawSignP": 0.38331,
+          "boot3dCi95": [
+            142,
+            1177.4
+          ],
+          "peakBiasKw": -158.94,
+          "peakRmseKw": 697.38,
+          "peakSkillVsNaive": 0.3822,
+          "globalHolm9AdjP": 1.0,
+          "globalHolm9Sig05": false
+        },
+        {
+          "season": "spring_2025",
+          "strategyId": "nwp_ridge_local_hour_ewma",
+          "deltaVsNaiveUsd": 622.71,
+          "dailyDays": 21,
+          "ac1": -0.1903,
+          "rawWxP": 0.230474,
+          "rawSignP": 0.663624,
+          "boot3dCi95": [
+            115.11,
+            1161.77
+          ],
+          "peakBiasKw": -50.78,
+          "peakRmseKw": 740.59,
+          "peakSkillVsNaive": 0.344,
+          "globalHolm9AdjP": 1.0,
+          "globalHolm9Sig05": false
+        }
+      ]
+    }
+  }
+}

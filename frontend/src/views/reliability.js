@@ -48,6 +48,7 @@ export async function renderReliability(root) {
     const calRows = rb.calibrationMatrix || [];
     const driftComp = rb.driftComparison || [];
     const safetyBench = rb.dispatchSafetyBenchmark || null;
+    const seasonalBench = rb.seasonalDuskBenchmark || null;
     const detEntries = Object.entries(drift.predictionErrorDrift?.detectors || {});
 
     const fleetCards = assets.map((a) => `
@@ -355,6 +356,81 @@ export async function renderReliability(root) {
               </tbody>
             </table>
           </div>
+        </section>
+      ` : ''}
+
+      ${seasonalBench ? `
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Phase 7C/7D: Multi-Season Forecasting &amp; Dispatch Shadow Intelligence</h2>
+              <p class="card-desc">
+                Experimental shadow comparison vs. operational fallback <span class="mono">${escapeHtml(seasonalBench.operationalFallback)}</span>.
+                Auto-promotion: <strong>Disabled</strong> · ${escapeHtml(seasonalBench.datasetCoverageNote)}
+              </p>
+            </div>
+            <span class="badge badge-warn">Experimental Shadow (NOT Operational)</span>
+          </div>
+
+          <h3 style="margin:0 0 8px;font-size:14px;">PVDAQ 9068 Out-of-Sample Forecast Accuracy (4,975h — Autumn, Winter &amp; Spring)</h3>
+          <div class="table-wrap" style="margin-bottom:14px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Role</th>
+                  <th class="num">All-Hours RMSE / Skill</th>
+                  <th class="num">Winter Peak Bias / RMSE / Skill</th>
+                  <th class="num">Autumn Peak Bias / Skill</th>
+                  <th class="num">Spring Peak Bias / Skill</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${(seasonalBench.forecast9068_4975h || []).map((m) => `
+                  <tr>
+                    <td class="mono" style="font-size:11.5px;">${escapeHtml(m.modelId)}</td>
+                    <td><span class="badge ${m.classification === 'operational_fallback' ? 'badge-ok' : 'badge-warn'}">${m.classification === 'operational_fallback' ? 'Operational Fallback' : 'Experimental (Shadow)'}</span></td>
+                    <td class="num">${fmtNum(m.allHours?.rmseKw, 2)} kW / ${fmtNum(m.allHours?.skillVsNaive, 3)}</td>
+                    <td class="num">${m.winterPeak?.biasKw >= 0 ? '+' : ''}${fmtNum(m.winterPeak?.biasKw, 1)} kW / ${fmtNum(m.winterPeak?.rmseKw, 1)} kW / ${fmtNum(m.winterPeak?.skillVsNaive, 3)}</td>
+                    <td class="num">${m.autumnPeak?.biasKw >= 0 ? '+' : ''}${fmtNum(m.autumnPeak?.biasKw, 1)} kW / ${fmtNum(m.autumnPeak?.skillVsNaive, 3)}</td>
+                    <td class="num">${m.springPeak?.biasKw >= 0 ? '+' : ''}${fmtNum(m.springPeak?.biasKw, 1)} kW / ${fmtNum(m.springPeak?.skillVsNaive, 3)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          ${(seasonalBench.multiSeasonDispatch9068 || []).length ? `
+            <h3 style="margin:0 0 8px;font-size:14px;">PVDAQ 9068 Multi-Season Guarded MILP Dispatch (3 Available Out-of-Sample Seasons · Holm-9 Adjusted)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Season (Days)</th>
+                    <th>Strategy</th>
+                    <th class="num">Δ vs Naive ($)</th>
+                    <th class="num">Peak Bias / Skill</th>
+                    <th class="num">Holm-9 adjP</th>
+                    <th>Sig (α=0.05)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${seasonalBench.multiSeasonDispatch9068.flatMap((sc) =>
+                    (sc.comparisons || []).map((c) => `
+                      <tr>
+                        <td class="mono" style="font-size:11.5px;">${escapeHtml(sc.season)} (${sc.pairedDays}d)</td>
+                        <td class="mono" style="font-size:11.5px;">${escapeHtml(c.strategyId)}</td>
+                        <td class="num">${c.deltaVsNaiveUsd >= 0 ? '+' : ''}$${fmtNum(c.deltaVsNaiveUsd, 2)}</td>
+                        <td class="num">${c.peakBiasKw >= 0 ? '+' : ''}${fmtNum(c.peakBiasKw, 1)} kW / ${fmtNum(c.peakSkillVsNaive, 3)}</td>
+                        <td class="num">${c.globalHolm9AdjP !== null ? fmtNum(c.globalHolm9AdjP, 4) : 'n/a'}</td>
+                        <td><span class="badge ${c.globalHolm9Sig05 ? 'badge-ok' : 'badge-neutral'}">${c.globalHolm9Sig05 ? 'Yes' : 'No'}</span></td>
+                      </tr>
+                    `)
+                  ).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
         </section>
       ` : ''}
 
