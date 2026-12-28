@@ -1,0 +1,1365 @@
+{
+  "schemaVersion": "1.0.0",
+  "phase": "7C-SeasonalDusk",
+  "generatedAt": "2026-12-28T08:44:13.389Z",
+  "elapsedSeconds": 440.87,
+  "projectIdentity": "Integration of AI and IoT for Smart Renewable Energy Management",
+  "pvdaq_9068_forecast_4975h": {
+    "seasonal_naive_24h": {
+      "allHours": {
+        "hours": 4975,
+        "rmseKw": 612.07,
+        "maeKw": 271.18,
+        "biasKw": -2.63,
+        "skillVsNaive": 0
+      },
+      "peakHoursAll": {
+        "hours": 1047,
+        "rmseKw": 551.5,
+        "maeKw": 210.56,
+        "biasKw": 4.02,
+        "skillVsNaive": 0
+      },
+      "winterAll": {
+        "hours": 2083,
+        "rmseKw": 511.96,
+        "maeKw": 213.29,
+        "biasKw": -15.86,
+        "skillVsNaive": 0
+      },
+      "winterPeak": {
+        "hours": 438,
+        "rmseKw": 169.95,
+        "maeKw": 45.54,
+        "biasKw": -6.9,
+        "skillVsNaive": 0
+      },
+      "autumnPeak": {
+        "hours": 322,
+        "rmseKw": 403.28,
+        "maeKw": 142.18,
+        "biasKw": 7.07,
+        "skillVsNaive": 0
+      },
+      "springPeak": {
+        "hours": 287,
+        "rmseKw": 939.7,
+        "maeKw": 539.13,
+        "biasKw": 17.26,
+        "skillVsNaive": 0
+      }
+    },
+    "nwp_ridge_legacy_point": {
+      "allHours": {
+        "hours": 4975,
+        "rmseKw": 432.74,
+        "maeKw": 220.53,
+        "biasKw": -21.97,
+        "skillVsNaive": 0.293
+      },
+      "peakHoursAll": {
+        "hours": 1047,
+        "rmseKw": 397.15,
+        "maeKw": 190.4,
+        "biasKw": -27.85,
+        "skillVsNaive": 0.2799
+      },
+      "winterAll": {
+        "hours": 2083,
+        "rmseKw": 412.09,
+        "maeKw": 198.04,
+        "biasKw": -30.06,
+        "skillVsNaive": 0.1951
+      },
+      "winterPeak": {
+        "hours": 438,
+        "rmseKw": 190.99,
+        "maeKw": 77.19,
+        "biasKw": 67.28,
+        "skillVsNaive": -0.1238
+      },
+      "autumnPeak": {
+        "hours": 322,
+        "rmseKw": 373.11,
+        "maeKw": 175.13,
+        "biasKw": -91.76,
+        "skillVsNaive": 0.0748
+      },
+      "springPeak": {
+        "hours": 287,
+        "rmseKw": 602.95,
+        "maeKw": 380.3,
+        "biasKw": -101.33,
+        "skillVsNaive": 0.3584
+      }
+    },
+    "nwp_ridge_envelope_clamped": {
+      "allHours": {
+        "hours": 4975,
+        "rmseKw": 433.81,
+        "maeKw": 221.09,
+        "biasKw": -23.86,
+        "skillVsNaive": 0.2912
+      },
+      "peakHoursAll": {
+        "hours": 1047,
+        "rmseKw": 401.95,
+        "maeKw": 192.74,
+        "biasKw": -36.09,
+        "skillVsNaive": 0.2712
+      },
+      "winterAll": {
+        "hours": 2083,
+        "rmseKw": 412.12,
+        "maeKw": 197.69,
+        "biasKw": -30.59,
+        "skillVsNaive": 0.195
+      },
+      "winterPeak": {
+        "hours": 438,
+        "rmseKw": 189.24,
+        "maeKw": 75.12,
+        "biasKw": 65.17,
+        "skillVsNaive": -0.1135
+      },
+      "autumnPeak": {
+        "hours": 322,
+        "rmseKw": 380.1,
+        "maeKw": 180.77,
+        "biasKw": -98.51,
+        "skillVsNaive": 0.0575
+      },
+      "springPeak": {
+        "hours": 287,
+        "rmseKw": 610.45,
+        "maeKw": 385.67,
+        "biasKw": -120.61,
+        "skillVsNaive": 0.3504
+      }
+    },
+    "nwp_ridge_elev_bias_corrected": {
+      "allHours": {
+        "hours": 4975,
+        "rmseKw": 432.01,
+        "maeKw": 220.43,
+        "biasKw": -6.93,
+        "skillVsNaive": 0.2942
+      },
+      "peakHoursAll": {
+        "hours": 1047,
+        "rmseKw": 413.42,
+        "maeKw": 204.98,
+        "biasKw": -2.4,
+        "skillVsNaive": 0.2504
+      },
+      "winterAll": {
+        "hours": 2083,
+        "rmseKw": 402.89,
+        "maeKw": 195.14,
+        "biasKw": -18.94,
+        "skillVsNaive": 0.213
+      },
+      "winterPeak": {
+        "hours": 438,
+        "rmseKw": 240.37,
+        "maeKw": 104.76,
+        "biasKw": 100.01,
+        "skillVsNaive": -0.4144
+      },
+      "autumnPeak": {
+        "hours": 322,
+        "rmseKw": 367.33,
+        "maeKw": 182.52,
+        "biasKw": -66.95,
+        "skillVsNaive": 0.0891
+      },
+      "springPeak": {
+        "hours": 287,
+        "rmseKw": 619.64,
+        "maeKw": 383.11,
+        "biasKw": -86.29,
+        "skillVsNaive": 0.3406
+      }
+    },
+    "nwp_ridge_local_hour_ewma": {
+      "allHours": {
+        "hours": 4975,
+        "rmseKw": 424.73,
+        "maeKw": 209.88,
+        "biasKw": -17.66,
+        "skillVsNaive": 0.3061
+      },
+      "peakHoursAll": {
+        "hours": 1047,
+        "rmseKw": 398.72,
+        "maeKw": 175.65,
+        "biasKw": -27.65,
+        "skillVsNaive": 0.277
+      },
+      "winterAll": {
+        "hours": 2083,
+        "rmseKw": 381.64,
+        "maeKw": 179.83,
+        "biasKw": -19.87,
+        "skillVsNaive": 0.2546
+      },
+      "winterPeak": {
+        "hours": 438,
+        "rmseKw": 144.86,
+        "maeKw": 49.11,
+        "biasKw": 18.92,
+        "skillVsNaive": 0.1476
+      },
+      "autumnPeak": {
+        "hours": 322,
+        "rmseKw": 353.54,
+        "maeKw": 158.47,
+        "biasKw": -53.69,
+        "skillVsNaive": 0.1233
+      },
+      "springPeak": {
+        "hours": 287,
+        "rmseKw": 638.52,
+        "maeKw": 388.05,
+        "biasKw": -69.5,
+        "skillVsNaive": 0.3205
+      }
+    },
+    "nwp_ridge_local_hour_hybrid": {
+      "allHours": {
+        "hours": 4975,
+        "rmseKw": 437.35,
+        "maeKw": 209.51,
+        "biasKw": -20.1,
+        "skillVsNaive": 0.2855
+      },
+      "peakHoursAll": {
+        "hours": 1047,
+        "rmseKw": 414.97,
+        "maeKw": 174.3,
+        "biasKw": -40.36,
+        "skillVsNaive": 0.2476
+      },
+      "winterAll": {
+        "hours": 2083,
+        "rmseKw": 393.36,
+        "maeKw": 181.42,
+        "biasKw": -23.86,
+        "skillVsNaive": 0.2317
+      },
+      "winterPeak": {
+        "hours": 438,
+        "rmseKw": 135.54,
+        "maeKw": 37.92,
+        "biasKw": 1.73,
+        "skillVsNaive": 0.2024
+      },
+      "autumnPeak": {
+        "hours": 322,
+        "rmseKw": 370.02,
+        "maeKw": 157.68,
+        "biasKw": -64.49,
+        "skillVsNaive": 0.0825
+      },
+      "springPeak": {
+        "hours": 287,
+        "rmseKw": 668.24,
+        "maeKw": 401.07,
+        "biasKw": -77.52,
+        "skillVsNaive": 0.2889
+      }
+    }
+  },
+  "pvdaq_2107_forecast_1152h": {
+    "seasonal_naive_24h": {
+      "allHours": {
+        "hours": 1152,
+        "rmseKw": 85.45,
+        "maeKw": 30.68,
+        "biasKw": 1.73,
+        "skillVsNaive": 0
+      },
+      "peakHoursAll": {
+        "hours": 240,
+        "rmseKw": 46.14,
+        "maeKw": 16.99,
+        "biasKw": 2.28,
+        "skillVsNaive": 0
+      },
+      "winterAll": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      },
+      "winterPeak": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      },
+      "autumnPeak": {
+        "hours": 240,
+        "rmseKw": 46.14,
+        "maeKw": 16.99,
+        "biasKw": 2.28,
+        "skillVsNaive": 0
+      },
+      "springPeak": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      }
+    },
+    "nwp_ridge_legacy_point": {
+      "allHours": {
+        "hours": 1152,
+        "rmseKw": 65.75,
+        "maeKw": 29.12,
+        "biasKw": -7.97,
+        "skillVsNaive": 0.2305
+      },
+      "peakHoursAll": {
+        "hours": 240,
+        "rmseKw": 35.82,
+        "maeKw": 19.16,
+        "biasKw": 9.59,
+        "skillVsNaive": 0.2237
+      },
+      "winterAll": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      },
+      "winterPeak": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      },
+      "autumnPeak": {
+        "hours": 240,
+        "rmseKw": 35.82,
+        "maeKw": 19.16,
+        "biasKw": 9.59,
+        "skillVsNaive": 0.2237
+      },
+      "springPeak": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      }
+    },
+    "nwp_ridge_envelope_clamped": {
+      "allHours": {
+        "hours": 1152,
+        "rmseKw": 66.28,
+        "maeKw": 29.89,
+        "biasKw": -10.05,
+        "skillVsNaive": 0.2243
+      },
+      "peakHoursAll": {
+        "hours": 240,
+        "rmseKw": 35.67,
+        "maeKw": 18.74,
+        "biasKw": 9.15,
+        "skillVsNaive": 0.227
+      },
+      "winterAll": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      },
+      "winterPeak": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      },
+      "autumnPeak": {
+        "hours": 240,
+        "rmseKw": 35.67,
+        "maeKw": 18.74,
+        "biasKw": 9.15,
+        "skillVsNaive": 0.227
+      },
+      "springPeak": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      }
+    },
+    "nwp_ridge_elev_bias_corrected": {
+      "allHours": {
+        "hours": 1152,
+        "rmseKw": 66.18,
+        "maeKw": 28.99,
+        "biasKw": -6.04,
+        "skillVsNaive": 0.2255
+      },
+      "peakHoursAll": {
+        "hours": 240,
+        "rmseKw": 38.17,
+        "maeKw": 20.09,
+        "biasKw": 11.02,
+        "skillVsNaive": 0.1727
+      },
+      "winterAll": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      },
+      "winterPeak": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      },
+      "autumnPeak": {
+        "hours": 240,
+        "rmseKw": 38.17,
+        "maeKw": 20.09,
+        "biasKw": 11.02,
+        "skillVsNaive": 0.1727
+      },
+      "springPeak": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      }
+    },
+    "nwp_ridge_local_hour_ewma": {
+      "allHours": {
+        "hours": 1152,
+        "rmseKw": 65.69,
+        "maeKw": 26.97,
+        "biasKw": -4.26,
+        "skillVsNaive": 0.2313
+      },
+      "peakHoursAll": {
+        "hours": 240,
+        "rmseKw": 34.71,
+        "maeKw": 15.53,
+        "biasKw": 1.5,
+        "skillVsNaive": 0.2477
+      },
+      "winterAll": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      },
+      "winterPeak": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      },
+      "autumnPeak": {
+        "hours": 240,
+        "rmseKw": 34.71,
+        "maeKw": 15.53,
+        "biasKw": 1.5,
+        "skillVsNaive": 0.2477
+      },
+      "springPeak": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      }
+    },
+    "nwp_ridge_local_hour_hybrid": {
+      "allHours": {
+        "hours": 1152,
+        "rmseKw": 70.24,
+        "maeKw": 27.94,
+        "biasKw": -3,
+        "skillVsNaive": 0.178
+      },
+      "peakHoursAll": {
+        "hours": 240,
+        "rmseKw": 38.07,
+        "maeKw": 15.73,
+        "biasKw": 1.33,
+        "skillVsNaive": 0.175
+      },
+      "winterAll": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      },
+      "winterPeak": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      },
+      "autumnPeak": {
+        "hours": 240,
+        "rmseKw": 38.07,
+        "maeKw": 15.73,
+        "biasKw": 1.33,
+        "skillVsNaive": 0.175
+      },
+      "springPeak": {
+        "hours": 0,
+        "rmseKw": null,
+        "maeKw": null,
+        "biasKw": null,
+        "skillVsNaive": null
+      }
+    }
+  },
+  "dispatch": {
+    "pvdaq_9068_ref_5mwh_winter": {
+      "fromUtc": "2024-11-20T23:00:00.000Z",
+      "toUtc": "2025-01-07T22:00:00.000Z",
+      "hours": 1152,
+      "oracleNetValueUsd": 40182.83,
+      "strategies": {
+        "seasonal_naive_24h": {
+          "netValueUsd": 39314.16,
+          "regretVsOracleUsd": 868.67,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 0,
+            "unguardedExportViolations": 0,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 0,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 0,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_legacy_point": {
+          "netValueUsd": 39110.81,
+          "regretVsOracleUsd": 1072.02,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 0,
+            "unguardedExportViolations": 0,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 0,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 0,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_envelope_clamped": {
+          "netValueUsd": 39110.81,
+          "regretVsOracleUsd": 1072.02,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 0,
+            "unguardedExportViolations": 0,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 0,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 0,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_elev_bias_corrected": {
+          "netValueUsd": 39140.71,
+          "regretVsOracleUsd": 1042.12,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 0,
+            "unguardedExportViolations": 0,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 0,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 0,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_local_hour_ewma": {
+          "netValueUsd": 39330.73,
+          "regretVsOracleUsd": 852.1,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 0,
+            "unguardedExportViolations": 0,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 0,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 0,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_local_hour_hybrid": {
+          "netValueUsd": 39265.09,
+          "regretVsOracleUsd": 917.74,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 0,
+            "unguardedExportViolations": 0,
+            "unguardedImportViolations": 0,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 0,
+            "clippedChargeKwh": 0,
+            "absorbedExcessKwh": 0,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        }
+      },
+      "statsVsNaive": {
+        "nwp_ridge_legacy_point": {
+          "deltaVsNaiveUsd": -203.35,
+          "ac1": -0.0304,
+          "wxP": 0.232477,
+          "wxHolmAdjP": 1,
+          "wxRejectHolm05": false,
+          "boot3dCi95": [
+            -496.94,
+            59.69
+          ]
+        },
+        "nwp_ridge_envelope_clamped": {
+          "deltaVsNaiveUsd": -203.35,
+          "ac1": -0.0304,
+          "wxP": 0.232477,
+          "wxHolmAdjP": 1,
+          "wxRejectHolm05": false,
+          "boot3dCi95": [
+            -496.93,
+            59.69
+          ]
+        },
+        "nwp_ridge_elev_bias_corrected": {
+          "deltaVsNaiveUsd": -173.45,
+          "ac1": -0.1167,
+          "wxP": 0.272466,
+          "wxHolmAdjP": 1,
+          "wxRejectHolm05": false,
+          "boot3dCi95": [
+            -409.76,
+            46.39
+          ]
+        },
+        "nwp_ridge_local_hour_ewma": {
+          "deltaVsNaiveUsd": 16.57,
+          "ac1": -0.317,
+          "wxP": 0.623919,
+          "wxHolmAdjP": 1,
+          "wxRejectHolm05": false,
+          "boot3dCi95": [
+            -141.16,
+            181.93
+          ]
+        },
+        "nwp_ridge_local_hour_hybrid": {
+          "deltaVsNaiveUsd": -49.07,
+          "ac1": -0.2923,
+          "wxP": 0.899982,
+          "wxHolmAdjP": 1,
+          "wxRejectHolm05": false,
+          "boot3dCi95": [
+            -189.7,
+            98.95
+          ]
+        }
+      },
+      "diagnosticsVsNaive": {
+        "nwp_ridge_legacy_point": {
+          "overall": {
+            "hours": 1152,
+            "predRmseKw": 380.97,
+            "naiveRmseKw": 446.77,
+            "rmseSkillVsNaive": 0.1473,
+            "predBiasKw": 23.17,
+            "naiveBiasKw": 11.09,
+            "predOverpredictPct": 22.7
+          },
+          "peakTariffHours": {
+            "hours": 240,
+            "predRmseKw": 126.09,
+            "naiveRmseKw": 30.18,
+            "rmseSkillVsNaive": -3.178,
+            "predBiasKw": 44.96,
+            "naiveBiasKw": 0.05,
+            "predOverpredictPct": 17.5
+          },
+          "offPeakHours": {
+            "hours": 912,
+            "predRmseKw": 423.26,
+            "naiveRmseKw": 501.89,
+            "rmseSkillVsNaive": 0.1567,
+            "predBiasKw": 17.44,
+            "naiveBiasKw": 13.99,
+            "predOverpredictPct": 24.1
+          },
+          "highExportHours": {
+            "hours": 26,
+            "predRmseKw": 745.04,
+            "naiveRmseKw": 931.81,
+            "rmseSkillVsNaive": 0.2004,
+            "predBiasKw": -592.67,
+            "naiveBiasKw": -593.74,
+            "predOverpredictPct": 3.8
+          },
+          "dailyDeltaCorrelations": {
+            "corr_rmseAdvantage_vs_dispatchDelta": 0.4007,
+            "corr_tariffWeightedErrAdvantage_vs_dispatchDelta": 0.4268,
+            "corr_peakHourBias_vs_dispatchDelta": 0.3638,
+            "corr_predRmse_vs_dispatchDelta": -0.3759,
+            "corr_highExportHours_vs_dispatchDelta": 0.067
+          }
+        },
+        "nwp_ridge_envelope_clamped": {
+          "overall": {
+            "hours": 1152,
+            "predRmseKw": 380.97,
+            "naiveRmseKw": 446.77,
+            "rmseSkillVsNaive": 0.1473,
+            "predBiasKw": 23.14,
+            "naiveBiasKw": 11.09,
+            "predOverpredictPct": 22.6
+          },
+          "peakTariffHours": {
+            "hours": 240,
+            "predRmseKw": 126.1,
+            "naiveRmseKw": 30.18,
+            "rmseSkillVsNaive": -3.1783,
+            "predBiasKw": 44.8,
+            "naiveBiasKw": 0.05,
+            "predOverpredictPct": 16.7
+          },
+          "offPeakHours": {
+            "hours": 912,
+            "predRmseKw": 423.26,
+            "naiveRmseKw": 501.89,
+            "rmseSkillVsNaive": 0.1567,
+            "predBiasKw": 17.44,
+            "naiveBiasKw": 13.99,
+            "predOverpredictPct": 24.1
+          },
+          "highExportHours": {
+            "hours": 26,
+            "predRmseKw": 745.04,
+            "naiveRmseKw": 931.81,
+            "rmseSkillVsNaive": 0.2004,
+            "predBiasKw": -592.67,
+            "naiveBiasKw": -593.74,
+            "predOverpredictPct": 3.8
+          },
+          "dailyDeltaCorrelations": {
+            "corr_rmseAdvantage_vs_dispatchDelta": 0.4007,
+            "corr_tariffWeightedErrAdvantage_vs_dispatchDelta": 0.4268,
+            "corr_peakHourBias_vs_dispatchDelta": 0.3621,
+            "corr_predRmse_vs_dispatchDelta": -0.3759,
+            "corr_highExportHours_vs_dispatchDelta": 0.067
+          }
+        },
+        "nwp_ridge_elev_bias_corrected": {
+          "overall": {
+            "hours": 1152,
+            "predRmseKw": 372.43,
+            "naiveRmseKw": 446.77,
+            "rmseSkillVsNaive": 0.1664,
+            "predBiasKw": 8.13,
+            "naiveBiasKw": 11.09,
+            "predOverpredictPct": 21.6
+          },
+          "peakTariffHours": {
+            "hours": 240,
+            "predRmseKw": 182.07,
+            "naiveRmseKw": 30.18,
+            "rmseSkillVsNaive": -5.0329,
+            "predBiasKw": 75.33,
+            "naiveBiasKw": 0.05,
+            "predOverpredictPct": 20
+          },
+          "offPeakHours": {
+            "hours": 912,
+            "predRmseKw": 408.02,
+            "naiveRmseKw": 501.89,
+            "rmseSkillVsNaive": 0.187,
+            "predBiasKw": -9.56,
+            "naiveBiasKw": 13.99,
+            "predOverpredictPct": 22
+          },
+          "highExportHours": {
+            "hours": 26,
+            "predRmseKw": 784.89,
+            "naiveRmseKw": 931.81,
+            "rmseSkillVsNaive": 0.1577,
+            "predBiasKw": -603.54,
+            "naiveBiasKw": -593.74,
+            "predOverpredictPct": 3.8
+          },
+          "dailyDeltaCorrelations": {
+            "corr_rmseAdvantage_vs_dispatchDelta": 0.3487,
+            "corr_tariffWeightedErrAdvantage_vs_dispatchDelta": 0.3637,
+            "corr_peakHourBias_vs_dispatchDelta": 0.2275,
+            "corr_predRmse_vs_dispatchDelta": -0.2576,
+            "corr_highExportHours_vs_dispatchDelta": 0.0996
+          }
+        },
+        "nwp_ridge_local_hour_ewma": {
+          "overall": {
+            "hours": 1152,
+            "predRmseKw": 348.43,
+            "naiveRmseKw": 446.77,
+            "rmseSkillVsNaive": 0.2201,
+            "predBiasKw": -7.94,
+            "naiveBiasKw": 11.09,
+            "predOverpredictPct": 19.3
+          },
+          "peakTariffHours": {
+            "hours": 240,
+            "predRmseKw": 66,
+            "naiveRmseKw": 30.18,
+            "rmseSkillVsNaive": -1.187,
+            "predBiasKw": 15.58,
+            "naiveBiasKw": 0.05,
+            "predOverpredictPct": 10.8
+          },
+          "offPeakHours": {
+            "hours": 912,
+            "predRmseKw": 390.13,
+            "naiveRmseKw": 501.89,
+            "rmseSkillVsNaive": 0.2227,
+            "predBiasKw": -14.13,
+            "naiveBiasKw": 13.99,
+            "predOverpredictPct": 21.5
+          },
+          "highExportHours": {
+            "hours": 26,
+            "predRmseKw": 744.16,
+            "naiveRmseKw": 931.81,
+            "rmseSkillVsNaive": 0.2014,
+            "predBiasKw": -507.23,
+            "naiveBiasKw": -593.74,
+            "predOverpredictPct": 11.5
+          },
+          "dailyDeltaCorrelations": {
+            "corr_rmseAdvantage_vs_dispatchDelta": 0.329,
+            "corr_tariffWeightedErrAdvantage_vs_dispatchDelta": 0.3524,
+            "corr_peakHourBias_vs_dispatchDelta": 0.2645,
+            "corr_predRmse_vs_dispatchDelta": -0.124,
+            "corr_highExportHours_vs_dispatchDelta": 0.0427
+          }
+        },
+        "nwp_ridge_local_hour_hybrid": {
+          "overall": {
+            "hours": 1152,
+            "predRmseKw": 360.89,
+            "naiveRmseKw": 446.77,
+            "rmseSkillVsNaive": 0.1922,
+            "predBiasKw": -8.75,
+            "naiveBiasKw": 11.09,
+            "predOverpredictPct": 19.5
+          },
+          "peakTariffHours": {
+            "hours": 240,
+            "predRmseKw": 30.51,
+            "naiveRmseKw": 30.18,
+            "rmseSkillVsNaive": -0.0109,
+            "predBiasKw": 2.14,
+            "naiveBiasKw": 0.05,
+            "predOverpredictPct": 10.8
+          },
+          "offPeakHours": {
+            "hours": 912,
+            "predRmseKw": 405.3,
+            "naiveRmseKw": 501.89,
+            "rmseSkillVsNaive": 0.1924,
+            "predBiasKw": -11.62,
+            "naiveBiasKw": 13.99,
+            "predOverpredictPct": 21.8
+          },
+          "highExportHours": {
+            "hours": 26,
+            "predRmseKw": 720.68,
+            "naiveRmseKw": 931.81,
+            "rmseSkillVsNaive": 0.2266,
+            "predBiasKw": -501.26,
+            "naiveBiasKw": -593.74,
+            "predOverpredictPct": 11.5
+          },
+          "dailyDeltaCorrelations": {
+            "corr_rmseAdvantage_vs_dispatchDelta": 0.2573,
+            "corr_tariffWeightedErrAdvantage_vs_dispatchDelta": 0.2946,
+            "corr_peakHourBias_vs_dispatchDelta": -0.0634,
+            "corr_predRmse_vs_dispatchDelta": -0.0096,
+            "corr_highExportHours_vs_dispatchDelta": 0.1036
+          }
+        }
+      }
+    },
+    "pvdaq_2107_bess_2mwh_autumn": {
+      "fromUtc": "2024-09-15T05:00:00.000Z",
+      "toUtc": "2024-11-02T04:00:00.000Z",
+      "hours": 1152,
+      "oracleNetValueUsd": 16790.6,
+      "strategies": {
+        "seasonal_naive_24h": {
+          "netValueUsd": 16652.34,
+          "regretVsOracleUsd": 138.26,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 79,
+            "unguardedExportViolations": 76,
+            "unguardedImportViolations": 3,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 1764.8,
+            "clippedChargeKwh": 600,
+            "absorbedExcessKwh": 961.24,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_legacy_point": {
+          "netValueUsd": 16712.75,
+          "regretVsOracleUsd": 77.85,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 77,
+            "unguardedExportViolations": 73,
+            "unguardedImportViolations": 4,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 1147.55,
+            "clippedChargeKwh": 634.5,
+            "absorbedExcessKwh": 1785.05,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_envelope_clamped": {
+          "netValueUsd": 16712.73,
+          "regretVsOracleUsd": 77.87,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 80,
+            "unguardedExportViolations": 76,
+            "unguardedImportViolations": 4,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 1149.79,
+            "clippedChargeKwh": 634.5,
+            "absorbedExcessKwh": 1784.96,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_elev_bias_corrected": {
+          "netValueUsd": 16697.23,
+          "regretVsOracleUsd": 93.37,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 78,
+            "unguardedExportViolations": 75,
+            "unguardedImportViolations": 3,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 1088.28,
+            "clippedChargeKwh": 600,
+            "absorbedExcessKwh": 1866.08,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_local_hour_ewma": {
+          "netValueUsd": 16677.42,
+          "regretVsOracleUsd": 113.18,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 106,
+            "unguardedExportViolations": 103,
+            "unguardedImportViolations": 3,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 1682.34,
+            "clippedChargeKwh": 600,
+            "absorbedExcessKwh": 1488.85,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        },
+        "nwp_ridge_local_hour_hybrid": {
+          "netValueUsd": 16664.48,
+          "regretVsOracleUsd": 126.12,
+          "curtailmentKwh": 0,
+          "violations": 0,
+          "safetyGuard": {
+            "unguardedViolations": 95,
+            "unguardedExportViolations": 92,
+            "unguardedImportViolations": 3,
+            "guardedViolations": 0,
+            "guardedExportViolations": 0,
+            "guardedImportViolations": 0,
+            "clippedDischargeKwh": 1727.96,
+            "clippedChargeKwh": 600,
+            "absorbedExcessKwh": 1582.13,
+            "emergencyDischargeKwh": 0,
+            "curtailedKwh": 0,
+            "unmitigatedImportExcessKwh": 0
+          }
+        }
+      },
+      "statsVsNaive": {
+        "nwp_ridge_legacy_point": {
+          "deltaVsNaiveUsd": 60.41,
+          "ac1": -0.0066,
+          "wxP": 0.000698,
+          "wxHolmAdjP": 0.00349,
+          "wxRejectHolm05": true,
+          "boot3dCi95": [
+            25.38,
+            100.36
+          ]
+        },
+        "nwp_ridge_envelope_clamped": {
+          "deltaVsNaiveUsd": 60.39,
+          "ac1": -0.0065,
+          "wxP": 0.000698,
+          "wxHolmAdjP": 0.00349,
+          "wxRejectHolm05": true,
+          "boot3dCi95": [
+            25.35,
+            100.35
+          ]
+        },
+        "nwp_ridge_elev_bias_corrected": {
+          "deltaVsNaiveUsd": 44.89,
+          "ac1": 0.0549,
+          "wxP": 0.021527,
+          "wxHolmAdjP": 0.064581,
+          "wxRejectHolm05": false,
+          "boot3dCi95": [
+            10.59,
+            83.61
+          ]
+        },
+        "nwp_ridge_local_hour_ewma": {
+          "deltaVsNaiveUsd": 25.08,
+          "ac1": -0.108,
+          "wxP": 0.129649,
+          "wxHolmAdjP": 0.153806,
+          "wxRejectHolm05": false,
+          "boot3dCi95": [
+            3.85,
+            51.34
+          ]
+        },
+        "nwp_ridge_local_hour_hybrid": {
+          "deltaVsNaiveUsd": 12.14,
+          "ac1": -0.3504,
+          "wxP": 0.076903,
+          "wxHolmAdjP": 0.153806,
+          "wxRejectHolm05": false,
+          "boot3dCi95": [
+            0.48,
+            24.11
+          ]
+        }
+      },
+      "diagnosticsVsNaive": {
+        "nwp_ridge_legacy_point": {
+          "overall": {
+            "hours": 1152,
+            "predRmseKw": 65.75,
+            "naiveRmseKw": 85.45,
+            "rmseSkillVsNaive": 0.2305,
+            "predBiasKw": -7.97,
+            "naiveBiasKw": 1.73,
+            "predOverpredictPct": 19.2
+          },
+          "peakTariffHours": {
+            "hours": 240,
+            "predRmseKw": 35.82,
+            "naiveRmseKw": 46.14,
+            "rmseSkillVsNaive": 0.2237,
+            "predBiasKw": 9.59,
+            "naiveBiasKw": 2.28,
+            "predOverpredictPct": 48.3
+          },
+          "offPeakHours": {
+            "hours": 912,
+            "predRmseKw": 71.57,
+            "naiveRmseKw": 93.07,
+            "rmseSkillVsNaive": 0.231,
+            "predBiasKw": -12.59,
+            "naiveBiasKw": 1.58,
+            "predOverpredictPct": 11.5
+          },
+          "highExportHours": {
+            "hours": 188,
+            "predRmseKw": 102.9,
+            "naiveRmseKw": 123.74,
+            "rmseSkillVsNaive": 0.1685,
+            "predBiasKw": -70.77,
+            "naiveBiasKw": -40.23,
+            "predOverpredictPct": 7.4
+          },
+          "dailyDeltaCorrelations": {
+            "corr_rmseAdvantage_vs_dispatchDelta": 0.4553,
+            "corr_tariffWeightedErrAdvantage_vs_dispatchDelta": 0.4639,
+            "corr_peakHourBias_vs_dispatchDelta": 0.229,
+            "corr_predRmse_vs_dispatchDelta": 0.3415,
+            "corr_highExportHours_vs_dispatchDelta": -0.4444
+          }
+        },
+        "nwp_ridge_envelope_clamped": {
+          "overall": {
+            "hours": 1152,
+            "predRmseKw": 66.28,
+            "naiveRmseKw": 85.45,
+            "rmseSkillVsNaive": 0.2243,
+            "predBiasKw": -10.05,
+            "naiveBiasKw": 1.73,
+            "predOverpredictPct": 16.2
+          },
+          "peakTariffHours": {
+            "hours": 240,
+            "predRmseKw": 35.67,
+            "naiveRmseKw": 46.14,
+            "rmseSkillVsNaive": 0.227,
+            "predBiasKw": 9.15,
+            "naiveBiasKw": 2.28,
+            "predOverpredictPct": 43.3
+          },
+          "offPeakHours": {
+            "hours": 912,
+            "predRmseKw": 72.21,
+            "naiveRmseKw": 93.07,
+            "rmseSkillVsNaive": 0.2242,
+            "predBiasKw": -15.1,
+            "naiveBiasKw": 1.58,
+            "predOverpredictPct": 9.1
+          },
+          "highExportHours": {
+            "hours": 188,
+            "predRmseKw": 102.9,
+            "naiveRmseKw": 123.74,
+            "rmseSkillVsNaive": 0.1685,
+            "predBiasKw": -70.77,
+            "naiveBiasKw": -40.23,
+            "predOverpredictPct": 7.4
+          },
+          "dailyDeltaCorrelations": {
+            "corr_rmseAdvantage_vs_dispatchDelta": 0.4532,
+            "corr_tariffWeightedErrAdvantage_vs_dispatchDelta": 0.4626,
+            "corr_peakHourBias_vs_dispatchDelta": 0.2203,
+            "corr_predRmse_vs_dispatchDelta": 0.3418,
+            "corr_highExportHours_vs_dispatchDelta": -0.4444
+          }
+        },
+        "nwp_ridge_elev_bias_corrected": {
+          "overall": {
+            "hours": 1152,
+            "predRmseKw": 66.18,
+            "naiveRmseKw": 85.45,
+            "rmseSkillVsNaive": 0.2255,
+            "predBiasKw": -6.04,
+            "naiveBiasKw": 1.73,
+            "predOverpredictPct": 20
+          },
+          "peakTariffHours": {
+            "hours": 240,
+            "predRmseKw": 38.17,
+            "naiveRmseKw": 46.14,
+            "rmseSkillVsNaive": 0.1727,
+            "predBiasKw": 11.02,
+            "naiveBiasKw": 2.28,
+            "predOverpredictPct": 46.3
+          },
+          "offPeakHours": {
+            "hours": 912,
+            "predRmseKw": 71.76,
+            "naiveRmseKw": 93.07,
+            "rmseSkillVsNaive": 0.229,
+            "predBiasKw": -10.52,
+            "naiveBiasKw": 1.58,
+            "predOverpredictPct": 13
+          },
+          "highExportHours": {
+            "hours": 188,
+            "predRmseKw": 95.44,
+            "naiveRmseKw": 123.74,
+            "rmseSkillVsNaive": 0.2287,
+            "predBiasKw": -58.02,
+            "naiveBiasKw": -40.23,
+            "predOverpredictPct": 22.3
+          },
+          "dailyDeltaCorrelations": {
+            "corr_rmseAdvantage_vs_dispatchDelta": 0.4349,
+            "corr_tariffWeightedErrAdvantage_vs_dispatchDelta": 0.4602,
+            "corr_peakHourBias_vs_dispatchDelta": 0.129,
+            "corr_predRmse_vs_dispatchDelta": 0.3522,
+            "corr_highExportHours_vs_dispatchDelta": -0.3152
+          }
+        },
+        "nwp_ridge_local_hour_ewma": {
+          "overall": {
+            "hours": 1152,
+            "predRmseKw": 65.69,
+            "naiveRmseKw": 85.45,
+            "rmseSkillVsNaive": 0.2313,
+            "predBiasKw": -4.26,
+            "naiveBiasKw": 1.73,
+            "predOverpredictPct": 19.3
+          },
+          "peakTariffHours": {
+            "hours": 240,
+            "predRmseKw": 34.71,
+            "naiveRmseKw": 46.14,
+            "rmseSkillVsNaive": 0.2477,
+            "predBiasKw": 1.5,
+            "naiveBiasKw": 2.28,
+            "predOverpredictPct": 31.7
+          },
+          "offPeakHours": {
+            "hours": 912,
+            "predRmseKw": 71.65,
+            "naiveRmseKw": 93.07,
+            "rmseSkillVsNaive": 0.2302,
+            "predBiasKw": -5.77,
+            "naiveBiasKw": 1.58,
+            "predOverpredictPct": 16
+          },
+          "highExportHours": {
+            "hours": 188,
+            "predRmseKw": 90.39,
+            "naiveRmseKw": 123.74,
+            "rmseSkillVsNaive": 0.2695,
+            "predBiasKw": -45.34,
+            "naiveBiasKw": -40.23,
+            "predOverpredictPct": 30.9
+          },
+          "dailyDeltaCorrelations": {
+            "corr_rmseAdvantage_vs_dispatchDelta": 0.3347,
+            "corr_tariffWeightedErrAdvantage_vs_dispatchDelta": 0.2684,
+            "corr_peakHourBias_vs_dispatchDelta": 0.1625,
+            "corr_predRmse_vs_dispatchDelta": 0.2604,
+            "corr_highExportHours_vs_dispatchDelta": -0.33
+          }
+        },
+        "nwp_ridge_local_hour_hybrid": {
+          "overall": {
+            "hours": 1152,
+            "predRmseKw": 70.24,
+            "naiveRmseKw": 85.45,
+            "rmseSkillVsNaive": 0.178,
+            "predBiasKw": -3,
+            "naiveBiasKw": 1.73,
+            "predOverpredictPct": 20.6
+          },
+          "peakTariffHours": {
+            "hours": 240,
+            "predRmseKw": 38.07,
+            "naiveRmseKw": 46.14,
+            "rmseSkillVsNaive": 0.175,
+            "predBiasKw": 1.33,
+            "naiveBiasKw": 2.28,
+            "predOverpredictPct": 36.3
+          },
+          "offPeakHours": {
+            "hours": 912,
+            "predRmseKw": 76.49,
+            "naiveRmseKw": 93.07,
+            "rmseSkillVsNaive": 0.1782,
+            "predBiasKw": -4.14,
+            "naiveBiasKw": 1.58,
+            "predOverpredictPct": 16.4
+          },
+          "highExportHours": {
+            "hours": 188,
+            "predRmseKw": 94.25,
+            "naiveRmseKw": 123.74,
+            "rmseSkillVsNaive": 0.2383,
+            "predBiasKw": -43.62,
+            "naiveBiasKw": -40.23,
+            "predOverpredictPct": 30.3
+          },
+          "dailyDeltaCorrelations": {
+            "corr_rmseAdvantage_vs_dispatchDelta": 0.0649,
+            "corr_tariffWeightedErrAdvantage_vs_dispatchDelta": 0.0131,
+            "corr_peakHourBias_vs_dispatchDelta": 0.1445,
+            "corr_predRmse_vs_dispatchDelta": 0.3674,
+            "corr_highExportHours_vs_dispatchDelta": -0.069
+          }
+        }
+      }
+    }
+  }
+}
