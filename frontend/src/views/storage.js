@@ -33,6 +33,7 @@ export async function renderStorage(root) {
     reserveEnergyKwh: 0,
     maxGridImportKw: '',
     maxGridExportKw: '',
+    enableSymmetricSafetyGuard: false,
   };
   let cachedOpt = null;
   let cachedOptKey = null;
@@ -308,6 +309,12 @@ export async function renderStorage(root) {
               <option value="168" ${optParams.windowHours === 168 ? 'selected' : ''}>Last 7 days</option>
             </select>
           </div>
+          <div class="field"><label for="opt-imp-cap">Max Grid Import (kW)</label><input id="opt-imp-cap" type="number" min="10" max="5000" step="10" placeholder="Unlimited" value="${escapeHtml(String(optParams.maxGridImportKw ?? ''))}"></div>
+          <div class="field"><label for="opt-exp-cap">Max Grid Export (kW)</label><input id="opt-exp-cap" type="number" min="0" max="5000" step="10" placeholder="Unlimited" value="${escapeHtml(String(optParams.maxGridExportKw ?? ''))}"></div>
+          <div class="checkbox-row">
+            <input id="opt-safety-guard" type="checkbox" ${optParams.enableSymmetricSafetyGuard ? 'checked' : ''}>
+            <label for="opt-safety-guard">Symmetric Import/Export Safety Guard (Phase 7B)</label>
+          </div>
           <div class="field" style="justify-content:flex-end;">
             <button type="submit" class="btn btn-primary">Solve MILP Optimization</button>
           </div>
@@ -340,6 +347,42 @@ export async function renderStorage(root) {
       <div class="banner ${validOk ? 'banner-ok' : 'banner-warn'}">
         <span><strong>Physics &amp; Solver Check:</strong> ${escapeHtml(valSummary)}</span>
       </div>
+
+      ${!isOracle && active.safetyGuard?.enabled ? `
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Phase 7B Symmetric Import/Export Safety Guard</h2>
+              <p class="card-desc">Causal closed-loop enforcement of grid import cap, grid export cap, and BMS power/SoC limits (zero future leakage)</p>
+            </div>
+            <span class="badge ${active.safetyGuard.guardedViolations === 0 ? 'badge-ok' : 'badge-warn'}">
+              ${active.safetyGuard.guardedViolations === 0 ? '0 Guarded Violations' : `${active.safetyGuard.guardedViolations} Unmitigated`}
+            </span>
+          </div>
+          <div class="grid-kpi">
+            <div class="kpi-card">
+              <div class="kpi-label">Unguarded → Guarded Violations</div>
+              <div class="kpi-value">${active.safetyGuard.unguardedViolations} → ${active.safetyGuard.guardedViolations}</div>
+              <div class="kpi-foot">Export: ${active.safetyGuard.guardedExportViolations} · Import: ${active.safetyGuard.guardedImportViolations}</div>
+            </div>
+            <div class="kpi-card solar">
+              <div class="kpi-label">Discharge / Charge Clipped</div>
+              <div class="kpi-value">${fmtNum(active.safetyGuard.clippedDischargeKwh, 1)} / ${fmtNum(active.safetyGuard.clippedChargeKwh, 1)}<span class="kpi-unit">kWh</span></div>
+              <div class="kpi-foot">Headroom clamping before curtailment</div>
+            </div>
+            <div class="kpi-card battery">
+              <div class="kpi-label">Absorbed Excess / Em. Dis.</div>
+              <div class="kpi-value">${fmtNum(active.safetyGuard.absorbedExcessKwh, 1)} / ${fmtNum(active.safetyGuard.emergencyDischargeKwh, 1)}<span class="kpi-unit">kWh</span></div>
+              <div class="kpi-foot">Bounded BMS corrective recourse</div>
+            </div>
+            <div class="kpi-card ${active.safetyGuard.curtailedKwh === 0 && active.safetyGuard.unmitigatedImportExcessKwh === 0 ? 'ok' : 'crit'}">
+              <div class="kpi-label">Curtailed / Unmitigated Imp.</div>
+              <div class="kpi-value">${fmtNum(active.safetyGuard.curtailedKwh, 1)} / ${fmtNum(active.safetyGuard.unmitigatedImportExcessKwh, 1)}<span class="kpi-unit">kWh</span></div>
+              <div class="kpi-foot">Honest physical excess reporting</div>
+            </div>
+          </div>
+        </section>
+      ` : ''}
 
       <section class="grid-2-1">
         <div class="card">
@@ -441,6 +484,9 @@ export async function renderStorage(root) {
         exportTariffPerKwh: Number(root.querySelector('#opt-exp').value),
         reserveEnergyKwh: Number(root.querySelector('#opt-res').value),
         windowHours: Number(root.querySelector('#opt-win').value),
+        maxGridImportKw: root.querySelector('#opt-imp-cap').value.trim(),
+        maxGridExportKw: root.querySelector('#opt-exp-cap').value.trim(),
+        enableSymmetricSafetyGuard: root.querySelector('#opt-safety-guard').checked,
       };
       cachedOpt = null;
       runAndRender();

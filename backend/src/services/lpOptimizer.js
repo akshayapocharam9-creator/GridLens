@@ -3,6 +3,7 @@ import { AppError } from '../http/validate.js';
 import { clamp, computeSolarPowerKw, computeWindPowerKw, DEFAULT_PHYSICS_PARAMS, round, stepBatteryState } from './physics.js';
 import { getSettings } from './telemetry.js';
 import { getTouRate } from './storageOptimizer.js';
+import { applyRealTimeGridSafetyGuard, summarizeSafetyGuardMetrics } from './dispatchSafety.js';
 import { getCausalForecast, haversineDistanceKm } from './weatherStore.js';
 
 const require = createRequire(import.meta.url);
@@ -595,6 +596,7 @@ export async function runRollingHorizonDispatch({
   terminalSocTargetPct = null,
   enforceNoSimultaneous = true,
   reserveEnergyKwh = 0,
+  enableSymmetricSafetyGuard = false,
 }) {
   const N = realizedSteps.length;
   if (!Number.isFinite(initialSocPct) || initialSocPct < minSocPct || initialSocPct > maxSocPct) {
@@ -622,11 +624,22 @@ export async function runRollingHorizonDispatch({
   let totalViolations = 0;
   const realizedGridViolations = [];
   let emergencyMitigations = 0;
+  const guardSteps = [];
 
   const timeline = [];
   const demandMonthWeight = N / (24 * 30);
   const effectiveMaxImport = maxGridImportKw === null || maxGridImportKw === undefined ? Infinity : Number(maxGridImportKw);
   const effectiveMaxExport = maxGridExportKw === null || maxGridExportKw === undefined ? Infinity : Number(maxGridExportKw);
+  const guardBatteryCfg = {
+    capacityKwh,
+    maxChargeKw,
+    maxDischargeKw,
+    maxPowerKw: Math.max(maxChargeKw, maxDischargeKw),
+    minSocPct,
+    maxSocPct,
+    roundTripEfficiency: clamp(roundTripEfficiencyPct, 50, 99.9) / 100,
+    selfDischargePerHour,
+  };
 
   for (let t = 0; t < N; t += 1) {
     const real = realizedSteps[t];
@@ -670,32 +683,53 @@ export async function runRollingHorizonDispatch({
       requestedNetKw = 0;
     }
 
-    // Apply ONLY first-step command to realized plant via physics.js `stepBatteryState`
-    let act = stepBatteryState({
-      socPct,
-      energyCapacityKwh: capacityKwh,
-      ratedPowerKw: Math.max(maxChargeKw, maxDischargeKw),
-      requestedNetKw: clamp(requestedNetKw, -maxDischargeKw, maxChargeKw),
-      dtHours: 1,
-      minSocPct,
-      maxSocPct,
-      chargeEfficiency: oneWayEff,
-      dischargeEfficiency: oneWayEff,
-      selfDischargePerHour,
-    });
-
-    // Safe corrective recourse: if realized net load deviates and breaches maxGridImportKw,
-    // attempt bounded emergency battery discharge within BMS limits before flagging a violation.
-    let netWithBatt = real.loadKw - real.genKw + act.actualPowerKw;
+    // Apply ONLY first-step command to realized plant
+    let act;
+    let netWithBatt;
+    let imp;
+    let exp;
+    let curt;
     let mitigatedEmergency = false;
-    if (Number.isFinite(effectiveMaxImport) && netWithBatt > effectiveMaxImport + 1e-3) {
-      const excessImportKw = netWithBatt - effectiveMaxImport;
-      const emergencyReqKw = clamp(act.actualPowerKw - excessImportKw, -maxDischargeKw, maxChargeKw);
-      const safeAct = stepBatteryState({
+
+    if (enableSymmetricSafetyGuard) {
+      const plannedCh = plan.feasible && plan.schedule.length > 0 ? plan.schedule[0].chargeKw : 0;
+      const plannedDis = plan.feasible && plan.schedule.length > 0 ? plan.schedule[0].dischargeKw : 0;
+      const g = applyRealTimeGridSafetyGuard({
+        energyKwh: (socPct / 100) * capacityKwh,
+        plannedChargeKw: plannedCh,
+        plannedDischargeKw: plannedDis,
+        realizedPvKw: real.genKw,
+        realizedLoadKw: real.loadKw,
+        exportCapKw: effectiveMaxExport,
+        importCapKw: effectiveMaxImport,
+        batteryCfg: guardBatteryCfg,
+        dtHours: 1,
+      });
+      guardSteps.push(g);
+      const netBatKw = g.chargeKw - g.dischargeKw;
+      const prevE = (socPct / 100) * capacityKwh;
+      const retainedE = prevE * (1 - selfDischargePerHour);
+      const convLoss = Math.max(0, (g.chargeKw * (1 - oneWayEff)) + (g.dischargeKw * (1 / oneWayEff - 1)));
+      socPct = (g.nextEnergyKwh / capacityKwh) * 100;
+      imp = g.gridImportKw;
+      exp = g.exportedKw;
+      curt = g.curtailKw;
+      netWithBatt = imp - exp;
+      mitigatedEmergency = g.emergencyDischargeKw > 0 || g.clippedChargeKw > 0 || g.clippedDischargeKw > 0 || g.absorbedExcessKw > 0;
+      if (mitigatedEmergency) emergencyMitigations += 1;
+      act = {
+        actualPowerKw: netBatKw,
+        nextSocPct: socPct,
+        energyThroughputKwh: g.chargeKw + g.dischargeKw,
+        conversionLossKwh: convLoss,
+        selfDischargeLossKwh: Math.max(0, prevE - retainedE),
+      };
+    } else {
+      act = stepBatteryState({
         socPct,
         energyCapacityKwh: capacityKwh,
         ratedPowerKw: Math.max(maxChargeKw, maxDischargeKw),
-        requestedNetKw: emergencyReqKw,
+        requestedNetKw: clamp(requestedNetKw, -maxDischargeKw, maxChargeKw),
         dtHours: 1,
         minSocPct,
         maxSocPct,
@@ -703,17 +737,37 @@ export async function runRollingHorizonDispatch({
         dischargeEfficiency: oneWayEff,
         selfDischargePerHour,
       });
-      act = safeAct;
-      netWithBatt = real.loadKw - real.genKw + act.actualPowerKw;
-      mitigatedEmergency = true;
-      emergencyMitigations += 1;
-    }
 
-    socPct = act.nextSocPct;
-    const imp = Math.max(0, netWithBatt);
-    const surplus = Math.max(0, -netWithBatt);
-    const exp = Math.min(surplus, effectiveMaxExport);
-    const curt = Math.max(0, surplus - exp);
+      // Safe corrective recourse: if realized net load deviates and breaches maxGridImportKw,
+      // attempt bounded emergency battery discharge within BMS limits before flagging a violation.
+      netWithBatt = real.loadKw - real.genKw + act.actualPowerKw;
+      if (Number.isFinite(effectiveMaxImport) && netWithBatt > effectiveMaxImport + 1e-3) {
+        const excessImportKw = netWithBatt - effectiveMaxImport;
+        const emergencyReqKw = clamp(act.actualPowerKw - excessImportKw, -maxDischargeKw, maxChargeKw);
+        const safeAct = stepBatteryState({
+          socPct,
+          energyCapacityKwh: capacityKwh,
+          ratedPowerKw: Math.max(maxChargeKw, maxDischargeKw),
+          requestedNetKw: emergencyReqKw,
+          dtHours: 1,
+          minSocPct,
+          maxSocPct,
+          chargeEfficiency: oneWayEff,
+          dischargeEfficiency: oneWayEff,
+          selfDischargePerHour,
+        });
+        act = safeAct;
+        netWithBatt = real.loadKw - real.genKw + act.actualPowerKw;
+        mitigatedEmergency = true;
+        emergencyMitigations += 1;
+      }
+
+      socPct = act.nextSocPct;
+      imp = Math.max(0, netWithBatt);
+      const surplus = Math.max(0, -netWithBatt);
+      exp = Math.min(surplus, effectiveMaxExport);
+      curt = Math.max(0, surplus - exp);
+    }
 
     if (Number.isFinite(effectiveMaxImport) && imp > effectiveMaxImport + 1e-3) {
       realizedGridViolations.push({
@@ -784,6 +838,7 @@ export async function runRollingHorizonDispatch({
     realizedGridViolationCount: realizedGridViolations.length,
     realizedGridViolations,
     emergencyMitigations,
+    ...(enableSymmetricSafetyGuard ? { safetyGuard: { enabled: true, ...summarizeSafetyGuardMetrics(guardSteps) } } : {}),
     totalSolveMs: round(totalSolveMs, 1),
     meanSolveMsPerStep: round(totalSolveMs / Math.max(1, N), 2),
     reserveEnergyKwh,
@@ -852,6 +907,7 @@ export async function runDbStorageOptimization(db, params = {}) {
   const terminalSocTargetPct = params.terminalSocTargetPct === undefined || params.terminalSocTargetPct === null || params.terminalSocTargetPct === ''
     ? initialSocPct
     : Number(params.terminalSocTargetPct);
+  const enableSymmetricSafetyGuard = Boolean(params.enableSymmetricSafetyGuard);
   if (!Number.isFinite(terminalSocTargetPct) || terminalSocTargetPct < minSocPct || terminalSocTargetPct > maxSocPct) {
     throw new AppError(
       400,
@@ -957,6 +1013,7 @@ export async function runDbStorageOptimization(db, params = {}) {
     terminalSocTargetPct,
     enforceNoSimultaneous,
     reserveEnergyKwh,
+    enableSymmetricSafetyGuard,
   };
 
   // 2. Causal Forecast-Aware Rolling MILP:
@@ -1156,6 +1213,7 @@ export async function runDbStorageOptimization(db, params = {}) {
       demandChargePerKwMonth: settings.demandChargePerKwMonth,
       reserveEnergyKwh,
       enforceNoSimultaneous,
+      enableSymmetricSafetyGuard,
       currency: settings.currency,
       currencySymbol: settings.currencySymbol,
     },

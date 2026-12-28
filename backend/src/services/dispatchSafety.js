@@ -155,87 +155,132 @@ export function buildCausalElevationBiasCorrectedSeries({
 }
 
 /**
- * Closed-loop Real-Time Export-Cap & BMS Safety Guard.
+ * Closed-loop Symmetric Real-Time Grid (Import + Export) & BMS Safety Guard (Phase 7B).
  *
- * Executes at timestamp t given the open-loop planned battery power
- * (`plannedBattKw > 0` = charge from PV/grid, `< 0` = discharge to grid)
- * and the actual realized PV generation `realizedPvKw`.
+ * Executes causally at timestamp t given the open-loop planned battery action
+ * (`plannedChargeKw`, `plannedDischargeKw`), realized PV generation `realizedPvKw`,
+ * and realized site load `realizedLoadKw` (default 0 for PV+BESS export sites).
  *
  * Control priority:
- *  1. Respect BMS SoC bounds, C-rate, round-trip efficiency, and self-discharge.
- *  2. If `realizedPvKw + dischargeToGridKw > exportCapKw`:
- *     - First clip battery discharge to available export headroom `max(0, exportCapKw - realizedPvKw)`.
- *     - If `preferAbsorbExcessPv` and `realizedPvKw > exportCapKw`, absorb excess PV into battery
- *       charge up to BMS charge headroom before curtailing the remainder.
- *  3. Guarantee `exportedKw <= exportCapKw + 1e-6` (`0` export-cap violations!).
+ *  1. Strictly enforce BMS SoC bounds, asymmetric/symmetric charge & discharge power limits,
+ *     round-trip efficiency, self-discharge, and mutual exclusion (no simultaneous chg/dis).
+ *  2. Export-cap protection (`netToGrid = pv - load + dis - ch <= exportCapKw`):
+ *     - First clip planned discharge down to available export headroom.
+ *     - If `preferAbsorbExcessPv` and `pv - load - ch > exportCapKw`, absorb excess PV into
+ *       battery charge up to BMS headroom before curtailing the remainder.
+ *  3. Import-cap protection (`netFromGrid = load - pv + ch - dis <= importCapKw`):
+ *     - First clip planned charging down to available import headroom.
+ *     - If `preferEmergencyDischarge` and `load - pv - dis > importCapKw`, apply bounded
+ *       emergency discharge up to BMS headroom.
+ *  4. Report unmitigated excess honestly if physical generation/load exceeds both grid cap
+ *     and maximum feasible BMS action.
  */
-export function applyRealTimeExportSafetyGuard({
+export function applyRealTimeGridSafetyGuard({
   energyKwh,
-  plannedChargeKw,
-  plannedDischargeKw,
-  realizedPvKw,
-  exportCapKw,
+  plannedChargeKw = 0,
+  plannedDischargeKw = 0,
+  realizedPvKw = 0,
+  realizedLoadKw = 0,
+  exportCapKw = Infinity,
+  importCapKw = Infinity,
   batteryCfg,
   dtHours = 1,
   preferAbsorbExcessPv = true,
+  preferEmergencyDischarge = true,
 }) {
   const pv = Math.max(0, Number.isFinite(realizedPvKw) ? realizedPvKw : 0);
+  const load = Math.max(0, Number.isFinite(realizedLoadKw) ? realizedLoadKw : 0);
+  const effExportCap = exportCapKw === null || exportCapKw === undefined ? Infinity : Number(exportCapKw);
+  const effImportCap = importCapKw === null || importCapKw === undefined ? Infinity : Number(importCapKw);
   const minE = (batteryCfg.minSocPct / 100) * batteryCfg.capacityKwh;
   const maxE = (batteryCfg.maxSocPct / 100) * batteryCfg.capacityKwh;
   const etaCh = Math.sqrt(batteryCfg.roundTripEfficiency);
   const etaDis = Math.sqrt(batteryCfg.roundTripEfficiency);
+  const maxChRating = batteryCfg.maxChargeKw ?? batteryCfg.maxPowerKw;
+  const maxDisRating = batteryCfg.maxDischargeKw ?? batteryCfg.maxPowerKw;
   const retain = 1 - (batteryCfg.selfDischargePerHour || 0) * dtHours;
   const retainedE = Math.max(0, energyKwh * retain);
 
-  // Maximum physically feasible charge/discharge power this step
   const maxChargeBySoc = Math.max(0, (maxE - retainedE) / (etaCh * dtHours));
   const maxDisBySoc = Math.max(0, ((retainedE - minE) * etaDis) / dtHours);
-  const maxChKw = Math.min(batteryCfg.maxPowerKw, maxChargeBySoc);
-  const maxDisKw = Math.min(batteryCfg.maxPowerKw, maxDisBySoc);
+  const maxChKw = Math.min(maxChRating, maxChargeBySoc);
+  const maxDisKw = Math.min(maxDisRating, maxDisBySoc);
 
-  let chKw = clamp(plannedChargeKw || 0, 0, maxChKw);
-  let disKw = clamp(plannedDischargeKw || 0, 0, maxDisKw);
-  // Enforce strict mutual exclusion
+  let chKw = clamp(Number.isFinite(plannedChargeKw) ? plannedChargeKw : 0, 0, maxChKw);
+  let disKw = clamp(Number.isFinite(plannedDischargeKw) ? plannedDischargeKw : 0, 0, maxDisKw);
   if (chKw > 0 && disKw > 0) {
     if (chKw >= disKw) disKw = 0;
     else chKw = 0;
   }
 
-  let unguardedExportKw = Math.max(0, pv + disKw - chKw);
-  const wasViolation = unguardedExportKw > exportCapKw + 1e-6;
+  const unguardedExportKw = Math.max(0, pv - load + disKw - chKw);
+  const unguardedImportKw = Math.max(0, load - pv + chKw - disKw);
+  const wasUnguardedExportViolation = Number.isFinite(effExportCap) && unguardedExportKw > effExportCap + 1e-6;
+  const wasUnguardedImportViolation = Number.isFinite(effImportCap) && unguardedImportKw > effImportCap + 1e-6;
+
   let clippedDischargeKw = 0;
   let absorbedExcessKw = 0;
+  let clippedChargeKw = 0;
+  let emergencyDischargeKw = 0;
 
-  if (pv + disKw - chKw > exportCapKw) {
+  // --- EXPORT-CAP GUARD ---
+  if (Number.isFinite(effExportCap) && pv - load + disKw - chKw > effExportCap) {
     if (disKw > 0) {
-      const allowedDis = Math.max(0, exportCapKw - pv);
+      const allowedDis = Math.max(0, effExportCap - (pv - load) + chKw);
       const nextDis = Math.min(disKw, allowedDis);
       clippedDischargeKw = disKw - nextDis;
       disKw = nextDis;
     }
-    if (preferAbsorbExcessPv && pv - chKw > exportCapKw) {
-      const excessAboveCap = pv - chKw - exportCapKw;
+    if (preferAbsorbExcessPv && pv - load - chKw > effExportCap && disKw <= 1e-9) {
+      const excessAboveCap = pv - load - chKw - effExportCap;
       const extraHeadroom = Math.max(0, maxChKw - chKw);
       const absorb = Math.min(excessAboveCap, extraHeadroom);
-      if (absorb > 0 && disKw === 0) {
+      if (absorb > 0) {
         chKw += absorb;
         absorbedExcessKw = absorb;
       }
     }
   }
 
-  const netBeforeCurtail = pv + disKw - chKw;
-  const curtailKw = Math.max(0, netBeforeCurtail - exportCapKw);
-  const exportedKw = Math.max(0, Math.min(exportCapKw, netBeforeCurtail));
-  const gridImportKw = Math.max(0, chKw - pv - disKw);
+  // --- IMPORT-CAP GUARD ---
+  if (Number.isFinite(effImportCap) && load - pv + chKw - disKw > effImportCap) {
+    if (chKw > 0) {
+      const allowedCh = Math.max(0, effImportCap - (load - pv) + disKw);
+      const nextCh = Math.min(chKw, allowedCh);
+      clippedChargeKw = chKw - nextCh;
+      chKw = nextCh;
+    }
+    if (preferEmergencyDischarge && load - pv - disKw > effImportCap && chKw <= 1e-9) {
+      const excessImport = load - pv - disKw - effImportCap;
+      const extraDisHeadroom = Math.max(0, maxDisKw - disKw);
+      const emDis = Math.min(excessImport, extraDisHeadroom);
+      if (emDis > 0) {
+        disKw += emDis;
+        emergencyDischargeKw = emDis;
+      }
+    }
+  }
 
-  // Update battery energy consistently via shared physics step when available
+  // Final mutual exclusion guard against floating-point edge dust
+  if (chKw > 1e-9 && disKw > 1e-9) {
+    if (chKw >= disKw) disKw = 0;
+    else chKw = 0;
+  }
+
+  const netToGrid = pv - load + disKw - chKw;
+  const curtailKw = Number.isFinite(effExportCap) ? Math.max(0, netToGrid - effExportCap) : 0;
+  const exportedKw = Number.isFinite(effExportCap) ? Math.max(0, Math.min(effExportCap, netToGrid)) : Math.max(0, netToGrid);
+  const gridImportKw = Math.max(0, -netToGrid);
+  const unmitigatedImportExcessKw = Number.isFinite(effImportCap) ? Math.max(0, gridImportKw - effImportCap) : 0;
+
+  const isExportViolationAfterGuard = Number.isFinite(effExportCap) && exportedKw > effExportCap + 1e-6;
+  const isImportViolationAfterGuard = Number.isFinite(effImportCap) && gridImportKw > effImportCap + 1e-6;
+
   const nextEnergyKwh = clamp(
     retainedE + (chKw * etaCh - disKw / etaDis) * dtHours,
-    minE - 1e-9,
-    maxE + 1e-9
+    minE,
+    maxE
   );
-  const boundedNextE = clamp(nextEnergyKwh, minE, maxE);
 
   return {
     chargeKw: round(chKw, 6),
@@ -245,34 +290,78 @@ export function applyRealTimeExportSafetyGuard({
     gridImportKw: round(gridImportKw, 6),
     clippedDischargeKw: round(clippedDischargeKw, 6),
     absorbedExcessKw: round(absorbedExcessKw, 6),
-    wasUnguardedViolation: wasViolation,
-    isViolationAfterGuard: exportedKw > exportCapKw + 1e-6,
-    nextEnergyKwh: boundedNextE,
+    clippedChargeKw: round(clippedChargeKw, 6),
+    emergencyDischargeKw: round(emergencyDischargeKw, 6),
+    unmitigatedImportExcessKw: round(unmitigatedImportExcessKw, 6),
+    wasUnguardedExportViolation,
+    wasUnguardedImportViolation,
+    wasUnguardedViolation: wasUnguardedExportViolation || wasUnguardedImportViolation,
+    isExportViolationAfterGuard,
+    isImportViolationAfterGuard,
+    isViolationAfterGuard: isExportViolationAfterGuard || isImportViolationAfterGuard,
+    nextEnergyKwh,
   };
 }
 
 /**
- * Summarize guard intervention metrics across a realized dispatch timeline.
+ * Backward-compatible export-only wrapper delegating to `applyRealTimeGridSafetyGuard`.
+ */
+export function applyRealTimeExportSafetyGuard(args) {
+  return applyRealTimeGridSafetyGuard({
+    ...args,
+    realizedLoadKw: args.realizedLoadKw ?? 0,
+    importCapKw: args.importCapKw ?? Infinity,
+  });
+}
+
+/**
+ * Summarize symmetric guard intervention metrics across a realized dispatch timeline.
  */
 export function summarizeSafetyGuardMetrics(steps) {
   let unguardedViolations = 0;
+  let unguardedExportViolations = 0;
+  let unguardedImportViolations = 0;
   let guardedViolations = 0;
+  let guardedExportViolations = 0;
+  let guardedImportViolations = 0;
   let clippedDischargeKwh = 0;
+  let clippedChargeKwh = 0;
   let absorbedExcessKwh = 0;
+  let emergencyDischargeKwh = 0;
   let curtailedKwh = 0;
+  let unmitigatedImportExcessKwh = 0;
+
   for (const s of steps) {
-    if (s.wasUnguardedViolation) unguardedViolations += 1;
-    if (s.isViolationAfterGuard) guardedViolations += 1;
+    const expU = s.wasUnguardedExportViolation ?? s.wasUnguardedViolation ?? false;
+    const impU = s.wasUnguardedImportViolation ?? false;
+    const expG = s.isExportViolationAfterGuard ?? s.isViolationAfterGuard ?? false;
+    const impG = s.isImportViolationAfterGuard ?? false;
+    if (expU) unguardedExportViolations += 1;
+    if (impU) unguardedImportViolations += 1;
+    if (expU || impU) unguardedViolations += 1;
+    if (expG) guardedExportViolations += 1;
+    if (impG) guardedImportViolations += 1;
+    if (expG || impG) guardedViolations += 1;
     clippedDischargeKwh += s.clippedDischargeKw || 0;
+    clippedChargeKwh += s.clippedChargeKw || 0;
     absorbedExcessKwh += s.absorbedExcessKw || 0;
+    emergencyDischargeKwh += s.emergencyDischargeKw || 0;
     curtailedKwh += s.curtailKw || 0;
+    unmitigatedImportExcessKwh += s.unmitigatedImportExcessKw || 0;
   }
   return {
     unguardedViolations,
+    unguardedExportViolations,
+    unguardedImportViolations,
     guardedViolations,
+    guardedExportViolations,
+    guardedImportViolations,
     clippedDischargeKwh: round(clippedDischargeKwh, 2),
+    clippedChargeKwh: round(clippedChargeKwh, 2),
     absorbedExcessKwh: round(absorbedExcessKwh, 2),
+    emergencyDischargeKwh: round(emergencyDischargeKwh, 2),
     curtailedKwh: round(curtailedKwh, 2),
+    unmitigatedImportExcessKwh: round(unmitigatedImportExcessKwh, 2),
   };
 }
 

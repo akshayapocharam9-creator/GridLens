@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
+import { createGridLensApp } from '../backend/src/server.js';
 import {
   applyPhysicsEnvelopeClamp,
   applyRealTimeExportSafetyGuard,
+  applyRealTimeGridSafetyGuard,
   buildCausalElevationBiasCorrectedSeries,
   computeClearSkyGhiEnvelopeWm2,
   computePhysicalPvUpperBoundKw,
@@ -161,4 +166,146 @@ test('real-time export safety guard eliminates export-cap violations, clips disc
   assert.equal(summary.unguardedViolations, 3);
   assert.equal(summary.guardedViolations, 0);
   assert.ok(Math.abs(summary.absorbedExcessKwh + summary.curtailedKwh - 270) < 0.02);
+});
+
+test('symmetric import + export safety guard clips charging, applies emergency discharge, and reports unmitigated load honestly', () => {
+  const batteryCfg = {
+    capacityKwh: 2000,
+    maxChargeKw: 500,
+    maxDischargeKw: 500,
+    minSocPct: 15,
+    maxSocPct: 95,
+    roundTripEfficiency: 0.90,
+    selfDischargePerHour: 0.0001,
+  };
+
+  // Case A (PVDAQ 2107 2 MWh regression): planned 500 kW charge at PV=0 with 300 kW import cap -> clip to 300 kW!
+  const impClip = applyRealTimeGridSafetyGuard({
+    energyKwh: 1000,
+    plannedChargeKw: 500,
+    plannedDischargeKw: 0,
+    realizedPvKw: 0,
+    realizedLoadKw: 0,
+    exportCapKw: 500,
+    importCapKw: 300,
+    batteryCfg,
+  });
+  assert.equal(impClip.wasUnguardedImportViolation, true);
+  assert.equal(impClip.isImportViolationAfterGuard, false);
+  assert.equal(impClip.isViolationAfterGuard, false);
+  assert.equal(impClip.chargeKw, 300);
+  assert.equal(impClip.clippedChargeKw, 200);
+  assert.equal(impClip.gridImportKw, 300);
+
+  // Case B: High realized load (650 kW) with PV=100 kW and 300 kW import cap -> emergency discharge 250 kW
+  const emDis = applyRealTimeGridSafetyGuard({
+    energyKwh: 1000,
+    plannedChargeKw: 100,
+    plannedDischargeKw: 0,
+    realizedPvKw: 100,
+    realizedLoadKw: 650,
+    exportCapKw: 500,
+    importCapKw: 300,
+    batteryCfg,
+  });
+  assert.equal(emDis.wasUnguardedImportViolation, true);
+  assert.equal(emDis.isImportViolationAfterGuard, false);
+  assert.equal(emDis.chargeKw, 0);
+  assert.equal(emDis.clippedChargeKw, 100);
+  assert.equal(emDis.dischargeKw, 250);
+  assert.equal(emDis.emergencyDischargeKw, 250);
+  assert.equal(emDis.gridImportKw, 300);
+
+  // Case C: Extreme load (1000 kW) + battery at minSoC (300 kWh) -> honestly report unmitigated import excess
+  const unmit = applyRealTimeGridSafetyGuard({
+    energyKwh: 300,
+    plannedChargeKw: 0,
+    plannedDischargeKw: 0,
+    realizedPvKw: 0,
+    realizedLoadKw: 1000,
+    exportCapKw: 500,
+    importCapKw: 300,
+    batteryCfg,
+  });
+  assert.equal(unmit.isImportViolationAfterGuard, true);
+  assert.ok(unmit.unmitigatedImportExcessKw > 699, 'Must report exact unmitigated import excess when BMS is depleted');
+  assert.equal(unmit.nextEnergyKwh, 300, 'Must never violate BMS minSocPct');
+
+  // Case D: Simultaneous tight caps + mutual exclusion + null/Infinity limits safe
+  const openLim = applyRealTimeGridSafetyGuard({
+    energyKwh: 1000,
+    plannedChargeKw: 400,
+    plannedDischargeKw: 200,
+    realizedPvKw: 50,
+    realizedLoadKw: 20,
+    exportCapKw: null,
+    importCapKw: undefined,
+    batteryCfg,
+  });
+  assert.equal(openLim.chargeKw, 400);
+  assert.equal(openLim.dischargeKw, 0, 'Mutual exclusion must hold');
+  assert.equal(openLim.isViolationAfterGuard, false);
+
+  const summary = summarizeSafetyGuardMetrics([impClip, emDis, unmit, openLim]);
+  assert.equal(summary.unguardedImportViolations, 3);
+  assert.equal(summary.guardedImportViolations, 1);
+  assert.equal(summary.guardedExportViolations, 0);
+  assert.equal(summary.clippedChargeKwh, 300);
+  assert.equal(summary.emergencyDischargeKwh, 250);
+});
+
+test('POST /api/storage/optimize backward compatibility & Phase 7B safety guard toggle + reliability summary', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gridlens-p7b-'));
+  const app = createGridLensApp({
+    env: { DB_PATH: path.join(dir, 'test.db'), WEATHER_API_ENABLED: 'false', LOG_LEVEL: 'error' },
+    seedHours: 168,
+  });
+  const { url } = await app.listen(0, '127.0.0.1');
+
+  try {
+    // 1. Default (toggle omitted) -> backward-compatible, no safetyGuard field attached
+    const baseRes = await fetch(`${url}/api/storage/optimize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ windowHours: 48, batteryCapacityKwh: 120, maxPowerKw: 40 }),
+    });
+    assert.equal(baseRes.status, 200);
+    const baseJson = await baseRes.json();
+    assert.equal(baseJson.config.enableSymmetricSafetyGuard, false);
+    assert.equal(baseJson.rollingForecastMilp.safetyGuard, undefined);
+    assert.equal(baseJson.rollingForecastMilp.isOracleDiagnostic, false);
+
+    // 2. Toggle enabled -> symmetric safety guard enforced & metrics returned
+    const guardedRes = await fetch(`${url}/api/storage/optimize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        windowHours: 48,
+        batteryCapacityKwh: 120,
+        maxPowerKw: 40,
+        maxGridImportKw: 120,
+        maxGridExportKw: 50,
+        enableSymmetricSafetyGuard: true,
+      }),
+    });
+    assert.equal(guardedRes.status, 200);
+    const guardedJson = await guardedRes.json();
+    assert.equal(guardedJson.config.enableSymmetricSafetyGuard, true);
+    assert.equal(guardedJson.rollingForecastMilp.safetyGuard.enabled, true);
+    assert.equal(guardedJson.rollingForecastMilp.safetyGuard.guardedExportViolations, 0);
+    assert.equal(guardedJson.rollingForecastMilp.isOracleDiagnostic, false);
+
+    // 3. Reliability overview surfaces dispatchSafetyBenchmark with zero path/raw-row leakage
+    const relRes = await fetch(`${url}/api/reliability/overview`);
+    assert.equal(relRes.status, 200);
+    const relText = await relRes.text();
+    assert.equal(relText.includes('OneDrive'), false);
+    assert.equal(relText.includes('C:\\'), false);
+    const relJson = JSON.parse(relText);
+    assert.ok(relJson.researchBenchmarks.dispatchSafetyBenchmark);
+    assert.equal(relJson.researchBenchmarks.rawDataExposed, false);
+  } finally {
+    await app.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

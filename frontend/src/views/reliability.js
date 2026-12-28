@@ -47,6 +47,7 @@ export async function renderReliability(root) {
     const rb = overview.researchBenchmarks || {};
     const calRows = rb.calibrationMatrix || [];
     const driftComp = rb.driftComparison || [];
+    const safetyBench = rb.dispatchSafetyBenchmark || null;
     const detEntries = Object.entries(drift.predictionErrorDrift?.detectors || {});
 
     const fleetCards = assets.map((a) => `
@@ -310,6 +311,52 @@ export async function renderReliability(root) {
           </table>
         </div>
       </section>
+
+      ${safetyBench ? `
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Phase 7B: Symmetric Import + Export Safety Guard (Real-World Benchmark)</h2>
+              <p class="card-desc">
+                Research benchmark only (${escapeHtml(safetyBench.phase)} · 1,152h / 48 paired UTC days per site). Causal closed-loop guard enforces both grid import and export caps with BMS bounds.
+              </p>
+            </div>
+            <span class="badge ${safetyBench.isSymmetricGuard ? 'badge-ok' : 'badge-warn'}">
+              ${safetyBench.isSymmetricGuard ? 'Symmetric Import + Export Guard' : 'Export-Only Guard'}
+            </span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Scenario</th>
+                  <th>Strategy</th>
+                  <th class="num">Unguarded Net / Viol</th>
+                  <th class="num">Guarded Net / Viol</th>
+                  <th class="num">Exp / Imp Viol</th>
+                  <th class="num">Curtail (kWh)</th>
+                  <th class="num">Δ vs Naive (Holm adjP)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${safetyBench.scenarios.flatMap((sc) =>
+                  sc.rows.map((r) => `
+                    <tr>
+                      <td class="mono" style="font-size:11.5px;">${escapeHtml(sc.scenario)}</td>
+                      <td class="mono" style="font-size:11.5px;">${escapeHtml(r.strategyId)}</td>
+                      <td class="num">$${fmtNum(r.unguardedNetUsd, 2)} / ${r.unguardedViolations ?? '—'}</td>
+                      <td class="num"><strong>$${fmtNum(r.guardedNetUsd, 2)}</strong> / <span class="badge ${r.guardedViolations === 0 ? 'badge-ok' : 'badge-warn'}">${r.guardedViolations ?? '—'}</span></td>
+                      <td class="num">${r.guardedExportViolations ?? '—'} / ${r.guardedImportViolations ?? '—'}</td>
+                      <td class="num">${fmtNum(r.curtailedKwh, 1)}</td>
+                      <td class="num">${r.deltaVsNaiveUsd !== null ? `${r.deltaVsNaiveUsd >= 0 ? '+' : ''}$${fmtNum(r.deltaVsNaiveUsd, 2)} (${r.holmAdjP !== null ? fmtNum(r.holmAdjP, 4) : 'n/a'})` : 'REF'}</td>
+                    </tr>
+                  `)
+                ).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ` : ''}
 
       <section class="card">
         <div class="card-header">

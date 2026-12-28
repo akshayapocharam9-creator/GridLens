@@ -374,6 +374,8 @@ export function evaluateAdaptationEligibility(rows) {
 export function loadResearchShadowBenchmarks() {
   const s2e = safeReadJson('data/benchmarks/phase6d_stage2e_multisite_results.json');
   const s2f = safeReadJson('data/benchmarks/phase6d_stage2f_results.json');
+  const p7b = safeReadJson('data/benchmarks/phase7b_symmetric_safety_results.json');
+  const p7 = p7b || safeReadJson('data/benchmarks/phase7_dispatch_safety_results.json');
 
   const calibrationMatrix = [];
   if (s2e?.adaptiveCalibration?.pvdaq_2107) {
@@ -470,6 +472,40 @@ export function loadResearchShadowBenchmarks() {
         }))
     : [];
 
+  const dispatchSafetyBenchmark = p7?.scenarios
+    ? {
+        phase: p7.phase || '7B-SymmetricGuard',
+        isSymmetricGuard: Boolean(p7b),
+        scenarios: Object.entries(p7.scenarios).map(([name, sc]) => ({
+          scenario: name,
+          hours: sc.hours,
+          oracleNetValueUsd: sc.oracleNetValueUsd,
+          rows: Object.keys(sc.guarded || {}).map((sid) => {
+            const ug = sc.unguarded?.[sid] || {};
+            const gd = sc.guarded?.[sid] || {};
+            const sg = gd.safetyGuard || {};
+            const st = sc.statsGuardedVsNaive?.[sid] || null;
+            return {
+              strategyId: sid,
+              unguardedNetUsd: ug.netValueUsd ?? null,
+              unguardedViolations: ug.violations ?? null,
+              guardedNetUsd: gd.netValueUsd ?? null,
+              guardedViolations: gd.violations ?? null,
+              guardedExportViolations: sg.guardedExportViolations ?? sg.guardedViolations ?? null,
+              guardedImportViolations: sg.guardedImportViolations ?? null,
+              curtailedKwh: sg.curtailedKwh ?? 0,
+              absorbedExcessKwh: sg.absorbedExcessKwh ?? 0,
+              clippedChargeKwh: sg.clippedChargeKwh ?? 0,
+              clippedDischargeKwh: sg.clippedDischargeKwh ?? 0,
+              emergencyDischargeKwh: sg.emergencyDischargeKwh ?? 0,
+              deltaVsNaiveUsd: st?.deltaVsNaiveUsd ?? null,
+              holmAdjP: st?.wxHolmAdjP ?? null,
+            };
+          }),
+        })),
+      }
+    : null;
+
   return {
     available: Boolean(s2e && s2f),
     strictlySeparateSites: true,
@@ -478,6 +514,7 @@ export function loadResearchShadowBenchmarks() {
     driftComparison,
     crossSiteAdaptation,
     dispatchEvidence,
+    dispatchSafetyBenchmark,
   };
 }
 

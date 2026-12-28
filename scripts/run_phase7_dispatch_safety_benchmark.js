@@ -21,7 +21,7 @@ import { computeSolarPosition } from '../backend/src/services/solarPhysics.js';
 import { diagnoseForecastDispatchLink } from '../backend/src/services/dispatchReliability.js';
 import {
   applyPhysicsEnvelopeClamp,
-  applyRealTimeExportSafetyGuard,
+  applyRealTimeGridSafetyGuard,
   buildCausalElevationBiasCorrectedSeries,
   summarizeSafetyGuardMetrics,
 } from '../backend/src/services/dispatchSafety.js';
@@ -217,6 +217,8 @@ async function runScenario({ name, site, trCf, vaCf, teRows, bess }) {
 
   const batteryCfg = {
     capacityKwh: bess.capacityKwh,
+    maxChargeKw: bess.maxChargeKw,
+    maxDischargeKw: bess.maxDischargeKw,
     maxPowerKw: bess.maxChargeKw,
     minSocPct: bess.minSocPct,
     maxSocPct: bess.maxSocPct,
@@ -272,15 +274,18 @@ async function runScenario({ name, site, trCf, vaCf, teRows, bess }) {
           // Match exact Stage 2F violation definition (imp > maxGridImportKw or realized discharge+pv > cap)
           if (sur > site.exportCapKw + 1e-3 || imp > bess.maxGridImportKw + 1e-3) viol += 1;
         } else {
-          const g = applyRealTimeExportSafetyGuard({
+          const g = applyRealTimeGridSafetyGuard({
             energyKwh,
             plannedChargeKw: reqCh,
             plannedDischargeKw: reqDis,
             realizedPvKw: realizedSteps[t].genKw,
+            realizedLoadKw: 0,
             exportCapKw: site.exportCapKw,
+            importCapKw: bess.maxGridImportKw,
             batteryCfg,
             dtHours: 1,
             preferAbsorbExcessPv: true,
+            preferEmergencyDischarge: true,
           });
           guardSteps.push(g);
           energyKwh = g.nextEnergyKwh;
@@ -289,7 +294,7 @@ async function runScenario({ name, site, trCf, vaCf, teRows, bess }) {
           imp = g.gridImportKw;
           curt = g.curtailKw;
           throughput = g.chargeKw + g.dischargeKw;
-          if (g.isViolationAfterGuard || imp > bess.maxGridImportKw + 1e-3) viol += 1;
+          if (g.isViolationAfterGuard || exp > site.exportCapKw + 1e-3 || imp > bess.maxGridImportKw + 1e-3) viol += 1;
         }
 
         if (imp > pk) pk = imp;
@@ -419,15 +424,15 @@ for (const sName of selectedNames) {
 }
 
 const out = {
-  schemaVersion: '1.0.0',
-  phase: '7-Stage2H',
+  schemaVersion: '1.1.0',
+  phase: '7B-SymmetricGuard',
   generatedAt: new Date().toISOString(),
   projectIdentity: 'Integration of AI and IoT for Smart Renewable Energy Management',
   scenarios: scenariosOut,
 };
 out.elapsedSeconds = round2((performance.now() - t0) / 1000);
 
-const outPath = path.resolve(argOut || 'data/benchmarks/phase7_dispatch_safety_results.json');
+const outPath = path.resolve(argOut || 'data/benchmarks/phase7b_symmetric_safety_results.json');
 fs.writeFileSync(outPath, JSON.stringify(out, null, 2));
 
 console.log(`\nDone in ${out.elapsedSeconds}s -> ${outPath}`);
