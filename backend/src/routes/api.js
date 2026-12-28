@@ -10,6 +10,10 @@ import {
   requireString,
 } from '../http/validate.js';
 import { computeFleetOverview, getAssetQualityAudit } from '../services/analytics.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { REPO_ROOT } from '../config.js';
+import { assessFleetPredictiveMaintenance, computeMultiAssetIntelligence } from '../services/predictiveMaintenance.js';
 import {
   SESSION_COOKIE_NAME,
   authenticateUser,
@@ -416,6 +420,53 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
   // ---------------- REAL-WORLD BENCHMARKS (READ-ONLY) ----------------
   router.get('/api/benchmarks', ({ sendJson }) => {
     sendJson(200, loadRealBenchmarksSummary());
+  });
+
+  // ---------------- PHASE 8: PREDICTIVE MAINTENANCE & MULTI-ASSET INTELLIGENCE (ADVISORY ONLY) ----------------
+  function loadPhase8Json() {
+    const full = path.join(REPO_ROOT, 'data/benchmarks/phase8_forecast_pdm_results.json');
+    if (!fs.existsSync(full)) return null;
+    try {
+      return JSON.parse(fs.readFileSync(full, 'utf8'));
+    } catch {
+      return null;
+    }
+  }
+
+  router.get('/api/intelligence/maintenance', ({ query, sendJson }) => {
+    const windowHours = parseSafeInt(query.hours, 168, { min: 24, max: 720 });
+    const pdm = assessFleetPredictiveMaintenance(db, { windowHours });
+    const multiAsset = computeMultiAssetIntelligence(db, { windowHours });
+    const p8 = loadPhase8Json();
+    sendJson(200, {
+      advisoryOnly: true,
+      isVerifiedFailurePrediction: false,
+      predictiveMaintenance: pdm,
+      multiAsset,
+      kelmarshScadaValidation: p8?.wind?.scadaPredictiveMaintenance || null,
+    });
+  });
+
+  router.get('/api/intelligence/forecast-benchmarks', ({ sendJson }) => {
+    const p8 = loadPhase8Json();
+    if (!p8) {
+      sendJson(404, { error: { code: 'BENCHMARK_UNAVAILABLE', message: 'Phase 8 benchmark artifact not found' } });
+      return;
+    }
+    sendJson(200, {
+      schemaVersion: p8.schemaVersion,
+      phase: p8.phase,
+      generatedAt: p8.generatedAt,
+      rawDataExposed: false,
+      autoPromoted: false,
+      wind: {
+        siteId: p8.wind.siteId,
+        doi: p8.wind.doi,
+        ratedCapacityKw: p8.wind.ratedCapacityKw,
+        horizons: p8.wind.horizons,
+      },
+      solar: p8.solar,
+    });
   });
 
   // ---------------- PHASE 6D STAGE 2G: RELIABILITY & SHADOW MONITORING (ADVISORY ONLY) ----------------

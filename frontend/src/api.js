@@ -71,6 +71,8 @@ export const api = {
   simulateTick: () => request('/api/simulator/tick', { method: 'POST' }),
   weather: (hours = 48) => request(`/api/weather?hours=${encodeURIComponent(hours)}`),
   benchmarks: () => request('/api/benchmarks'),
+  intelligenceMaintenance: (hours = 168) => request(`/api/intelligence/maintenance?hours=${encodeURIComponent(hours)}`),
+  intelligenceForecastBenchmarks: () => request('/api/intelligence/forecast-benchmarks'),
   reliabilityOverview: () => request('/api/reliability/overview'),
   reliabilityDrift: ({ assetId, normalization = 'standardized_baseline', windowHours = 72, baselineHours = 96, persist = false }) =>
     request(`/api/reliability/drift?assetId=${encodeURIComponent(assetId)}&normalization=${encodeURIComponent(normalization)}&windowHours=${encodeURIComponent(windowHours)}&baselineHours=${encodeURIComponent(baselineHours)}&persist=${persist ? '1' : '0'}`),

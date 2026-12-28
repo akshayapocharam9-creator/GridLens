@@ -101,9 +101,10 @@ function renderBenchmarkCard(track, accentClass) {
 }
 
 export async function renderForecast(root) {
-  const [{ assets }, benchData] = await Promise.all([
+  const [{ assets }, benchData, p8Bench] = await Promise.all([
     api.assets(),
     api.benchmarks().catch(() => null),
+    api.intelligenceForecastBenchmarks().catch(() => null),
   ]);
   const forecastable = assets.filter((a) => a.type !== 'battery');
   if (!forecastable.some((a) => a.id === state.forecastAssetId) && forecastable.length) {
@@ -283,6 +284,58 @@ export async function renderForecast(root) {
       ` : `
         <section class="card"><div class="empty-state">Real-world benchmark results unavailable from /api/benchmarks.</div></section>
       `}
+
+      ${p8Bench ? `
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Phase 8: Multi-Horizon Direct Forecasting (Ridge vs. GBR vs. Ensemble)</h2>
+              <p class="card-desc">
+                Purged chronological train/val/test splits · Zero future weather oracle · Conformal 90% PICP from validation residuals · Not auto-promoted.
+              </p>
+            </div>
+            <span class="badge badge-warn">Research Shadow (NOT Operational)</span>
+          </div>
+          ${[['Kelmarsh WT1 2017 (Wind, 2,050 kW)', p8Bench.wind], ['NREL PVDAQ 2107 GFS (Solar, 893 kW DC)', p8Bench.solar]].map(([title, track]) => `
+            <h3 style="margin:12px 0 8px;font-size:14px;">${escapeHtml(title)} <span class="mono" style="font-size:11px;color:var(--text-muted);">DOI ${escapeHtml(track.doi)}</span></h3>
+            <div class="table-wrap" style="margin-bottom:8px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Horizon</th>
+                    <th>Model</th>
+                    <th class="num">RMSE (kW)</th>
+                    <th class="num">MAE (kW)</th>
+                    <th class="num">Skill vs Naive</th>
+                    <th class="num">PICP 90%</th>
+                    <th class="num">Mean Width</th>
+                    <th class="num">Holm adjP</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${Object.values(track.horizons || {}).flatMap((hv) =>
+                    Object.entries(hv.models || {}).map(([mid, mv]) => {
+                      const st = hv.statsVsNaiveDailySe?.[mid];
+                      return `
+                        <tr>
+                          <td class="mono">${hv.horizonHours}h</td>
+                          <td class="mono" style="font-size:11.5px;">${escapeHtml(mid)}</td>
+                          <td class="num"><strong>${fmtNum(mv.rmseKw, 2)}</strong></td>
+                          <td class="num">${fmtNum(mv.maeKw, 2)}</td>
+                          <td class="num">${fmtNum(mv.skillVsNaive, 4)}</td>
+                          <td class="num">${fmtNum(mv.picp90Pct, 1)}%</td>
+                          <td class="num">${fmtNum(mv.meanWidthKw, 1)} kW</td>
+                          <td class="num">${st ? `${fmtNum(st.holmAdjP, 4)}${st.rejectAt05 ? ' ★' : ''}` : 'REF'}</td>
+                        </tr>
+                      `;
+                    })
+                  ).join('')}
+                </tbody>
+              </table>
+            </div>
+          `).join('')}
+        </section>
+      ` : ''}
     `;
 
     root.querySelector('#fc-controls')?.addEventListener('submit', (e) => {

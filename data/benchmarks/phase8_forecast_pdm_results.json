@@ -1,0 +1,633 @@
+{
+  "schemaVersion": "1.0.0",
+  "phase": "8-AdvancedForecast-PdM",
+  "generatedAt": "2026-12-28T09:01:53.483Z",
+  "elapsedSeconds": 4.53,
+  "projectIdentity": "Integration of AI and IoT for Smart Renewable Energy Management",
+  "rawDataExposed": false,
+  "autoPromoted": false,
+  "wind": {
+    "siteId": "kelmarsh_wt1_2017",
+    "doi": "10.5281/zenodo.16807551",
+    "ratedCapacityKw": 2050,
+    "horizons": {
+      "1h": {
+        "horizonHours": 1,
+        "trainSamples": 5070,
+        "valSamples": 1666,
+        "testSamples": 1665,
+        "valTunedGbrWeight": 0.45,
+        "baselineNaiveRmseKw": 772.62,
+        "models": {
+          "seasonal_naive_24h": {
+            "samples": 1665,
+            "rmseKw": 772.62,
+            "maeKw": 599.02,
+            "biasKw": -9.91,
+            "skillVsNaive": 0,
+            "picp90Pct": 83.1,
+            "meanWidthKw": 1598.7
+          },
+          "persistence_h": {
+            "samples": 1665,
+            "rmseKw": 246.54,
+            "maeKw": 172.38,
+            "biasKw": -1.52,
+            "skillVsNaive": 0.6809,
+            "picp90Pct": 82.5,
+            "meanWidthKw": 560.1
+          },
+          "ridge_direct": {
+            "samples": 1665,
+            "rmseKw": 242.15,
+            "maeKw": 176.26,
+            "biasKw": -15.92,
+            "skillVsNaive": 0.6866,
+            "picp90Pct": 83.7,
+            "meanWidthKw": 589.6
+          },
+          "gbr_direct": {
+            "samples": 1665,
+            "rmseKw": 243.44,
+            "maeKw": 177.33,
+            "biasKw": -23.75,
+            "skillVsNaive": 0.6849,
+            "picp90Pct": 83.8,
+            "meanWidthKw": 590.2
+          },
+          "ensemble_ridge_gbr": {
+            "samples": 1665,
+            "rmseKw": 241.96,
+            "maeKw": 176.1,
+            "biasKw": -19.48,
+            "skillVsNaive": 0.6868,
+            "picp90Pct": 83.5,
+            "meanWidthKw": 583.9
+          }
+        },
+        "statsVsNaiveDailySe": {
+          "ridge_direct": {
+            "wxP": 0,
+            "holmAdjP": 0,
+            "rejectAt05": true
+          },
+          "gbr_direct": {
+            "wxP": 0,
+            "holmAdjP": 0,
+            "rejectAt05": true
+          },
+          "ensemble_ridge_gbr": {
+            "wxP": 0,
+            "holmAdjP": 0,
+            "rejectAt05": true
+          }
+        }
+      },
+      "6h": {
+        "horizonHours": 6,
+        "trainSamples": 5024,
+        "valSamples": 1646,
+        "testSamples": 1645,
+        "valTunedGbrWeight": 0.6,
+        "baselineNaiveRmseKw": 770.01,
+        "models": {
+          "seasonal_naive_24h": {
+            "samples": 1645,
+            "rmseKw": 770.01,
+            "maeKw": 596.42,
+            "biasKw": -19.23,
+            "skillVsNaive": 0,
+            "picp90Pct": 83.3,
+            "meanWidthKw": 1599.7
+          },
+          "persistence_h": {
+            "samples": 1645,
+            "rmseKw": 518.61,
+            "maeKw": 382.99,
+            "biasKw": -4.04,
+            "skillVsNaive": 0.3265,
+            "picp90Pct": 81.5,
+            "meanWidthKw": 1105.1
+          },
+          "ridge_direct": {
+            "samples": 1645,
+            "rmseKw": 481.86,
+            "maeKw": 382.23,
+            "biasKw": -66.35,
+            "skillVsNaive": 0.3742,
+            "picp90Pct": 82.4,
+            "meanWidthKw": 1185.7
+          },
+          "gbr_direct": {
+            "samples": 1645,
+            "rmseKw": 483.2,
+            "maeKw": 387.54,
+            "biasKw": -50.03,
+            "skillVsNaive": 0.3725,
+            "picp90Pct": 82.4,
+            "meanWidthKw": 1207.8
+          },
+          "ensemble_ridge_gbr": {
+            "samples": 1645,
+            "rmseKw": 481.4,
+            "maeKw": 384.04,
+            "biasKw": -56.56,
+            "skillVsNaive": 0.3748,
+            "picp90Pct": 82.1,
+            "meanWidthKw": 1197.2
+          }
+        },
+        "statsVsNaiveDailySe": {
+          "ridge_direct": {
+            "wxP": 0,
+            "holmAdjP": 0,
+            "rejectAt05": true
+          },
+          "gbr_direct": {
+            "wxP": 0,
+            "holmAdjP": 0,
+            "rejectAt05": true
+          },
+          "ensemble_ridge_gbr": {
+            "wxP": 0,
+            "holmAdjP": 0,
+            "rejectAt05": true
+          }
+        }
+      },
+      "24h": {
+        "horizonHours": 24,
+        "trainSamples": 5021,
+        "valSamples": 1627,
+        "testSamples": 1626,
+        "valTunedGbrWeight": 0.55,
+        "baselineNaiveRmseKw": 763.89,
+        "models": {
+          "seasonal_naive_24h": {
+            "samples": 1626,
+            "rmseKw": 763.89,
+            "maeKw": 590.12,
+            "biasKw": -5.41,
+            "skillVsNaive": 0,
+            "picp90Pct": 84.3,
+            "meanWidthKw": 1608.6
+          },
+          "persistence_h": {
+            "samples": 1626,
+            "rmseKw": 763.89,
+            "maeKw": 590.12,
+            "biasKw": -5.41,
+            "skillVsNaive": 0,
+            "picp90Pct": 84.3,
+            "meanWidthKw": 1608.6
+          },
+          "ridge_direct": {
+            "samples": 1626,
+            "rmseKw": 626.43,
+            "maeKw": 503.12,
+            "biasKw": -154.15,
+            "skillVsNaive": 0.18,
+            "picp90Pct": 88.1,
+            "meanWidthKw": 1679.5
+          },
+          "gbr_direct": {
+            "samples": 1626,
+            "rmseKw": 632.71,
+            "maeKw": 518.44,
+            "biasKw": -133.06,
+            "skillVsNaive": 0.1717,
+            "picp90Pct": 85,
+            "meanWidthKw": 1671.3
+          },
+          "ensemble_ridge_gbr": {
+            "samples": 1626,
+            "rmseKw": 626.14,
+            "maeKw": 508.53,
+            "biasKw": -142.55,
+            "skillVsNaive": 0.1803,
+            "picp90Pct": 86,
+            "meanWidthKw": 1662.5
+          }
+        },
+        "statsVsNaiveDailySe": {
+          "ridge_direct": {
+            "wxP": 0.000012,
+            "holmAdjP": 0.000036,
+            "rejectAt05": true
+          },
+          "gbr_direct": {
+            "wxP": 0.000298,
+            "holmAdjP": 0.000298,
+            "rejectAt05": true
+          },
+          "ensemble_ridge_gbr": {
+            "wxP": 0.00005,
+            "holmAdjP": 0.0001,
+            "rejectAt05": true
+          }
+        }
+      }
+    },
+    "scadaPredictiveMaintenance": {
+      "sufficientData": true,
+      "isVerifiedFailurePrediction": false,
+      "classification": "anomaly_detection_against_scada_stops",
+      "trainSamples": 4325,
+      "evalSamples": 4325,
+      "evalFromUtc": "2017-07-04T15:00:00Z",
+      "evalToUtc": "2017-12-31T23:00:00Z",
+      "baselineNacelleRiseC": -2.24,
+      "anomalyCounts": {
+        "underperfAnomalies": 12,
+        "thermalAnomalies": 0,
+        "pitchAnomalies": 16,
+        "totalFlaggedHours": 18,
+        "recordedStopHours": 53
+      },
+      "stopEventAlignment": {
+        "tp": 17,
+        "fp": 1,
+        "fn": 36,
+        "tn": 4271,
+        "precision": 0.9444,
+        "recall": 0.3208,
+        "f1": 0.4789
+      },
+      "residualDegradationTrend": {
+        "sufficientData": true,
+        "samples": 3548,
+        "slopePerStep": 0.03038,
+        "totalChange": 107.73,
+        "mannKendallZ": 4.096,
+        "pValue": 0.00004,
+        "direction": "increasing",
+        "significant": true
+      },
+      "nacelleThermalTrend": {
+        "sufficientData": true,
+        "samples": 3596,
+        "slopePerStep": 0.00005,
+        "totalChange": 0.181,
+        "mannKendallZ": 0.837,
+        "pValue": 0.40263,
+        "direction": "stable",
+        "significant": false
+      },
+      "sampleFlaggedEvents": [
+        {
+          "ts": "2017-07-20T07:00:00Z",
+          "windMs": 5.61,
+          "powerKw": 312.3,
+          "expectedKw": 308.6,
+          "powerZ": 0.04,
+          "nacelleRiseZ": -0.25,
+          "flags": [
+            "abnormal_pitch_feather"
+          ],
+          "actualStop": true
+        },
+        {
+          "ts": "2017-08-01T10:00:00Z",
+          "windMs": 8.29,
+          "powerKw": 772.3,
+          "expectedKw": 1159.9,
+          "powerZ": -2.66,
+          "nacelleRiseZ": -0.37,
+          "flags": [
+            "abnormal_pitch_feather"
+          ],
+          "actualStop": true
+        },
+        {
+          "ts": "2017-08-17T07:00:00Z",
+          "windMs": 6.68,
+          "powerKw": 132.9,
+          "expectedKw": 532.1,
+          "powerZ": -3.72,
+          "nacelleRiseZ": 1.05,
+          "flags": [
+            "power_curve_deficit",
+            "abnormal_pitch_feather"
+          ],
+          "actualStop": true
+        },
+        {
+          "ts": "2017-08-17T08:00:00Z",
+          "windMs": 5.66,
+          "powerKw": -0.8,
+          "expectedKw": 308.6,
+          "powerZ": -3.77,
+          "nacelleRiseZ": 1.45,
+          "flags": [
+            "power_curve_deficit",
+            "abnormal_pitch_feather"
+          ],
+          "actualStop": true
+        },
+        {
+          "ts": "2017-08-17T09:00:00Z",
+          "windMs": 8.03,
+          "powerKw": -0.5,
+          "expectedKw": 1159.9,
+          "powerZ": -7.95,
+          "nacelleRiseZ": 1.22,
+          "flags": [
+            "power_curve_deficit",
+            "abnormal_pitch_feather"
+          ],
+          "actualStop": true
+        },
+        {
+          "ts": "2017-08-17T10:00:00Z",
+          "windMs": 8.8,
+          "powerKw": -0.6,
+          "expectedKw": 1159.9,
+          "powerZ": -7.95,
+          "nacelleRiseZ": 0.15,
+          "flags": [
+            "power_curve_deficit",
+            "abnormal_pitch_feather"
+          ],
+          "actualStop": true
+        },
+        {
+          "ts": "2017-08-17T11:00:00Z",
+          "windMs": 9.22,
+          "powerKw": -0.7,
+          "expectedKw": 1505.1,
+          "powerZ": -11.62,
+          "nacelleRiseZ": 0.31,
+          "flags": [
+            "power_curve_deficit",
+            "abnormal_pitch_feather"
+          ],
+          "actualStop": true
+        },
+        {
+          "ts": "2017-08-17T12:00:00Z",
+          "windMs": 10.12,
+          "powerKw": -3.9,
+          "expectedKw": 1778.3,
+          "powerZ": -16.89,
+          "nacelleRiseZ": -0.06,
+          "flags": [
+            "power_curve_deficit",
+            "abnormal_pitch_feather"
+          ],
+          "actualStop": true
+        },
+        {
+          "ts": "2017-08-17T13:00:00Z",
+          "windMs": 10.9,
+          "powerKw": -0.7,
+          "expectedKw": 1778.3,
+          "powerZ": -16.86,
+          "nacelleRiseZ": -0.77,
+          "flags": [
+            "power_curve_deficit",
+            "abnormal_pitch_feather"
+          ],
+          "actualStop": true
+        },
+        {
+          "ts": "2017-08-17T14:00:00Z",
+          "windMs": 11.22,
+          "powerKw": -1.1,
+          "expectedKw": 1972.5,
+          "powerZ": -24.07,
+          "nacelleRiseZ": -0.68,
+          "flags": [
+            "power_curve_deficit"
+          ],
+          "actualStop": true
+        }
+      ],
+      "honestNote": "High false-positive count vs stop hours reflects partial derates, curtailment, and yaw/icing losses that do not trigger full turbine stops — NOT confirmed mechanical failures."
+    }
+  },
+  "solar": {
+    "siteId": "pvdaq_2107",
+    "doi": "10.25984/1846021",
+    "dcCapacityKw": 893,
+    "acCapacityKw": 704.8,
+    "nwpModel": "gfs_seamless (previous_day1 causal)",
+    "horizons": {
+      "1h": {
+        "horizonHours": 1,
+        "trainSamples": 4315,
+        "valSamples": 1414,
+        "testSamples": 1153,
+        "valTunedGbrWeight": 0.75,
+        "baselineNaiveRmseKw": 85.41,
+        "models": {
+          "seasonal_naive_24h": {
+            "samples": 1153,
+            "rmseKw": 85.41,
+            "maeKw": 30.65,
+            "biasKw": 1.73,
+            "skillVsNaive": 0,
+            "picp90Pct": 81.7,
+            "meanWidthKw": 37.9
+          },
+          "persistence_h": {
+            "samples": 1153,
+            "rmseKw": 82.45,
+            "maeKw": 47.9,
+            "biasKw": 0,
+            "skillVsNaive": 0.0346,
+            "picp90Pct": 88.6,
+            "meanWidthKw": 202.6
+          },
+          "ridge_direct": {
+            "samples": 1153,
+            "rmseKw": 70.61,
+            "maeKw": 33.57,
+            "biasKw": -20.18,
+            "skillVsNaive": 0.1732,
+            "picp90Pct": 74.1,
+            "meanWidthKw": 59.3
+          },
+          "gbr_direct": {
+            "samples": 1153,
+            "rmseKw": 65.29,
+            "maeKw": 28.82,
+            "biasKw": -5.38,
+            "skillVsNaive": 0.2356,
+            "picp90Pct": 79.8,
+            "meanWidthKw": 68.8
+          },
+          "ensemble_ridge_gbr": {
+            "samples": 1153,
+            "rmseKw": 64.92,
+            "maeKw": 28.37,
+            "biasKw": -9.08,
+            "skillVsNaive": 0.2398,
+            "picp90Pct": 77.8,
+            "meanWidthKw": 57.8
+          }
+        },
+        "statsVsNaiveDailySe": {
+          "ridge_direct": {
+            "wxP": 0.521132,
+            "holmAdjP": 0.521132,
+            "rejectAt05": false
+          },
+          "gbr_direct": {
+            "wxP": 0.14504,
+            "holmAdjP": 0.387828,
+            "rejectAt05": false
+          },
+          "ensemble_ridge_gbr": {
+            "wxP": 0.129276,
+            "holmAdjP": 0.387828,
+            "rejectAt05": false
+          }
+        }
+      },
+      "6h": {
+        "horizonHours": 6,
+        "trainSamples": 4315,
+        "valSamples": 1409,
+        "testSamples": 1148,
+        "valTunedGbrWeight": 0.75,
+        "baselineNaiveRmseKw": 85.6,
+        "models": {
+          "seasonal_naive_24h": {
+            "samples": 1148,
+            "rmseKw": 85.6,
+            "maeKw": 30.79,
+            "biasKw": 1.74,
+            "skillVsNaive": 0,
+            "picp90Pct": 81.6,
+            "meanWidthKw": 38
+          },
+          "persistence_h": {
+            "samples": 1148,
+            "rmseKw": 326.7,
+            "maeKw": 238.02,
+            "biasKw": 0,
+            "skillVsNaive": -2.8166,
+            "picp90Pct": 90.7,
+            "meanWidthKw": 610.4
+          },
+          "ridge_direct": {
+            "samples": 1148,
+            "rmseKw": 70.77,
+            "maeKw": 33.71,
+            "biasKw": -20.27,
+            "skillVsNaive": 0.1733,
+            "picp90Pct": 74,
+            "meanWidthKw": 59.4
+          },
+          "gbr_direct": {
+            "samples": 1148,
+            "rmseKw": 65.43,
+            "maeKw": 28.95,
+            "biasKw": -5.4,
+            "skillVsNaive": 0.2356,
+            "picp90Pct": 79.7,
+            "meanWidthKw": 68.9
+          },
+          "ensemble_ridge_gbr": {
+            "samples": 1148,
+            "rmseKw": 65.07,
+            "maeKw": 28.5,
+            "biasKw": -9.12,
+            "skillVsNaive": 0.2399,
+            "picp90Pct": 77.7,
+            "meanWidthKw": 57.9
+          }
+        },
+        "statsVsNaiveDailySe": {
+          "ridge_direct": {
+            "wxP": 0.521132,
+            "holmAdjP": 0.521132,
+            "rejectAt05": false
+          },
+          "gbr_direct": {
+            "wxP": 0.14504,
+            "holmAdjP": 0.387828,
+            "rejectAt05": false
+          },
+          "ensemble_ridge_gbr": {
+            "wxP": 0.129276,
+            "holmAdjP": 0.387828,
+            "rejectAt05": false
+          }
+        }
+      },
+      "24h": {
+        "horizonHours": 24,
+        "trainSamples": 4315,
+        "valSamples": 1391,
+        "testSamples": 1130,
+        "valTunedGbrWeight": 0.75,
+        "baselineNaiveRmseKw": 85.6,
+        "models": {
+          "seasonal_naive_24h": {
+            "samples": 1130,
+            "rmseKw": 85.6,
+            "maeKw": 30.34,
+            "biasKw": 0.91,
+            "skillVsNaive": 0,
+            "picp90Pct": 82.1,
+            "meanWidthKw": 38.3
+          },
+          "persistence_h": {
+            "samples": 1130,
+            "rmseKw": 85.6,
+            "maeKw": 30.34,
+            "biasKw": 0.91,
+            "skillVsNaive": 0,
+            "picp90Pct": 82.1,
+            "meanWidthKw": 38.3
+          },
+          "ridge_direct": {
+            "samples": 1130,
+            "rmseKw": 71.06,
+            "maeKw": 33.65,
+            "biasKw": -20.71,
+            "skillVsNaive": 0.1699,
+            "picp90Pct": 74.2,
+            "meanWidthKw": 59.3
+          },
+          "gbr_direct": {
+            "samples": 1130,
+            "rmseKw": 65.43,
+            "maeKw": 28.67,
+            "biasKw": -5.93,
+            "skillVsNaive": 0.2357,
+            "picp90Pct": 80,
+            "meanWidthKw": 68.8
+          },
+          "ensemble_ridge_gbr": {
+            "samples": 1130,
+            "rmseKw": 65.14,
+            "maeKw": 28.25,
+            "biasKw": -9.63,
+            "skillVsNaive": 0.2391,
+            "picp90Pct": 79.1,
+            "meanWidthKw": 59.1
+          }
+        },
+        "statsVsNaiveDailySe": {
+          "ridge_direct": {
+            "wxP": 0.651782,
+            "holmAdjP": 0.651782,
+            "rejectAt05": false
+          },
+          "gbr_direct": {
+            "wxP": 0.20344,
+            "holmAdjP": 0.61032,
+            "rejectAt05": false
+          },
+          "ensemble_ridge_gbr": {
+            "wxP": 0.210826,
+            "holmAdjP": 0.61032,
+            "rejectAt05": false
+          }
+        }
+      }
+    }
+  }
+}

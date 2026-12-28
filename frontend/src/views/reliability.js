@@ -31,12 +31,13 @@ export async function renderReliability(root) {
   async function loadAndRender({ persist = false } = {}) {
     root.innerHTML = `<div class="loading-state">Loading advisory reliability &amp; shadow evaluation…</div>`;
 
-    const [overview, drift, history, shadow, explanation] = await Promise.all([
+    const [overview, drift, history, shadow, explanation, intel] = await Promise.all([
       api.reliabilityOverview(),
       api.reliabilityDrift({ assetId: selectedAsset, normalization: selectedNorm, persist }),
       api.reliabilityDriftHistory({ assetId: selectedAsset, limit: 12 }),
       api.reliabilityShadow({ assetId: selectedAsset, persist }),
       api.reliabilityExplain(explainState),
+      api.intelligenceMaintenance(168).catch(() => null),
     ]);
 
     const assets = overview.fleetStatus || [];
@@ -430,6 +431,78 @@ export async function renderReliability(root) {
                 </tbody>
               </table>
             </div>
+          ` : ''}
+        </section>
+      ` : ''}
+
+      ${intel ? `
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Phase 8: Predictive Maintenance Risk &amp; Multi-Asset Intelligence</h2>
+              <p class="card-desc">
+                ${escapeHtml(intel.predictiveMaintenance?.disclaimer || 'Anomaly detection and risk scoring ONLY — NOT verified failure-time prediction.')}
+              </p>
+            </div>
+            <span class="badge badge-warn">Risk Scoring Only (Not Failure Prediction)</span>
+          </div>
+
+          <div class="grid-kpi" style="margin-bottom:14px;">
+            <div class="kpi-card solar">
+              <div class="kpi-label">Solar–Wind Complementarity</div>
+              <div class="kpi-value">${intel.multiAsset?.complementarityIndex !== null ? fmtNum(intel.multiAsset.complementarityIndex, 2) : '—'}</div>
+              <div class="kpi-foot">Pearson r = ${intel.multiAsset?.correlations?.solarVsWind?.r ?? '—'} (n=${intel.multiAsset?.correlations?.solarVsWind?.samples ?? 0})</div>
+            </div>
+            <div class="kpi-card ${intel.multiAsset?.pvPeerDivergence?.divergent ? 'crit' : 'ok'}">
+              <div class="kpi-label">PV Peer Consistency</div>
+              <div class="kpi-value" style="font-size:18px;">${intel.multiAsset?.pvPeerDivergence?.divergent ? 'Divergent' : 'Aligned'}</div>
+              <div class="kpi-foot">Mean CF diff: ${intel.multiAsset?.pvPeerDivergence?.meanCapacityFactorDiff !== null && intel.multiAsset?.pvPeerDivergence?.meanCapacityFactorDiff !== undefined ? `${fmtNum(intel.multiAsset.pvPeerDivergence.meanCapacityFactorDiff * 100, 1)}%` : '—'}</div>
+            </div>
+            <div class="kpi-card battery">
+              <div class="kpi-label">Highest Risk Asset (Demo)</div>
+              <div class="kpi-value" style="font-size:18px;">${escapeHtml(intel.predictiveMaintenance?.highestRiskAsset || '—')}</div>
+              <div class="kpi-foot">MAD outliers + MK trend + fault density</div>
+            </div>
+            ${intel.kelmarshScadaValidation?.sufficientData ? `
+              <div class="kpi-card wind">
+                <div class="kpi-label">Kelmarsh Real SCADA Alignment</div>
+                <div class="kpi-value">${fmtNum((intel.kelmarshScadaValidation.stopEventAlignment?.precision || 0) * 100, 1)}%<span class="kpi-unit">prec</span></div>
+                <div class="kpi-foot">TP ${intel.kelmarshScadaValidation.stopEventAlignment.tp} / FP ${intel.kelmarshScadaValidation.stopEventAlignment.fp} vs ${intel.kelmarshScadaValidation.anomalyCounts.recordedStopHours} real stop hrs</div>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="table-wrap" style="margin-bottom:12px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Asset</th>
+                  <th>Provenance</th>
+                  <th class="num">Risk Score</th>
+                  <th>Tier</th>
+                  <th>Explainable Factors</th>
+                  <th>Recommended Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${(intel.predictiveMaintenance?.assessments || []).map((a) => `
+                  <tr>
+                    <td><strong>${escapeHtml(a.assetId)}</strong><br><span style="font-size:11px;color:var(--text-muted);">${escapeHtml(a.type)}</span></td>
+                    <td><span class="badge badge-neutral">${escapeHtml((a.provenance || []).join(', '))}</span></td>
+                    <td class="num"><strong>${fmtNum(a.riskScore, 1)}</strong> / 100</td>
+                    <td><span class="badge ${a.riskTier === 'high' ? 'badge-critical' : a.riskTier === 'elevated' ? 'badge-warn' : a.riskTier === 'moderate' ? 'badge-info' : 'badge-ok'}">${escapeHtml(a.riskTier)}</span></td>
+                    <td class="admin-meta-cell">${escapeHtml((a.explainableFactors || []).join(' · '))}</td>
+                    <td class="admin-meta-cell">${escapeHtml(a.recommendation)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          ${(intel.multiAsset?.insights || []).length ? `
+            <ul class="note-list">
+              ${intel.multiAsset.insights.map((ins) => `<li>${escapeHtml(ins)}</li>`).join('')}
+            </ul>
           ` : ''}
         </section>
       ` : ''}
