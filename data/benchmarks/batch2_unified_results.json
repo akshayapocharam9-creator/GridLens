@@ -1,0 +1,793 @@
+{
+  "schemaVersion": "1.0.0",
+  "phase": "Batch2-8C-9-10",
+  "generatedAt": "2026-12-28T09:14:52.277Z",
+  "rawDataExposed": false,
+  "autoPromoted": false,
+  "operationalFallback": "seasonal_naive_24h",
+  "scientificCaveats": [
+    "Solar-wind diurnal complementarity compares SEPARATE physical sites (Kelmarsh UK vs PVDAQ CA/CO) and is strictly illustrative.",
+    "PVDAQ 9068 covers 2024-01 through 2025-04: Summer 2024 lies in train/validation, leaving 3 out-of-sample seasons (Autumn, Winter, Spring).",
+    "Kelmarsh SCADA anomaly validation measures agreement with historical stop events and is NOT a verified future failure-prediction model.",
+    "Global Holm-Bonferroni correction spans m = 8 paired block-strategy comparisons (4 site-season blocks x 2 candidates)."
+  ],
+  "trackA_advancedWindPdm": {
+    "sufficientData": true,
+    "isVerifiedFailurePrediction": false,
+    "classification": "multi_signal_scada_anomaly_and_sensor_health",
+    "trainSamples": 4325,
+    "evalSamples": 4325,
+    "evalFromUtc": "2017-07-04T15:00:00Z",
+    "evalToUtc": "2017-12-31T23:00:00Z",
+    "baselineNacelleRiseC": -2.24,
+    "metricsByMode": {
+      "high_precision": {
+        "tp": 23,
+        "fp": 17,
+        "fn": 30,
+        "tn": 4255,
+        "precision": 0.575,
+        "recall": 0.434,
+        "f1": 0.4946,
+        "fpr": 0.00398
+      },
+      "balanced_fusion": {
+        "tp": 23,
+        "fp": 17,
+        "fn": 30,
+        "tn": 4255,
+        "precision": 0.575,
+        "recall": 0.434,
+        "f1": 0.4946,
+        "fpr": 0.00398
+      },
+      "rotor_stall_only": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 46,
+        "tn": 4272,
+        "precision": 1,
+        "recall": 0.1321,
+        "f1": 0.2334,
+        "fpr": 0
+      },
+      "windy_zero_only": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 46,
+        "tn": 4272,
+        "precision": 1,
+        "recall": 0.1321,
+        "f1": 0.2334,
+        "fpr": 0
+      },
+      "pitch_feather_only": {
+        "tp": 22,
+        "fp": 17,
+        "fn": 31,
+        "tn": 4255,
+        "precision": 0.5641,
+        "recall": 0.4151,
+        "f1": 0.4783,
+        "fpr": 0.00398
+      }
+    },
+    "sensorHealth": {
+      "healthScore": 99.9,
+      "stuckAnemometerHours": 0,
+      "stuckPowerHours": 0,
+      "partialSampleHours": 4,
+      "warningEventHours": 37,
+      "partialSampleRatePct": 0.09
+    },
+    "degradationTrends": {
+      "powerCurveResidual": {
+        "sufficientData": true,
+        "samples": 3548,
+        "slopePerStep": 0.03038,
+        "totalChange": 107.73,
+        "mannKendallZ": 4.096,
+        "pValue": 0.00004,
+        "direction": "increasing",
+        "significant": true
+      },
+      "nacelleThermalRise": {
+        "sufficientData": true,
+        "samples": 3596,
+        "slopePerStep": 0.00005,
+        "totalChange": 0.181,
+        "mannKendallZ": 0.837,
+        "pValue": 0.40263,
+        "direction": "stable",
+        "significant": false
+      }
+    },
+    "recommendations": [
+      "Balanced fusion aligned 23/53 real stop hours (precision 57.5%, recall 43.4%, FPR 0.4%).",
+      "Nacelle thermal rise remains statistically stable (Δ=0.181°C, p=0.40263)."
+    ],
+    "sampleEvents": [
+      {
+        "ts": "2017-07-07T09:00:00Z",
+        "windMs": 3.66,
+        "powerKw": 44.9,
+        "rotorRpm": 6.5,
+        "pitchDeg": 10.78,
+        "triggers": [
+          "pitch_feathering"
+        ],
+        "actualStop": false
+      },
+      {
+        "ts": "2017-07-07T11:00:00Z",
+        "windMs": 3.85,
+        "powerKw": 56.8,
+        "rotorRpm": 6.63,
+        "pitchDeg": 10.25,
+        "triggers": [
+          "pitch_feathering"
+        ],
+        "actualStop": false
+      },
+      {
+        "ts": "2017-07-07T13:00:00Z",
+        "windMs": 4.46,
+        "powerKw": 127.5,
+        "rotorRpm": 7.11,
+        "pitchDeg": 10.2,
+        "triggers": [
+          "pitch_feathering"
+        ],
+        "actualStop": false
+      },
+      {
+        "ts": "2017-07-07T22:00:00Z",
+        "windMs": 4.4,
+        "powerKw": 145,
+        "rotorRpm": 6.77,
+        "pitchDeg": 12.27,
+        "triggers": [
+          "pitch_feathering"
+        ],
+        "actualStop": false
+      },
+      {
+        "ts": "2017-07-08T12:00:00Z",
+        "windMs": 3.53,
+        "powerKw": 52.3,
+        "rotorRpm": 6.6,
+        "pitchDeg": 10.03,
+        "triggers": [
+          "pitch_feathering"
+        ],
+        "actualStop": false
+      },
+      {
+        "ts": "2017-07-12T15:00:00Z",
+        "windMs": 3.61,
+        "powerKw": 69.6,
+        "rotorRpm": 6.47,
+        "pitchDeg": 11.96,
+        "triggers": [
+          "pitch_feathering"
+        ],
+        "actualStop": false
+      },
+      {
+        "ts": "2017-07-13T18:00:00Z",
+        "windMs": 3.63,
+        "powerKw": 67.7,
+        "rotorRpm": 6.36,
+        "pitchDeg": 11.64,
+        "triggers": [
+          "pitch_feathering"
+        ],
+        "actualStop": false
+      },
+      {
+        "ts": "2017-07-13T19:00:00Z",
+        "windMs": 3.95,
+        "powerKw": 79.5,
+        "rotorRpm": 5.63,
+        "pitchDeg": 16.19,
+        "triggers": [
+          "pitch_feathering"
+        ],
+        "actualStop": false
+      },
+      {
+        "ts": "2017-07-20T07:00:00Z",
+        "windMs": 5.61,
+        "powerKw": 312.3,
+        "rotorRpm": 8.38,
+        "pitchDeg": 15.71,
+        "triggers": [
+          "pitch_feathering"
+        ],
+        "actualStop": true
+      },
+      {
+        "ts": "2017-07-22T02:00:00Z",
+        "windMs": 3.96,
+        "powerKw": 102.2,
+        "rotorRpm": 6.86,
+        "pitchDeg": 10.23,
+        "triggers": [
+          "pitch_feathering"
+        ],
+        "actualStop": false
+      }
+    ],
+    "honestNote": "Validates anomaly detection against recorded SCADA stop events on a single turbine (Kelmarsh WT1 2017). Does NOT claim verified mechanical failure-time prediction."
+  },
+  "trackB_complementarity": {
+    "kelmarsh_vs_pvdaq2107": {
+      "strictlySeparateSites": true,
+      "note": "Illustrative diurnal profile comparison using normalized capacity factors from separate physical sites (Kelmarsh WT1 (UK) vs PVDAQ 2107 (CA fixed 25°S)). NOT a single co-located power plant.",
+      "windLabel": "Kelmarsh WT1 (UK)",
+      "solarLabel": "PVDAQ 2107 (CA fixed 25°S)",
+      "diurnalPearsonR": 0.7249,
+      "complementarityIndex": 0.275,
+      "varianceSmoothingPct": 46.2,
+      "nightHoursWithWindCfGe20Pct": "12/12",
+      "hourlyProfile": {
+        "windMeanCf": [
+          0.3216,
+          0.317,
+          0.3171,
+          0.3126,
+          0.3086,
+          0.3109,
+          0.3031,
+          0.3028,
+          0.3134,
+          0.3155,
+          0.324,
+          0.3354,
+          0.3349,
+          0.3375,
+          0.334,
+          0.3188,
+          0.3104,
+          0.3004,
+          0.2926,
+          0.3014,
+          0.3003,
+          0.2991,
+          0.3113,
+          0.3216
+        ],
+        "solarMeanCf": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.0052,
+          0.0501,
+          0.1837,
+          0.3468,
+          0.4777,
+          0.5673,
+          0.6021,
+          0.6009,
+          0.5578,
+          0.4786,
+          0.3533,
+          0.2053,
+          0.0685,
+          0.0096,
+          0.0006,
+          0,
+          0,
+          0
+        ],
+        "hybrid50_50MeanCf": [
+          0.1608,
+          0.1585,
+          0.1586,
+          0.1563,
+          0.1543,
+          0.1555,
+          0.1541,
+          0.1765,
+          0.2486,
+          0.3312,
+          0.4009,
+          0.4514,
+          0.4685,
+          0.4692,
+          0.4459,
+          0.3987,
+          0.3319,
+          0.2529,
+          0.1806,
+          0.1555,
+          0.1505,
+          0.1495,
+          0.1557,
+          0.1608
+        ]
+      }
+    },
+    "kelmarsh_vs_pvdaq9068": {
+      "strictlySeparateSites": true,
+      "note": "Illustrative diurnal profile comparison using normalized capacity factors from separate physical sites (Kelmarsh WT1 (UK) vs PVDAQ 9068 (CO 1-axis tracker)). NOT a single co-located power plant.",
+      "windLabel": "Kelmarsh WT1 (UK)",
+      "solarLabel": "PVDAQ 9068 (CO 1-axis tracker)",
+      "diurnalPearsonR": 0.6428,
+      "complementarityIndex": 0.357,
+      "varianceSmoothingPct": 46.3,
+      "nightHoursWithWindCfGe20Pct": "11/11",
+      "hourlyProfile": {
+        "windMeanCf": [
+          0.3216,
+          0.317,
+          0.3171,
+          0.3126,
+          0.3086,
+          0.3109,
+          0.3031,
+          0.3028,
+          0.3134,
+          0.3155,
+          0.324,
+          0.3354,
+          0.3349,
+          0.3375,
+          0.334,
+          0.3188,
+          0.3104,
+          0.3004,
+          0.2926,
+          0.3014,
+          0.3003,
+          0.2991,
+          0.3113,
+          0.3216
+        ],
+        "solarMeanCf": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.0003,
+          0.0267,
+          0.1561,
+          0.3564,
+          0.4639,
+          0.4994,
+          0.4981,
+          0.4981,
+          0.5021,
+          0.482,
+          0.4237,
+          0.3119,
+          0.2052,
+          0.1085,
+          0.0196,
+          0.0004,
+          0,
+          0,
+          0
+        ],
+        "hybrid50_50MeanCf": [
+          0.1608,
+          0.1585,
+          0.1586,
+          0.1563,
+          0.1543,
+          0.1556,
+          0.1649,
+          0.2295,
+          0.3349,
+          0.3897,
+          0.4117,
+          0.4167,
+          0.4165,
+          0.4198,
+          0.408,
+          0.3712,
+          0.3112,
+          0.2528,
+          0.2006,
+          0.1605,
+          0.1504,
+          0.1495,
+          0.1557,
+          0.1608
+        ]
+      }
+    }
+  },
+  "trackC_unifiedDispatch": {
+    "totalBlocks": 4,
+    "totalSafetyViolations": 0,
+    "globalHolmFamilySize": 8,
+    "modelsClearingBothGates": [],
+    "blocks": [
+      {
+        "block": "pvdaq_2107_autumn",
+        "siteId": "pvdaq_2107",
+        "hours": 1152,
+        "pairedDays": 48,
+        "oracleNetValueUsd": 16790.6,
+        "strategies": {
+          "seasonal_naive_24h": {
+            "netValueUsd": 16652.34,
+            "regretVsOracleUsd": 138.26,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 79,
+              "unguardedExportViolations": 76,
+              "unguardedImportViolations": 3,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 1764.8,
+              "clippedChargeKwh": 600,
+              "absorbedExcessKwh": 961.24,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          },
+          "ensemble_local_hour_ewma": {
+            "netValueUsd": 16681.4,
+            "regretVsOracleUsd": 109.2,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 102,
+              "unguardedExportViolations": 99,
+              "unguardedImportViolations": 3,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 1820.45,
+              "clippedChargeKwh": 600,
+              "absorbedExcessKwh": 1335.97,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          },
+          "aci_gated_ensemble_ewma": {
+            "netValueUsd": 16661.68,
+            "regretVsOracleUsd": 128.92,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 96,
+              "unguardedExportViolations": 93,
+              "unguardedImportViolations": 3,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 1710.89,
+              "clippedChargeKwh": 600,
+              "absorbedExcessKwh": 1378.31,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          }
+        },
+        "comparisons": [
+          {
+            "block": "pvdaq_2107_autumn",
+            "strategyId": "ensemble_local_hour_ewma",
+            "deltaVsNaiveUsd": 29.06,
+            "ac1": 0.1685,
+            "rawWxP": 0.241109,
+            "boot3dCi95": [
+              -2.45,
+              66.71
+            ],
+            "globalHolm8AdjP": 1
+          },
+          {
+            "block": "pvdaq_2107_autumn",
+            "strategyId": "aci_gated_ensemble_ewma",
+            "deltaVsNaiveUsd": 9.34,
+            "ac1": -0.1615,
+            "rawWxP": 0.254022,
+            "boot3dCi95": [
+              -5.12,
+              24.48
+            ],
+            "globalHolm8AdjP": 1
+          }
+        ]
+      },
+      {
+        "block": "pvdaq_9068_autumn",
+        "siteId": "pvdaq_9068",
+        "hours": 240,
+        "pairedDays": 10,
+        "oracleNetValueUsd": 8220.2,
+        "strategies": {
+          "seasonal_naive_24h": {
+            "netValueUsd": 7993.35,
+            "regretVsOracleUsd": 226.85,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 1,
+              "unguardedExportViolations": 1,
+              "unguardedImportViolations": 0,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 0,
+              "clippedChargeKwh": 0,
+              "absorbedExcessKwh": 25.13,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          },
+          "ensemble_local_hour_ewma": {
+            "netValueUsd": 8023.54,
+            "regretVsOracleUsd": 196.66,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 2,
+              "unguardedExportViolations": 2,
+              "unguardedImportViolations": 0,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 0,
+              "clippedChargeKwh": 0,
+              "absorbedExcessKwh": 37.43,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          },
+          "aci_gated_ensemble_ewma": {
+            "netValueUsd": 8009.71,
+            "regretVsOracleUsd": 210.49,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 2,
+              "unguardedExportViolations": 2,
+              "unguardedImportViolations": 0,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 0,
+              "clippedChargeKwh": 0,
+              "absorbedExcessKwh": 37.43,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          }
+        },
+        "comparisons": [
+          {
+            "block": "pvdaq_9068_autumn",
+            "strategyId": "ensemble_local_hour_ewma",
+            "deltaVsNaiveUsd": 30.19,
+            "ac1": -0.3814,
+            "rawWxP": 0.952765,
+            "boot3dCi95": [
+              -113.29,
+              157.31
+            ],
+            "globalHolm8AdjP": 1
+          },
+          {
+            "block": "pvdaq_9068_autumn",
+            "strategyId": "aci_gated_ensemble_ewma",
+            "deltaVsNaiveUsd": 16.36,
+            "ac1": -0.3975,
+            "rawWxP": 0.779435,
+            "boot3dCi95": [
+              -108.18,
+              133.74
+            ],
+            "globalHolm8AdjP": 1
+          }
+        ]
+      },
+      {
+        "block": "pvdaq_9068_winter",
+        "siteId": "pvdaq_9068",
+        "hours": 1152,
+        "pairedDays": 48,
+        "oracleNetValueUsd": 41073.46,
+        "strategies": {
+          "seasonal_naive_24h": {
+            "netValueUsd": 40254.01,
+            "regretVsOracleUsd": 819.45,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 3,
+              "unguardedExportViolations": 3,
+              "unguardedImportViolations": 0,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 0,
+              "clippedChargeKwh": 0,
+              "absorbedExcessKwh": 260.48,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          },
+          "ensemble_local_hour_ewma": {
+            "netValueUsd": 40274.08,
+            "regretVsOracleUsd": 799.38,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 5,
+              "unguardedExportViolations": 5,
+              "unguardedImportViolations": 0,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 0,
+              "clippedChargeKwh": 0,
+              "absorbedExcessKwh": 341.41,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          },
+          "aci_gated_ensemble_ewma": {
+            "netValueUsd": 40249.64,
+            "regretVsOracleUsd": 823.82,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 5,
+              "unguardedExportViolations": 5,
+              "unguardedImportViolations": 0,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 0,
+              "clippedChargeKwh": 0,
+              "absorbedExcessKwh": 341.41,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          }
+        },
+        "comparisons": [
+          {
+            "block": "pvdaq_9068_winter",
+            "strategyId": "ensemble_local_hour_ewma",
+            "deltaVsNaiveUsd": 20.07,
+            "ac1": -0.3367,
+            "rawWxP": 0.181832,
+            "boot3dCi95": [
+              -119.84,
+              158.2
+            ],
+            "globalHolm8AdjP": 1
+          },
+          {
+            "block": "pvdaq_9068_winter",
+            "strategyId": "aci_gated_ensemble_ewma",
+            "deltaVsNaiveUsd": -4.37,
+            "ac1": -0.301,
+            "rawWxP": 0.264657,
+            "boot3dCi95": [
+              -94.91,
+              82.49
+            ],
+            "globalHolm8AdjP": 1
+          }
+        ]
+      },
+      {
+        "block": "pvdaq_9068_spring",
+        "siteId": "pvdaq_9068",
+        "hours": 504,
+        "pairedDays": 21,
+        "oracleNetValueUsd": 42404.03,
+        "strategies": {
+          "seasonal_naive_24h": {
+            "netValueUsd": 41538.92,
+            "regretVsOracleUsd": 865.11,
+            "curtailmentKwh": 14108.75,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 124,
+              "unguardedExportViolations": 124,
+              "unguardedImportViolations": 0,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 16336.15,
+              "clippedChargeKwh": 0,
+              "absorbedExcessKwh": 35708.24,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 14108.75,
+              "unmitigatedImportExcessKwh": 0
+            }
+          },
+          "ensemble_local_hour_ewma": {
+            "netValueUsd": 42172.22,
+            "regretVsOracleUsd": 231.81,
+            "curtailmentKwh": 14461.57,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 133,
+              "unguardedExportViolations": 133,
+              "unguardedImportViolations": 0,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 11869.91,
+              "clippedChargeKwh": 0,
+              "absorbedExcessKwh": 42338.99,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 14461.57,
+              "unmitigatedImportExcessKwh": 0
+            }
+          },
+          "aci_gated_ensemble_ewma": {
+            "netValueUsd": 42204.24,
+            "regretVsOracleUsd": 199.79,
+            "curtailmentKwh": 13299.34,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 131,
+              "unguardedExportViolations": 131,
+              "unguardedImportViolations": 0,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 13803.22,
+              "clippedChargeKwh": 0,
+              "absorbedExcessKwh": 40661.53,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 13299.34,
+              "unmitigatedImportExcessKwh": 0
+            }
+          }
+        },
+        "comparisons": [
+          {
+            "block": "pvdaq_9068_spring",
+            "strategyId": "ensemble_local_hour_ewma",
+            "deltaVsNaiveUsd": 633.3,
+            "ac1": -0.1859,
+            "rawWxP": 0.192434,
+            "boot3dCi95": [
+              117.69,
+              1188.31
+            ],
+            "globalHolm8AdjP": 1
+          },
+          {
+            "block": "pvdaq_9068_spring",
+            "strategyId": "aci_gated_ensemble_ewma",
+            "deltaVsNaiveUsd": 665.32,
+            "ac1": -0.1989,
+            "rawWxP": 0.135357,
+            "boot3dCi95": [
+              158.38,
+              1218.1
+            ],
+            "globalHolm8AdjP": 1
+          }
+        ]
+      }
+    ]
+  }
+}

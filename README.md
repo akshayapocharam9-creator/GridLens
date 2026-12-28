@@ -41,7 +41,7 @@ flowchart LR
     ING["Sensor Validation &\nDedup Pipeline"]
     SVC["Domain Engines:\nPhysics · Solar Physics · Forecasting\nFaults · HiGHS MILP · Reports"]
     SHD["Advisory Shadow Layer:\nScale-Invariant Drift · ACI · Adaptation Gate\n4-Layer Decision Explanation"]
-    DB[("SQLite (WAL Mode)\nnode:sqlite · Migrations v1–v3")]
+    DB[("SQLite (WAL Mode)\nnode:sqlite · Migrations v1–v5")]
   end
 
   subgraph UI["Operator Web UI (Vanilla ES Modules, Zero CDN, Zero Build Step)"]
@@ -64,9 +64,9 @@ flowchart LR
 
 ---
 
-## Verified Research & Engineering Highlights (Phases 2–6D)
+## Verified Research & Engineering Highlights (Phases 2–10)
 
-- **Automated test suite:** **`75 / 75` tests passing** (`0` failed, `0` skipped, `~5.5 s` via `node --test`) across **23 test files** (`physics`, `ingestion`, `forecasting`, `lp_optimizer`, `phase6c_nwp_dispatch`, `phase6c_r2_hardening`, `solar_physics`, `solar_regimes`, `stage2c_r1_stats`, `stage2d_validation`, `drift_monitor`, `adaptive_calibration`, `scale_invariant_drift`, `cross_site_adaptation`, `dispatch_reliability`, `stage2g_integration`, `security_xss`, `api.integration`, and benchmark integrity checks).
+- **Automated test suite:** **`102 / 102` tests passing** (`0` failed, `0` skipped, `~6.2 s` via `node --test`) across **31 test files** covering physics, ingestion, forecasting, HiGHS MILP optimization, symmetric grid safety, seasonal dusk calibration, predictive maintenance, ACI, multi-asset coordination, RBAC/CSRF/admin hardening, XSS, and real-world benchmark integrity.
 - **Real-world public benchmarks (strictly separated sites; raw data git-ignored):**
   - **Wind:** Kelmarsh Wind Farm Turbine 1, 2017 (`DOI 10.5281/zenodo.16807551`)
   - **Solar Site 1:** NREL PVDAQ System `2107` — Arbuckle, CA (`893 kW DC`, fixed `25° S`, `DOI 10.25984/1846021`)
@@ -74,6 +74,12 @@ flowchart LR
 - **Adaptive Conformal Inference (Stage 2E, Gibbs & Candès 2021, `24h` causal lag):** Hit **`CALIBRATED_within_3pp_daylight`** on **`4 / 4`** site × NWP tracks (`87.9%–89.7%` vs `0 / 4` for static split conformal at `65.8%–95.1%`).
 - **Scale-Invariant Drift Detection (Stage 2F):** Eliminated fixed-kW alarm blow-up (`52 → 166 → 202` legacy alarms across `1 / 5 / 10 MW` → **`1` identical deduplicated episode** for CUSUM, normalized PH, EWMA, and scale ratio). On `4.7 MW PVDAQ 9068`, alarms dropped **`2,243 → 10` normalized PH episodes (`−99.6%`)**.
 - **Cross-Site Adaptation (Stage 2F):** Identified the physical cause of tracker ↔ fixed-tilt asymmetry (`2.28×` shoulder-hour `CF/GHI` ratio). Prior-anchored Ridge (`9068 → 2107`) recovered **`77.6%` of full-data skill in `7 days`** (`83.03 → 70.11 kW`) and **`98.7%` in `60 days`** (`65.94 kW` vs full `65.69 kW`).
+- **Phases 7–10 (Safety Guard, Multi-Season, PdM & Unified Dispatch):**
+  - **Symmetric Grid Safety Guard (Phase 7B):** Enforces both import and export caps with BMS limits (`0` export and `0` import violations across `12/12` Phase 7B and `4/4` Phase 10 site-season runs; opt-in toggle in `#storage`).
+  - **Multi-Season & Ensemble + Local-Hour EWMA + ACI (Phases 7C–8B):** On `PVDAQ 9068` (`4,975h`, Autumn/Winter/Spring), `ensemble_local_hour_ewma` achieved `419.53 kW` RMSE / `205.58 kW` MAE with `89.7%` ACI daylight PICP; `aci` calibrated `Ridge`, `GBR`, and `Ensemble` across both `PVDAQ 2107` and `9068`.
+  - **Multi-Signal Wind SCADA PdM & Sensor Health (Phase 8C):** Out-of-sample `Kelmarsh WT1 2017` evaluation (`4,325` hrs) achieved `100%` precision (`0%` FPR) on `rotor_stall` / `windy_zero`, and `57.5%` precision / **`43.4%` recall** (`0.4946` F1, `0.40%` FPR) with `balanced_fusion` (sensor health **`99.9 / 100`**). Strictly `isVerifiedFailurePrediction: false`.
+  - **Multi-Asset Coordination & Diurnal Complementarity (Phase 9):** Live SQLite coordination (`GET /api/intelligence/batch2`) computes self-consumption, ramp smoothing, battery–net-load correlation, and cross-asset anomalies; illustrative *separate-site* diurnal comparison (`Kelmarsh` UK vs `PVDAQ` CA/CO) reports `46.2%–46.3%` variance smoothing (`r = +0.64 to +0.72` due to UTC vs local alignment).
+  - **Unified Phase 10 Dispatch (`batch2_unified_results.json`):** `ensemble_local_hour_ewma` beat `seasonal_naive_24h` on `4/4` blocks (`+$29.06`, `+$30.19`, `+$20.07`, `+$633.30`; cumulative `+$712.62`, `0` violations); `aci_gated_ensemble_ewma` hit `+$665.32` in Spring. All global **Holm-8** adjusted p-values are `1.0` (`autoPromoted: false`).
 - **Honest Operational Boundary:** Neither physics-informed nor NWP-informed point forecasts delivered Holm-Bonferroni-significant MILP dispatch **wins** over `seasonal_naive_24h` across `PVDAQ 2107` or `PVDAQ 9068`. Accordingly, **GridLens keeps `seasonal_naive_24h` as its operational fallback**, keeps all new reliability/adaptation modules in **advisory/shadow mode only**, and issues **no physical battery control commands**.
 
 ---
@@ -89,7 +95,7 @@ npm install
 # 2. Optional: copy environment configuration
 cp .env.example .env
 
-# 3. Run the full automated test suite (75 tests)
+# 3. Run the full automated test suite (102 tests)
 npm test
 
 # 4. Seed (or reset) the 30-day multi-asset microgrid SQLite database

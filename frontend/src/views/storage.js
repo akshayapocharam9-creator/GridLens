@@ -418,6 +418,12 @@ export async function renderStorage(root) {
         </div>
         <div class="card">
           <div class="card-header"><h2>Forecast Assumptions &amp; Limitations</h2></div>
+          <div class="banner banner-info" style="margin-bottom:10px;">
+            <span>
+              <span class="badge badge-neutral" style="margin-right:6px;">Fallback: seasonal_naive_24h</span>
+              Experimental Phase 8–10 ensembles remain in advisory shadow mode (see <strong>AI Forecasting</strong> &amp; <strong>Reliability &amp; Shadow</strong>). The Phase 7B Symmetric Import/Export Safety Guard is opt-in above.
+            </span>
+          </div>
           <ul class="note-list">
             ${opt.economicAssumptions.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}
             <li>Operational MILP currently uses a causal 24h seasonal-naive forecast from past telemetry (not live NWP integration).</li>

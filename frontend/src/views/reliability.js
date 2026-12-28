@@ -31,13 +31,14 @@ export async function renderReliability(root) {
   async function loadAndRender({ persist = false } = {}) {
     root.innerHTML = `<div class="loading-state">Loading advisory reliability &amp; shadow evaluation…</div>`;
 
-    const [overview, drift, history, shadow, explanation, intel] = await Promise.all([
+    const [overview, drift, history, shadow, explanation, intel, batch2] = await Promise.all([
       api.reliabilityOverview(),
       api.reliabilityDrift({ assetId: selectedAsset, normalization: selectedNorm, persist }),
       api.reliabilityDriftHistory({ assetId: selectedAsset, limit: 12 }),
       api.reliabilityShadow({ assetId: selectedAsset, persist }),
       api.reliabilityExplain(explainState),
       api.intelligenceMaintenance(168).catch(() => null),
+      api.intelligenceBatch2(168).catch(() => null),
     ]);
 
     const assets = overview.fleetStatus || [];
@@ -502,6 +503,109 @@ export async function renderReliability(root) {
           ${(intel.multiAsset?.insights || []).length ? `
             <ul class="note-list">
               ${intel.multiAsset.insights.map((ins) => `<li>${escapeHtml(ins)}</li>`).join('')}
+            </ul>
+          ` : ''}
+        </section>
+      ` : ''}
+
+      ${batch2 ? `
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Batch 2 (Phases 8C &amp; 9): Wind SCADA PdM Fusion &amp; Multi-Asset Coordination</h2>
+              <p class="card-desc">
+                Multi-signal stop-event alignment on real Kelmarsh WT1 2017 SCADA plus live fleet coordination and separate-site solar–wind diurnal complementarity.
+              </p>
+            </div>
+            <span class="badge badge-warn">Advisory Only · Not Failure Prediction</span>
+          </div>
+
+          ${batch2.trackA_advancedWindPdm?.sufficientData ? `
+            <h3 style="margin:0 0 8px;font-size:14px;">Phase 8C: Kelmarsh WT1 Multi-Signal SCADA Anomaly Modes (n=${batch2.trackA_advancedWindPdm.evalSamples} eval hrs)</h3>
+            <div class="grid-kpi" style="margin-bottom:12px;">
+              <div class="kpi-card wind">
+                <div class="kpi-label">Balanced Fusion Recall / F1</div>
+                <div class="kpi-value">${fmtNum((batch2.trackA_advancedWindPdm.metricsByMode?.balanced_fusion?.recall || 0) * 100, 1)}%<span class="kpi-unit">F1 ${fmtNum((batch2.trackA_advancedWindPdm.metricsByMode?.balanced_fusion?.f1 || 0) * 100, 1)}%</span></div>
+                <div class="kpi-foot">Prec: ${fmtNum((batch2.trackA_advancedWindPdm.metricsByMode?.balanced_fusion?.precision || 0) * 100, 1)}% · FPR: ${fmtNum((batch2.trackA_advancedWindPdm.metricsByMode?.balanced_fusion?.fpr || 0) * 100, 2)}%</div>
+              </div>
+              <div class="kpi-card ok">
+                <div class="kpi-label">High-Precision Mode</div>
+                <div class="kpi-value">${fmtNum((batch2.trackA_advancedWindPdm.metricsByMode?.high_precision?.precision || 0) * 100, 1)}%<span class="kpi-unit">prec</span></div>
+                <div class="kpi-foot">Recall: ${fmtNum((batch2.trackA_advancedWindPdm.metricsByMode?.high_precision?.recall || 0) * 100, 1)}% · FPR: ${fmtNum((batch2.trackA_advancedWindPdm.metricsByMode?.high_precision?.fpr || 0) * 100, 2)}%</div>
+              </div>
+              <div class="kpi-card battery">
+                <div class="kpi-label">SCADA Sensor Health Score</div>
+                <div class="kpi-value">${fmtNum(batch2.trackA_advancedWindPdm.sensorHealth?.healthScore, 1)}<span class="kpi-unit">/ 100</span></div>
+                <div class="kpi-foot">Stuck wind: ${batch2.trackA_advancedWindPdm.sensorHealth?.stuckAnemometerHours ?? 0}h · Partial: ${fmtNum(batch2.trackA_advancedWindPdm.sensorHealth?.partialSampleRatePct, 2)}%</div>
+              </div>
+              ${batch2.liveFleetCoordination?.sufficientData ? `
+                <div class="kpi-card solar">
+                  <div class="kpi-label">Live Self-Consumption (Demo)</div>
+                  <div class="kpi-value">${fmtNum(batch2.liveFleetCoordination.coordination?.selfConsumptionPct, 1)}%</div>
+                  <div class="kpi-foot">Batt–NetLoad r=${batch2.liveFleetCoordination.coordination?.batteryVsNetLoadCorr ?? '—'} · Ramp: ${fmtNum(batch2.liveFleetCoordination.coordination?.meanGenRampKw, 1)}→${fmtNum(batch2.liveFleetCoordination.coordination?.meanNetRampKw, 1)} kW</div>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="table-wrap" style="margin-bottom:12px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Detector Mode</th>
+                    <th class="num">TP / FP / FN</th>
+                    <th class="num">Precision</th>
+                    <th class="num">Recall</th>
+                    <th class="num">F1</th>
+                    <th class="num">FPR</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${Object.entries(batch2.trackA_advancedWindPdm.metricsByMode || {}).map(([modeId, m]) => `
+                    <tr>
+                      <td class="mono" style="font-size:11.5px;">${escapeHtml(modeId)}</td>
+                      <td class="num">${m.tp} / ${m.fp} / ${m.fn}</td>
+                      <td class="num">${m.precision !== null ? `${fmtNum(m.precision * 100, 1)}%` : '—'}</td>
+                      <td class="num">${m.recall !== null ? `${fmtNum(m.recall * 100, 1)}%` : '—'}</td>
+                      <td class="num"><strong>${m.f1 !== null ? `${fmtNum(m.f1 * 100, 1)}%` : '—'}</strong></td>
+                      <td class="num">${m.fpr !== null ? `${fmtNum(m.fpr * 100, 2)}%` : '—'}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
+
+          ${batch2.trackB_complementarity ? `
+            <h3 style="margin:0 0 8px;font-size:14px;">Phase 9: Illustrative Diurnal Complementarity <span class="badge badge-neutral" style="font-weight:400;">Separate Physical Sites</span></h3>
+            <div class="table-wrap" style="margin-bottom:10px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Pair (Separate Sites)</th>
+                    <th class="num">Diurnal r</th>
+                    <th class="num">Complementarity</th>
+                    <th class="num">Variance Smoothing</th>
+                    <th class="num">Night Hrs Wind ≥ 20% CF</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${Object.values(batch2.trackB_complementarity).map((c) => `
+                    <tr>
+                      <td>${escapeHtml(c.windLabel)} + ${escapeHtml(c.solarLabel)}</td>
+                      <td class="num">${c.diurnalPearsonR ?? '—'}</td>
+                      <td class="num">${fmtNum(c.complementarityIndex, 3)}</td>
+                      <td class="num"><strong>${c.varianceSmoothingPct !== null ? `${fmtNum(c.varianceSmoothingPct, 1)}%` : '—'}</strong></td>
+                      <td class="num">${escapeHtml(c.nightHoursWithWindCfGe20Pct || '—')}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
+
+          ${[...(batch2.trackA_advancedWindPdm?.recommendations || []), ...(batch2.liveFleetCoordination?.insights || [])].length ? `
+            <ul class="note-list">
+              ${[...(batch2.trackA_advancedWindPdm?.recommendations || []), ...(batch2.liveFleetCoordination?.insights || [])].map((rec) => `<li>${escapeHtml(rec)}</li>`).join('')}
             </ul>
           ` : ''}
         </section>

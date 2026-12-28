@@ -101,11 +101,12 @@ function renderBenchmarkCard(track, accentClass) {
 }
 
 export async function renderForecast(root) {
-  const [{ assets }, benchData, p8Bench, p8bBench] = await Promise.all([
+  const [{ assets }, benchData, p8Bench, p8bBench, batch2] = await Promise.all([
     api.assets(),
     api.benchmarks().catch(() => null),
     api.intelligenceForecastBenchmarks().catch(() => null),
     api.intelligencePhase8b().catch(() => null),
+    api.intelligenceBatch2(168).catch(() => null),
   ]);
   const forecastable = assets.filter((a) => a.type !== 'battery');
   if (!forecastable.some((a) => a.id === state.forecastAssetId) && forecastable.length) {
@@ -388,6 +389,61 @@ export async function renderForecast(root) {
               </table>
             </div>
           `).join('')}
+        </section>
+      ` : ''}
+
+      ${batch2?.trackC_unifiedDispatch?.blocks?.length ? `
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Phase 10: Unified Forecast-to-Dispatch Benchmark (Ensemble + Local-Hour EWMA + Causal Skill-Gated)</h2>
+              <p class="card-desc">
+                4 site-season blocks (PVDAQ 2107 Autumn; PVDAQ 9068 Autumn, Winter, Spring) · Phase 7B Symmetric Import/Export Safety Guard ON ·
+                Total violations: <strong>${batch2.trackC_unifiedDispatch.totalSafetyViolations}</strong> · Global Holm-${batch2.trackC_unifiedDispatch.globalHolmFamilySize} adjusted.
+              </p>
+            </div>
+            <span class="badge ${(batch2.trackC_unifiedDispatch.modelsClearingBothGates || []).length ? 'badge-ok' : 'badge-warn'}">
+              ${(batch2.trackC_unifiedDispatch.modelsClearingBothGates || []).length ? 'Gate Cleared' : 'Fallback Retained (autoPromoted: false)'}
+            </span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Block (Hours / Days)</th>
+                  <th>Strategy</th>
+                  <th class="num">Oracle ($)</th>
+                  <th class="num">Net Value ($)</th>
+                  <th class="num">Δ vs Naive ($)</th>
+                  <th class="num">3d Boot CI95 ($)</th>
+                  <th class="num">Viol</th>
+                  <th class="num">Holm-${batch2.trackC_unifiedDispatch.globalHolmFamilySize} adjP</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${batch2.trackC_unifiedDispatch.blocks.flatMap((b) =>
+                  Object.entries(b.strategies || {}).map(([sid, st]) => {
+                    const cp = (b.comparisons || []).find((c) => c.strategyId === sid);
+                    return `
+                      <tr>
+                        <td class="mono" style="font-size:11.5px;">${escapeHtml(b.block)} (${b.hours}h / ${b.pairedDays}d)</td>
+                        <td class="mono" style="font-size:11.5px;">${escapeHtml(sid)}</td>
+                        <td class="num">$${fmtNum(b.oracleNetValueUsd, 2)}</td>
+                        <td class="num"><strong>$${fmtNum(st.netValueUsd, 2)}</strong></td>
+                        <td class="num">${cp ? `${cp.deltaVsNaiveUsd >= 0 ? '+' : ''}$${fmtNum(cp.deltaVsNaiveUsd, 2)}` : 'REF'}</td>
+                        <td class="num">${cp?.boot3dCi95 ? `[${fmtNum(cp.boot3dCi95[0], 2)}, ${fmtNum(cp.boot3dCi95[1], 2)}]` : '—'}</td>
+                        <td class="num"><span class="badge ${st.violations === 0 ? 'badge-ok' : 'badge-warn'}">${st.violations}</span></td>
+                        <td class="num">${cp ? `${fmtNum(cp.globalHolm8AdjP, 4)}${cp.deltaVsNaiveUsd > 0 && cp.globalHolm8AdjP < 0.05 ? ' ★' : ''}` : 'REF'}</td>
+                      </tr>
+                    `;
+                  })
+                ).join('')}
+              </tbody>
+            </table>
+          </div>
+          <p style="margin:10px 0 0;font-size:12px;color:var(--text-muted);">
+            <strong>Honest boundary:</strong> Operational fallback remains <code>${escapeHtml(batch2.operationalFallback || 'seasonal_naive_24h')}</code>. PVDAQ 9068 covers 2024-01 → 2025-04 (3 out-of-sample seasons; Summer 2024 lies in train/validation).
+          </p>
         </section>
       ` : ''}
     `;

@@ -74,6 +74,7 @@ export const api = {
   intelligenceMaintenance: (hours = 168) => request(`/api/intelligence/maintenance?hours=${encodeURIComponent(hours)}`),
   intelligenceForecastBenchmarks: () => request('/api/intelligence/forecast-benchmarks'),
   intelligencePhase8b: () => request('/api/intelligence/phase8b'),
+  intelligenceBatch2: (hours = 168) => request(`/api/intelligence/batch2?hours=${encodeURIComponent(hours)}`),
   reliabilityOverview: () => request('/api/reliability/overview'),
   reliabilityDrift: ({ assetId, normalization = 'standardized_baseline', windowHours = 72, baselineHours = 96, persist = false }) =>
     request(`/api/reliability/drift?assetId=${encodeURIComponent(assetId)}&normalization=${encodeURIComponent(normalization)}&windowHours=${encodeURIComponent(windowHours)}&baselineHours=${encodeURIComponent(baselineHours)}&persist=${persist ? '1' : '0'}`),

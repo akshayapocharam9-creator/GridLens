@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REPO_ROOT } from '../config.js';
 import { assessFleetPredictiveMaintenance, computeMultiAssetIntelligence } from '../services/predictiveMaintenance.js';
+import { computeFleetCoordinationIntelligence } from '../services/multiAssetAnalytics.js';
 import {
   SESSION_COOKIE_NAME,
   authenticateUser,
@@ -422,15 +423,27 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
     sendJson(200, loadRealBenchmarksSummary());
   });
 
-  // ---------------- PHASE 8: PREDICTIVE MAINTENANCE & MULTI-ASSET INTELLIGENCE (ADVISORY ONLY) ----------------
-  function loadPhase8Json() {
-    const full = path.join(REPO_ROOT, 'data/benchmarks/phase8_forecast_pdm_results.json');
-    if (!fs.existsSync(full)) return null;
+  // ---------------- PHASE 8–10: PREDICTIVE MAINTENANCE, MULTI-ASSET & BATCH 2 INTELLIGENCE (ADVISORY ONLY) ----------------
+  const jsonArtifactCache = new Map();
+  function readCachedJson(relPath) {
+    const full = path.join(REPO_ROOT, relPath);
     try {
-      return JSON.parse(fs.readFileSync(full, 'utf8'));
+      const stat = fs.statSync(full);
+      const cached = jsonArtifactCache.get(full);
+      if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+        return cached.data;
+      }
+      const data = JSON.parse(fs.readFileSync(full, 'utf8'));
+      jsonArtifactCache.set(full, { mtimeMs: stat.mtimeMs, size: stat.size, data });
+      return data;
     } catch {
+      jsonArtifactCache.delete(full);
       return null;
     }
+  }
+
+  function loadPhase8Json() {
+    return readCachedJson('data/benchmarks/phase8_forecast_pdm_results.json');
   }
 
   router.get('/api/intelligence/maintenance', ({ query, sendJson }) => {
@@ -470,17 +483,29 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
   });
 
   router.get('/api/intelligence/phase8b', ({ sendJson }) => {
-    const full = path.join(REPO_ROOT, 'data/benchmarks/phase8b_aci_dispatch_results.json');
-    if (!fs.existsSync(full)) {
+    const p8b = readCachedJson('data/benchmarks/phase8b_aci_dispatch_results.json');
+    if (!p8b) {
       sendJson(404, { error: { code: 'BENCHMARK_UNAVAILABLE', message: 'Phase 8B benchmark artifact not found' } });
       return;
     }
-    try {
-      const p8b = JSON.parse(fs.readFileSync(full, 'utf8'));
-      sendJson(200, { ...p8b, rawDataExposed: false });
-    } catch {
-      sendJson(500, { error: { code: 'BENCHMARK_READ_ERROR', message: 'Unable to read Phase 8B benchmark artifact' } });
+    sendJson(200, { ...p8b, rawDataExposed: false });
+  });
+
+  router.get('/api/intelligence/batch2', ({ query, sendJson }) => {
+    const windowHours = parseSafeInt(query.hours, 168, { min: 24, max: 720 });
+    const b2 = readCachedJson('data/benchmarks/batch2_unified_results.json');
+    const fleetCoordination = computeFleetCoordinationIntelligence(db, { windowHours });
+    if (!b2) {
+      sendJson(404, { error: { code: 'BENCHMARK_UNAVAILABLE', message: 'Batch 2 benchmark artifact not found' } });
+      return;
     }
+    sendJson(200, {
+      ...b2,
+      rawDataExposed: false,
+      advisoryOnly: true,
+      isVerifiedFailurePrediction: false,
+      liveFleetCoordination: fleetCoordination,
+    });
   });
 
   // ---------------- PHASE 6D STAGE 2G: RELIABILITY & SHADOW MONITORING (ADVISORY ONLY) ----------------
