@@ -2,7 +2,7 @@
 
 > An industry-grade software engineering and research evolution of the university SIP project **"Integration of AI and IoT for Smart Renewable Energy Management"**.
 
-**Live Demo (Railway, Trial Tier):** [https://gridlens-production-3cc8df39.up.railway.app](https://gridlens-production-3cc8df39.up.railway.app) · **Health Check:** [`/api/health`](https://gridlens-production-3cc8df39.up.railway.app/api/health)
+**Live Demo (Railway, Free/Trial Tier):** [https://gridlens-production-3cc8df39.up.railway.app](https://gridlens-production-3cc8df39.up.railway.app) · **Health Check:** [`/api/health`](https://gridlens-production-3cc8df39.up.railway.app/api/health)
 
 GridLens monitors multi-asset renewable microgrids (**Solar PV, Wind Turbines, LiFePO₄ Battery Storage, and Site Load Feeders**), validates incoming IoT telemetry, detects weather-adjusted faults, evaluates forecasting models on **both** a 30-day physics demo and **real-world public renewable datasets** (`Kelmarsh WT1 2017`, `NREL PVDAQ 2107`, `NREL PVDAQ 9068`), optimizes battery dispatch with a **HiGHS WASM MILP solver**, and monitors drift & forecast reliability in **advisory/shadow mode**.
 
@@ -10,18 +10,19 @@ GridLens monitors multi-asset renewable microgrids (**Solar PV, Wind Turbines, L
 
 ---
 
-## Core Capabilities (8 Operator Views)
+## Core Capabilities (9 Views — 8 Operator + Admin)
 
 | View | Route | Implemented Capability |
 |---|---|---|
 | **Overview** | `#overview` | Microgrid KPIs, renewable share, CO₂ avoided, hourly generation vs. load & SoC charts, fleet PR/CF table |
 | **Assets & IoT** | `#assets` | Asset telemetry inspector (`PV-NORTH-01`, `PV-SOUTH-02`, `WT-RIDGE-01`, `BESS-MAIN-01`, `LOAD-SITE-01`), RFC-4180 CSV & JSON ingestion pipeline, bounds/stuck-sensor checks, deduplication, gap auditing |
-| **AI Forecasting** | `#forecast` | Strict chronological splits comparing **Ridge Regression** vs. **Seasonal Naive (24h)**, **Persistence (1h)**, and **24h Moving Average** — plus read-only real-world **Kelmarsh wind** & **PVDAQ 2107 solar** benchmark cards (`GET /api/benchmarks`) |
-| **Storage & Dispatch** | `#storage` | Three explicit modes: **Rule-Based Simulation**, **Forecast-Aware 24h Rolling HiGHS MILP (`highs@1.16.1`, WASM MIT)**, and **Perfect-Foresight Oracle Diagnostic** with binary charge/discharge & grid mutex, reserve floor, degradation cost, and curtailment penalties |
+| **AI Forecasting** | `#forecast` | Strict chronological splits comparing **Ridge Regression** vs. **Seasonal Naive (24h)**, **Persistence (1h)**, and **24h Moving Average** — plus real-world **Kelmarsh wind** & **PVDAQ 2107/9068 solar** benchmarks, Phase 8 Ridge/GBR/Ensemble, Phase 8B ACI (`24h` lag), and Phase 10 unified guarded dispatch (`GET /api/benchmarks`, `/api/intelligence/*`) |
+| **Storage & Dispatch** | `#storage` | Three explicit modes: **Rule-Based Simulation**, **Forecast-Aware 24h Rolling HiGHS MILP (`highs@1.16.1`, WASM MIT)**, and **Perfect-Foresight Oracle Diagnostic** with binary charge/discharge & grid mutex, reserve floor, degradation cost, curtailment penalties, and opt-in **Phase 7B Symmetric Import/Export Safety Guard** |
 | **Faults & Maintenance** | `#faults` | Weather-adjusted PV/wind underperformance, storm cut-out, BMS SoC/thermal alerts, overload & stuck-sensor diagnostics with 6h cooldown and `open → acknowledged → resolved` workflow |
-| **Reliability & Shadow** | `#reliability` | **Advisory/shadow mode only:** scale-invariant SPC drift monitoring (`standardized_baseline`, `capacity_normalized`, `robust_rolling_mad`, `adaptive_regime_standardized`), 4-state episode lifecycle, causal **ACI** uncertainty calibration (`24h` lag), cross-site adaptation eligibility gate, Stage 2E/2F benchmark charts, and **4-layer epistemic decision explanation** |
+| **Reliability & Shadow** | `#reliability` | **Advisory/shadow mode only:** scale-invariant SPC drift monitoring, 4-state episode lifecycle, causal **ACI** (`24h` lag), cross-site adaptation gate, Phase 7B–9 safety/multi-season/PdM/coordination cards, and **4-layer epistemic decision explanation** |
 | **Assistant & Reports** | `#assistant` | Context-grounded Q&A inspecting live SQLite metrics (OpenAI when configured, deterministic offline fallback otherwise; preserves legacy `POST /ai`), CSV exports with formula-injection neutralization, and JSON executive audit reports |
 | **Settings** | `#settings` | Persisted site coordinates, ToU/flat tariffs, demand charge, CO₂ emission factor (`0.716 kg/kWh` CEA baseline), currency, and fault thresholds |
+| **Administration** | `#admin` | Strictly admin-only user role management (`viewer ↔ operator`, never self-escalation) and paginated, redacted security audit logs |
 
 ---
 
@@ -66,7 +67,7 @@ flowchart LR
 
 ## Verified Research & Engineering Highlights (Phases 2–10)
 
-- **Automated test suite:** **`102 / 102` tests passing** (`0` failed, `0` skipped, `~6.2 s` via `node --test`) across **31 test files** covering physics, ingestion, forecasting, HiGHS MILP optimization, symmetric grid safety, seasonal dusk calibration, predictive maintenance, ACI, multi-asset coordination, RBAC/CSRF/admin hardening, XSS, and real-world benchmark integrity.
+- **Automated test suite:** **`104 / 104` tests passing** (`0` failed, `0` skipped, `~6.5 s` via `node --test`) across **32 test files** covering physics, ingestion, forecasting, HiGHS MILP optimization, symmetric grid safety, seasonal dusk calibration, predictive maintenance, ACI, multi-asset coordination, URI/cookie hardening, RBAC/CSRF/admin UI, XSS, and real-world benchmark integrity.
 - **Real-world public benchmarks (strictly separated sites; raw data git-ignored):**
   - **Wind:** Kelmarsh Wind Farm Turbine 1, 2017 (`DOI 10.5281/zenodo.16807551`)
   - **Solar Site 1:** NREL PVDAQ System `2107` — Arbuckle, CA (`893 kW DC`, fixed `25° S`, `DOI 10.25984/1846021`)
@@ -76,7 +77,7 @@ flowchart LR
 - **Cross-Site Adaptation (Stage 2F):** Identified the physical cause of tracker ↔ fixed-tilt asymmetry (`2.28×` shoulder-hour `CF/GHI` ratio). Prior-anchored Ridge (`9068 → 2107`) recovered **`77.6%` of full-data skill in `7 days`** (`83.03 → 70.11 kW`) and **`98.7%` in `60 days`** (`65.94 kW` vs full `65.69 kW`).
 - **Phases 7–10 (Safety Guard, Multi-Season, PdM & Unified Dispatch):**
   - **Symmetric Grid Safety Guard (Phase 7B):** Enforces both import and export caps with BMS limits (`0` export and `0` import violations across `12/12` Phase 7B and `4/4` Phase 10 site-season runs; opt-in toggle in `#storage`).
-  - **Multi-Season & Ensemble + Local-Hour EWMA + ACI (Phases 7C–8B):** On `PVDAQ 9068` (`4,975h`, Autumn/Winter/Spring), `ensemble_local_hour_ewma` achieved `419.53 kW` RMSE / `205.58 kW` MAE with `89.7%` ACI daylight PICP; `aci` calibrated `Ridge`, `GBR`, and `Ensemble` across both `PVDAQ 2107` and `9068`.
+  - **Multi-Season & Ensemble + Local-Hour EWMA + ACI (Phases 7C–8B):** On `PVDAQ 9068` (`4,975h`, Autumn/Winter/Spring), `ensemble_local_hour_ewma` achieved `419.53 kW` RMSE / `205.58 kW` MAE with `89.7%` ACI daylight PICP; ACI calibrated `Ridge`, `GBR`, and `Ensemble` across both `PVDAQ 2107` and `9068`. Critically, `ridge_direct` beat naive on `2107` autumn (`+$60.39`, `Holm-8 = 0.0056`) yet collapsed `-$203.35` on `9068` winter — proving why cross-site gates prevent premature auto-promotion.
   - **Multi-Signal Wind SCADA PdM & Sensor Health (Phase 8C):** Out-of-sample `Kelmarsh WT1 2017` evaluation (`4,325` hrs) achieved `100%` precision (`0%` FPR) on `rotor_stall` / `windy_zero`, and `57.5%` precision / **`43.4%` recall** (`0.4946` F1, `0.40%` FPR) with `balanced_fusion` (sensor health **`99.9 / 100`**). Strictly `isVerifiedFailurePrediction: false`.
   - **Multi-Asset Coordination & Diurnal Complementarity (Phase 9):** Live SQLite coordination (`GET /api/intelligence/batch2`) computes self-consumption, ramp smoothing, battery–net-load correlation, and cross-asset anomalies; illustrative *separate-site* diurnal comparison (`Kelmarsh` UK vs `PVDAQ` CA/CO) reports `46.2%–46.3%` variance smoothing (`r = +0.64 to +0.72` due to UTC vs local alignment).
   - **Unified Phase 10 Dispatch (`batch2_unified_results.json`):** `ensemble_local_hour_ewma` beat `seasonal_naive_24h` on `4/4` blocks (`+$29.06`, `+$30.19`, `+$20.07`, `+$633.30`; cumulative `+$712.62`, `0` violations); `aci_gated_ensemble_ewma` hit `+$665.32` in Spring. All global **Holm-8** adjusted p-values are `1.0` (`autoPromoted: false`).
@@ -95,7 +96,7 @@ npm install
 # 2. Optional: copy environment configuration
 cp .env.example .env
 
-# 3. Run the full automated test suite (102 tests)
+# 3. Run the full automated test suite (104 tests)
 npm test
 
 # 4. Seed (or reset) the 30-day multi-asset microgrid SQLite database
@@ -134,6 +135,7 @@ Open **http://127.0.0.1:5000** in your browser.
 
 ## Documentation Index
 
+- **Final SIP Submission & Technical Synthesis:** [docs/FINAL_SIP_ARCHITECTURE_AND_RESULTS.md](docs/FINAL_SIP_ARCHITECTURE_AND_RESULTS.md)
 - **Origin & Integrity:** [EVOLUTION.md](EVOLUTION.md) · `archive/original-sip-frontend/` (byte-for-byte SHA-256 preserved)
 - **Core Design:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/METHODOLOGY.md](docs/METHODOLOGY.md) · [docs/DATASET_NOTES.md](docs/DATASET_NOTES.md)
 - **Real-World Benchmarks & Optimization:** [PHASE4_BENCHMARK_REPORT.md](docs/PHASE4_BENCHMARK_REPORT.md) · [PHASE6B_OPTIMIZER_REPORT.md](docs/PHASE6B_OPTIMIZER_REPORT.md) · [PHASE6C_R2_INTEGRATION_HARDENING.md](docs/PHASE6C_R2_INTEGRATION_HARDENING.md)
@@ -156,8 +158,8 @@ GridLens is an installable Progressive Web App with a standalone display shell, 
 
 ## Known Limitations
 - Default seeded fleet telemetry is `simulated_iot` demonstration data (not live field hardware).
-- The public Railway deployment runs on a **free Trial tier** (`30 days` / `$5.00` credit allocation, `1` replica in EU West with a `/data` SQLite persistent volume). Availability ends if the trial expires or credit is depleted without upgrading.
-- Live headless Chromium verification for the Stage 2G `#reliability` view was not run locally because Playwright is not installed in `node_modules/` (all 8 views were subsequently verified live on Railway).
+- The public Railway deployment runs on a **zero-cost Free/Trial hosting tier** (`1` replica with a `/data` SQLite persistent volume). Availability depends on provider limits and credits.
+- Live headless Chromium verification for the newest local Batch 2 cards was not run locally because Playwright is not installed in `node_modules/`.
 - Physical IoT battery control is intentionally disabled (`physicalControlEnabled: false`).
 
 ## Author

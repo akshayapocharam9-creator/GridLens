@@ -183,7 +183,10 @@ export function createRouter({ config, logger, rateLimiter }) {
   }
 
   async function handle(req, res) {
-    const requestId = req.headers['x-request-id'] || crypto.randomUUID().slice(0, 8);
+    const rawReqId = req.headers['x-request-id'];
+    const requestId = typeof rawReqId === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(rawReqId)
+      ? rawReqId
+      : crypto.randomUUID().slice(0, 8);
     res.setHeader('X-Request-Id', requestId);
     applySecurityHeaders(res);
     applyCors(req, res, config.corsOrigins);
@@ -204,7 +207,13 @@ export function createRouter({ config, logger, rateLimiter }) {
       return;
     }
 
-    const pathname = decodeURIComponent(parsedUrl.pathname);
+    let pathname;
+    try {
+      pathname = decodeURIComponent(parsedUrl.pathname);
+    } catch {
+      sendJson(res, 400, { error: { code: 'INVALID_URL', message: 'Malformed URL encoding' } });
+      return;
+    }
 
     try {
       let matched = null;
@@ -215,9 +224,13 @@ export function createRouter({ config, logger, rateLimiter }) {
         if (!m) continue;
         matched = route;
         params = {};
-        route.keys.forEach((key, idx) => {
-          params[key] = decodeURIComponent(m[idx + 1]);
-        });
+        try {
+          route.keys.forEach((key, idx) => {
+            params[key] = decodeURIComponent(m[idx + 1]);
+          });
+        } catch {
+          throw new AppError(400, 'INVALID_URL', 'Malformed path parameter encoding');
+        }
         break;
       }
 

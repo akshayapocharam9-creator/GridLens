@@ -3,9 +3,22 @@ import path from 'node:path';
 import { REPO_ROOT } from '../config.js';
 import { AppError } from '../http/validate.js';
 
+const jsonCache = new Map();
+
 function readJsonIfExists(filePath) {
-  if (!fs.existsSync(filePath)) return null;
-  return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  try {
+    const stat = fs.statSync(filePath);
+    const cached = jsonCache.get(filePath);
+    if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+      return cached.data;
+    }
+    const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    jsonCache.set(filePath, { mtimeMs: stat.mtimeMs, size: stat.size, data });
+    return data;
+  } catch {
+    jsonCache.delete(filePath);
+    return null;
+  }
 }
 
 /**
