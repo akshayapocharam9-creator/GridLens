@@ -1,0 +1,598 @@
+{
+  "schemaVersion": "1.0.0",
+  "phase": "8B-ACI-GuardedDispatch",
+  "generatedAt": "2026-12-28T09:07:44Z",
+  "elapsedSeconds": 145.49,
+  "projectIdentity": "INTEGRATION OF AI AND IoT FOR SMART RENEWABLE ENERGY MANAGEMENT",
+  "holmFamilySize": 8,
+  "autoPromoted": false,
+  "modelsClearingBothGates": [],
+  "sites": {
+    "pvdaq_2107": {
+      "siteId": "pvdaq_2107",
+      "wGbr": 0.6,
+      "testHoursCalibration": 1154,
+      "calibration": {
+        "ridge_direct": {
+          "model": "ridge_direct",
+          "rmseKw": 65.71,
+          "maeKw": 29.12,
+          "staticConformal": {
+            "daylightPicp": 0.6317,
+            "overallPicp": 0.7782,
+            "meanWidthKw": 102.11,
+            "winklerScoreKw": 651.07,
+            "meetsTargetWithin3pp": false,
+            "verdict": "UNDERCOVERED_daylight_63.2pct_vs_90pct"
+          },
+          "aci24hLag": {
+            "daylightPicp": 0.8821,
+            "overallPicp": 0.8969,
+            "meanWidthKw": 251.86,
+            "winklerScoreKw": 403.64,
+            "meetsTargetWithin3pp": true,
+            "verdict": "CALIBRATED_within_3pp_daylight",
+            "finalAlphaT": 0.129,
+            "meanAlphaT": 0.0749,
+            "byMonthDaylightPicp": {
+              "2024-09": 0.9103,
+              "2024-10": 0.8871,
+              "2024-11": 0.9677
+            }
+          }
+        },
+        "gbr_direct": {
+          "model": "gbr_direct",
+          "rmseKw": 66.24,
+          "maeKw": 28.47,
+          "staticConformal": {
+            "daylightPicp": 0.6464,
+            "overallPicp": 0.786,
+            "meanWidthKw": 101.64,
+            "winklerScoreKw": 635.83,
+            "meetsTargetWithin3pp": false,
+            "verdict": "UNDERCOVERED_daylight_64.6pct_vs_90pct"
+          },
+          "aci24hLag": {
+            "daylightPicp": 0.8748,
+            "overallPicp": 0.8934,
+            "meanWidthKw": 244.89,
+            "winklerScoreKw": 405.28,
+            "meetsTargetWithin3pp": true,
+            "verdict": "CALIBRATED_within_3pp_daylight",
+            "finalAlphaT": 0.115,
+            "meanAlphaT": 0.0773,
+            "byMonthDaylightPicp": {
+              "2024-09": 0.9024,
+              "2024-10": 0.8858,
+              "2024-11": 0.9677
+            }
+          }
+        },
+        "ensemble_ridge_gbr": {
+          "model": "ensemble_ridge_gbr",
+          "rmseKw": 64.56,
+          "maeKw": 26.92,
+          "staticConformal": {
+            "daylightPicp": 0.6464,
+            "overallPicp": 0.7851,
+            "meanWidthKw": 94.66,
+            "winklerScoreKw": 643.82,
+            "meetsTargetWithin3pp": false,
+            "verdict": "UNDERCOVERED_daylight_64.6pct_vs_90pct"
+          },
+          "aci24hLag": {
+            "daylightPicp": 0.8766,
+            "overallPicp": 0.8943,
+            "meanWidthKw": 233.26,
+            "winklerScoreKw": 399.81,
+            "meetsTargetWithin3pp": true,
+            "verdict": "CALIBRATED_within_3pp_daylight",
+            "finalAlphaT": 0.135,
+            "meanAlphaT": 0.0812,
+            "byMonthDaylightPicp": {
+              "2024-09": 0.9103,
+              "2024-10": 0.8831,
+              "2024-11": 0.9677
+            }
+          }
+        },
+        "ensemble_local_hour_ewma": {
+          "model": "ensemble_local_hour_ewma",
+          "rmseKw": 65.32,
+          "maeKw": 26.85,
+          "staticConformal": {
+            "daylightPicp": 0.6022,
+            "overallPicp": 0.7643,
+            "meanWidthKw": 77.03,
+            "winklerScoreKw": 713.98,
+            "meetsTargetWithin3pp": false,
+            "verdict": "UNDERCOVERED_daylight_60.2pct_vs_90pct"
+          },
+          "aci24hLag": {
+            "daylightPicp": 0.8674,
+            "overallPicp": 0.8899,
+            "meanWidthKw": 217.91,
+            "winklerScoreKw": 408.67,
+            "meetsTargetWithin3pp": false,
+            "verdict": "UNDERCOVERED_daylight_86.7pct_vs_90pct",
+            "finalAlphaT": 0.145,
+            "meanAlphaT": 0.1066,
+            "byMonthDaylightPicp": {
+              "2024-09": 0.9182,
+              "2024-10": 0.8737,
+              "2024-11": 0.9355
+            }
+          }
+        }
+      },
+      "dispatch": {
+        "siteId": "pvdaq_2107",
+        "fromUtc": "2024-09-15T05:00:00.000Z",
+        "toUtc": "2024-11-02T04:00:00.000Z",
+        "hours": 1152,
+        "pairedDays": 48,
+        "oracleNetValueUsd": 16790.6,
+        "strategies": {
+          "seasonal_naive_24h": {
+            "netValueUsd": 16652.34,
+            "regretVsOracleUsd": 138.26,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 79,
+              "unguardedExportViolations": 76,
+              "unguardedImportViolations": 3,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 1764.8,
+              "clippedChargeKwh": 600,
+              "absorbedExcessKwh": 961.24,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          },
+          "ridge_direct": {
+            "netValueUsd": 16712.73,
+            "regretVsOracleUsd": 77.87,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 77,
+              "unguardedExportViolations": 73,
+              "unguardedImportViolations": 4,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 1147.55,
+              "clippedChargeKwh": 634.5,
+              "absorbedExcessKwh": 1785.05,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          },
+          "gbr_direct": {
+            "netValueUsd": 16672.82,
+            "regretVsOracleUsd": 117.78,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 92,
+              "unguardedExportViolations": 89,
+              "unguardedImportViolations": 3,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 2047.33,
+              "clippedChargeKwh": 600,
+              "absorbedExcessKwh": 1297.63,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          },
+          "ensemble_ridge_gbr": {
+            "netValueUsd": 16692.31,
+            "regretVsOracleUsd": 98.29,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 80,
+              "unguardedExportViolations": 77,
+              "unguardedImportViolations": 3,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 1563.28,
+              "clippedChargeKwh": 600,
+              "absorbedExcessKwh": 1427.46,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          },
+          "ensemble_local_hour_ewma": {
+            "netValueUsd": 16682.77,
+            "regretVsOracleUsd": 107.83,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 107,
+              "unguardedExportViolations": 104,
+              "unguardedImportViolations": 3,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 1820.31,
+              "clippedChargeKwh": 600,
+              "absorbedExcessKwh": 1309.42,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          }
+        },
+        "comparisons": [
+          {
+            "siteId": "pvdaq_2107",
+            "strategyId": "ridge_direct",
+            "deltaVsNaiveUsd": 60.39,
+            "ac1": -0.0066,
+            "rawWxP": 0.000698,
+            "boot3dCi95": [
+              25.38,
+              100.35
+            ],
+            "globalHolm8AdjP": 0.005584,
+            "globalHolm8Sig05": true
+          },
+          {
+            "siteId": "pvdaq_2107",
+            "strategyId": "gbr_direct",
+            "deltaVsNaiveUsd": 20.48,
+            "ac1": 0.23,
+            "rawWxP": 0.495587,
+            "boot3dCi95": [
+              -29.49,
+              78.1
+            ],
+            "globalHolm8AdjP": 1.0,
+            "globalHolm8Sig05": false
+          },
+          {
+            "siteId": "pvdaq_2107",
+            "strategyId": "ensemble_ridge_gbr",
+            "deltaVsNaiveUsd": 39.97,
+            "ac1": 0.1817,
+            "rawWxP": 0.942244,
+            "boot3dCi95": [
+              -6.97,
+              94.57
+            ],
+            "globalHolm8AdjP": 1.0,
+            "globalHolm8Sig05": false
+          },
+          {
+            "siteId": "pvdaq_2107",
+            "strategyId": "ensemble_local_hour_ewma",
+            "deltaVsNaiveUsd": 30.43,
+            "ac1": 0.1687,
+            "rawWxP": 0.246141,
+            "boot3dCi95": [
+              -0.96,
+              68.38
+            ],
+            "globalHolm8AdjP": 1.0,
+            "globalHolm8Sig05": false
+          }
+        ]
+      }
+    },
+    "pvdaq_9068": {
+      "siteId": "pvdaq_9068",
+      "wGbr": 0.65,
+      "testHoursCalibration": 4975,
+      "calibration": {
+        "ridge_direct": {
+          "model": "ridge_direct",
+          "rmseKw": 432.89,
+          "maeKw": 220.56,
+          "staticConformal": {
+            "daylightPicp": 0.9511,
+            "overallPicp": 0.951,
+            "meanWidthKw": 2332.74,
+            "winklerScoreKw": 2630.7,
+            "meetsTargetWithin3pp": false,
+            "verdict": "OVERCOVERED_daylight_95.1pct_vs_90pct"
+          },
+          "aci24hLag": {
+            "daylightPicp": 0.897,
+            "overallPicp": 0.9278,
+            "meanWidthKw": 2012.09,
+            "winklerScoreKw": 2688.34,
+            "meetsTargetWithin3pp": true,
+            "verdict": "CALIBRATED_within_3pp_daylight",
+            "finalAlphaT": 0.063,
+            "meanAlphaT": 0.1053,
+            "byMonthDaylightPicp": {
+              "2024-09": 0.9326,
+              "2024-10": 0.9267,
+              "2024-11": 0.9385,
+              "2024-12": 0.9261,
+              "2025-01": 0.9288,
+              "2025-02": 0.9294,
+              "2025-03": 0.9285,
+              "2025-04": 0.9155
+            }
+          }
+        },
+        "gbr_direct": {
+          "model": "gbr_direct",
+          "rmseKw": 432.66,
+          "maeKw": 218.54,
+          "staticConformal": {
+            "daylightPicp": 0.9464,
+            "overallPicp": 0.9487,
+            "meanWidthKw": 2336.11,
+            "winklerScoreKw": 2671.64,
+            "meetsTargetWithin3pp": false,
+            "verdict": "OVERCOVERED_daylight_94.6pct_vs_90pct"
+          },
+          "aci24hLag": {
+            "daylightPicp": 0.8924,
+            "overallPicp": 0.9258,
+            "meanWidthKw": 2051.52,
+            "winklerScoreKw": 2732.11,
+            "meetsTargetWithin3pp": true,
+            "verdict": "CALIBRATED_within_3pp_daylight",
+            "finalAlphaT": 0.061,
+            "meanAlphaT": 0.099,
+            "byMonthDaylightPicp": {
+              "2024-09": 0.9157,
+              "2024-10": 0.9236,
+              "2024-11": 0.9358,
+              "2024-12": 0.9234,
+              "2025-01": 0.9301,
+              "2025-02": 0.9277,
+              "2025-03": 0.93,
+              "2025-04": 0.9125
+            }
+          }
+        },
+        "ensemble_ridge_gbr": {
+          "model": "ensemble_ridge_gbr",
+          "rmseKw": 427.15,
+          "maeKw": 215.98,
+          "staticConformal": {
+            "daylightPicp": 0.9376,
+            "overallPicp": 0.9449,
+            "meanWidthKw": 2220.12,
+            "winklerScoreKw": 2615.39,
+            "meetsTargetWithin3pp": false,
+            "verdict": "OVERCOVERED_daylight_93.8pct_vs_90pct"
+          },
+          "aci24hLag": {
+            "daylightPicp": 0.8938,
+            "overallPicp": 0.9264,
+            "meanWidthKw": 2036.39,
+            "winklerScoreKw": 2686.98,
+            "meetsTargetWithin3pp": true,
+            "verdict": "CALIBRATED_within_3pp_daylight",
+            "finalAlphaT": 0.069,
+            "meanAlphaT": 0.0983,
+            "byMonthDaylightPicp": {
+              "2024-09": 0.9157,
+              "2024-10": 0.9236,
+              "2024-11": 0.9372,
+              "2024-12": 0.9247,
+              "2025-01": 0.9288,
+              "2025-02": 0.9311,
+              "2025-03": 0.9255,
+              "2025-04": 0.9169
+            }
+          }
+        },
+        "ensemble_local_hour_ewma": {
+          "model": "ensemble_local_hour_ewma",
+          "rmseKw": 419.53,
+          "maeKw": 205.58,
+          "staticConformal": {
+            "daylightPicp": 0.9432,
+            "overallPicp": 0.9473,
+            "meanWidthKw": 2305.16,
+            "winklerScoreKw": 2627.25,
+            "meetsTargetWithin3pp": false,
+            "verdict": "OVERCOVERED_daylight_94.3pct_vs_90pct"
+          },
+          "aci24hLag": {
+            "daylightPicp": 0.897,
+            "overallPicp": 0.9278,
+            "meanWidthKw": 1953.76,
+            "winklerScoreKw": 2695.99,
+            "meetsTargetWithin3pp": true,
+            "verdict": "CALIBRATED_within_3pp_daylight",
+            "finalAlphaT": 0.063,
+            "meanAlphaT": 0.1058,
+            "byMonthDaylightPicp": {
+              "2024-09": 0.927,
+              "2024-10": 0.9314,
+              "2024-11": 0.9385,
+              "2024-12": 0.9207,
+              "2025-01": 0.9315,
+              "2025-02": 0.9244,
+              "2025-03": 0.9344,
+              "2025-04": 0.914
+            }
+          }
+        }
+      },
+      "dispatch": {
+        "siteId": "pvdaq_9068",
+        "fromUtc": "2024-11-20T23:00:00.000Z",
+        "toUtc": "2025-01-07T22:00:00.000Z",
+        "hours": 1152,
+        "pairedDays": 48,
+        "oracleNetValueUsd": 40182.83,
+        "strategies": {
+          "seasonal_naive_24h": {
+            "netValueUsd": 39314.16,
+            "regretVsOracleUsd": 868.67,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 0,
+              "unguardedExportViolations": 0,
+              "unguardedImportViolations": 0,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 0,
+              "clippedChargeKwh": 0,
+              "absorbedExcessKwh": 0,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          },
+          "ridge_direct": {
+            "netValueUsd": 39110.81,
+            "regretVsOracleUsd": 1072.02,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 0,
+              "unguardedExportViolations": 0,
+              "unguardedImportViolations": 0,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 0,
+              "clippedChargeKwh": 0,
+              "absorbedExcessKwh": 0,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          },
+          "gbr_direct": {
+            "netValueUsd": 39137.19,
+            "regretVsOracleUsd": 1045.64,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 0,
+              "unguardedExportViolations": 0,
+              "unguardedImportViolations": 0,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 0,
+              "clippedChargeKwh": 0,
+              "absorbedExcessKwh": 0,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          },
+          "ensemble_ridge_gbr": {
+            "netValueUsd": 39121.34,
+            "regretVsOracleUsd": 1061.49,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 0,
+              "unguardedExportViolations": 0,
+              "unguardedImportViolations": 0,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 0,
+              "clippedChargeKwh": 0,
+              "absorbedExcessKwh": 0,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          },
+          "ensemble_local_hour_ewma": {
+            "netValueUsd": 39341.59,
+            "regretVsOracleUsd": 841.24,
+            "curtailmentKwh": 0,
+            "violations": 0,
+            "safetyGuard": {
+              "unguardedViolations": 0,
+              "unguardedExportViolations": 0,
+              "unguardedImportViolations": 0,
+              "guardedViolations": 0,
+              "guardedExportViolations": 0,
+              "guardedImportViolations": 0,
+              "clippedDischargeKwh": 0,
+              "clippedChargeKwh": 0,
+              "absorbedExcessKwh": 0,
+              "emergencyDischargeKwh": 0,
+              "curtailedKwh": 0,
+              "unmitigatedImportExcessKwh": 0
+            }
+          }
+        },
+        "comparisons": [
+          {
+            "siteId": "pvdaq_9068",
+            "strategyId": "ridge_direct",
+            "deltaVsNaiveUsd": -203.35,
+            "ac1": -0.0304,
+            "rawWxP": 0.232477,
+            "boot3dCi95": [
+              -496.94,
+              59.69
+            ],
+            "globalHolm8AdjP": 1.0,
+            "globalHolm8Sig05": false
+          },
+          {
+            "siteId": "pvdaq_9068",
+            "strategyId": "gbr_direct",
+            "deltaVsNaiveUsd": -176.97,
+            "ac1": -0.0239,
+            "rawWxP": 0.472024,
+            "boot3dCi95": [
+              -461.24,
+              73.29
+            ],
+            "globalHolm8AdjP": 1.0,
+            "globalHolm8Sig05": false
+          },
+          {
+            "siteId": "pvdaq_9068",
+            "strategyId": "ensemble_ridge_gbr",
+            "deltaVsNaiveUsd": -192.82,
+            "ac1": -0.0192,
+            "rawWxP": 0.357035,
+            "boot3dCi95": [
+              -481.24,
+              57.32
+            ],
+            "globalHolm8AdjP": 1.0,
+            "globalHolm8Sig05": false
+          },
+          {
+            "siteId": "pvdaq_9068",
+            "strategyId": "ensemble_local_hour_ewma",
+            "deltaVsNaiveUsd": 27.43,
+            "ac1": -0.3139,
+            "rawWxP": 0.429309,
+            "boot3dCi95": [
+              -134.39,
+              196.76
+            ],
+            "globalHolm8AdjP": 1.0,
+            "globalHolm8Sig05": false
+          }
+        ]
+      }
+    }
+  }
+}

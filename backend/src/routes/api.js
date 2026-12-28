@@ -469,6 +469,20 @@ export function registerApiRoutes(router, { db, config, weatherService, assistan
     });
   });
 
+  router.get('/api/intelligence/phase8b', ({ sendJson }) => {
+    const full = path.join(REPO_ROOT, 'data/benchmarks/phase8b_aci_dispatch_results.json');
+    if (!fs.existsSync(full)) {
+      sendJson(404, { error: { code: 'BENCHMARK_UNAVAILABLE', message: 'Phase 8B benchmark artifact not found' } });
+      return;
+    }
+    try {
+      const p8b = JSON.parse(fs.readFileSync(full, 'utf8'));
+      sendJson(200, { ...p8b, rawDataExposed: false });
+    } catch {
+      sendJson(500, { error: { code: 'BENCHMARK_READ_ERROR', message: 'Unable to read Phase 8B benchmark artifact' } });
+    }
+  });
+
   // ---------------- PHASE 6D STAGE 2G: RELIABILITY & SHADOW MONITORING (ADVISORY ONLY) ----------------
   router.get('/api/reliability/overview', ({ sendJson }) => {
     sendJson(200, getReliabilityOverview(db));

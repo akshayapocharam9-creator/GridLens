@@ -101,10 +101,11 @@ function renderBenchmarkCard(track, accentClass) {
 }
 
 export async function renderForecast(root) {
-  const [{ assets }, benchData, p8Bench] = await Promise.all([
+  const [{ assets }, benchData, p8Bench, p8bBench] = await Promise.all([
     api.assets(),
     api.benchmarks().catch(() => null),
     api.intelligenceForecastBenchmarks().catch(() => null),
+    api.intelligencePhase8b().catch(() => null),
   ]);
   const forecastable = assets.filter((a) => a.type !== 'battery');
   if (!forecastable.some((a) => a.id === state.forecastAssetId) && forecastable.length) {
@@ -330,6 +331,59 @@ export async function renderForecast(root) {
                       `;
                     })
                   ).join('')}
+                </tbody>
+              </table>
+            </div>
+          `).join('')}
+        </section>
+      ` : ''}
+
+      ${p8bBench?.sites ? `
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Phase 8B: Adaptive Conformal Intervals (ACI 24h Lag) &amp; Guarded MILP Dispatch</h2>
+              <p class="card-desc">
+                Causal ACI (window 336h, reveal lag 24h, γ=0.02) applied to Ridge, GBR, Ensemble &amp; Ensemble+EWMA across PVDAQ 2107 &amp; 9068 · Symmetric safety guard ON · Holm-8 adjusted.
+              </p>
+            </div>
+            <span class="badge ${(p8bBench.modelsClearingBothGates || []).length ? 'badge-ok' : 'badge-warn'}">
+              ${(p8bBench.modelsClearingBothGates || []).length ? `Gate Passed: ${escapeHtml(p8bBench.modelsClearingBothGates.join(', '))}` : 'No Model Auto-Promoted'}
+            </span>
+          </div>
+          ${Object.values(p8bBench.sites).map((sd) => `
+            <h3 style="margin:12px 0 8px;font-size:14px;">${escapeHtml(sd.siteId)} (wGBR=${sd.wGbr}, cal n=${sd.testHoursCalibration}h, dispatch ${sd.dispatch?.hours ?? 0}h)</h3>
+            <div class="table-wrap" style="margin-bottom:8px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th class="num">RMSE / MAE</th>
+                    <th class="num">Static PICP (Wink)</th>
+                    <th class="num">ACI 24h PICP (Width / Wink)</th>
+                    <th>ACI Verdict</th>
+                    <th class="num">Guarded Net / Viol</th>
+                    <th class="num">Δ vs Naive (Holm-8)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${Object.entries(sd.calibration || {}).map(([mid, cv]) => {
+                    const st = cv.staticConformal;
+                    const ac = cv.aci24hLag;
+                    const ds = sd.dispatch?.strategies?.[mid];
+                    const cp = (sd.dispatch?.comparisons || []).find((c) => c.strategyId === mid);
+                    return `
+                      <tr>
+                        <td class="mono" style="font-size:11.5px;">${escapeHtml(mid)}</td>
+                        <td class="num">${fmtNum(cv.rmseKw, 2)} / ${fmtNum(cv.maeKw, 2)}</td>
+                        <td class="num">${fmtNum((st.daylightPicp || 0) * 100, 1)}% (${fmtNum(st.winklerScoreKw, 1)})</td>
+                        <td class="num"><strong>${fmtNum((ac.daylightPicp || 0) * 100, 1)}%</strong> (${fmtNum(ac.meanWidthKw, 1)} / ${fmtNum(ac.winklerScoreKw, 1)})</td>
+                        <td><span class="badge ${ac.meetsTargetWithin3pp ? 'badge-ok' : 'badge-warn'}">${escapeHtml(ac.meetsTargetWithin3pp ? 'CALIBRATED ±3pp' : ac.verdict)}</span></td>
+                        <td class="num">${ds ? `$${fmtNum(ds.netValueUsd, 2)} / ${ds.violations}` : '—'}</td>
+                        <td class="num">${cp ? `${cp.deltaVsNaiveUsd >= 0 ? '+' : ''}$${fmtNum(cp.deltaVsNaiveUsd, 2)} (${fmtNum(cp.globalHolm8AdjP, 4)}${cp.globalHolm8Sig05 ? '★' : ''})` : 'REF'}</td>
+                      </tr>
+                    `;
+                  }).join('')}
                 </tbody>
               </table>
             </div>
